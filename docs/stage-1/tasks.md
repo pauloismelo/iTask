@@ -33,7 +33,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
 
 ## Access
 
-- [ ] **T05. Actor, permissions and audit helpers**
+- [x] **T05. Actor, permissions and audit helpers**
   - `requireActor()` and `requireAdmin()`, loading the person on each request and rejecting deactivated ones.
   - `AuditAction` type from the catalog. Change `recordAudit()` to accept only those actions; let the tests use a real action.
   - One error type for denied access that also records `access.denied` in a new transaction.

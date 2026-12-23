@@ -116,9 +116,9 @@ describe("company isolation", () => {
 
 describe("audit log", () => {
   it("lets everyone write but only Administrators read", async () => {
-    const entry = { action: "test.write", entityType: "test", entityId: run };
+    const entry = { action: "workspace.updated" as const, entityType: "test", entityId: run };
     await withActor(userA, (tx) => recordAudit(tx, userA, entry));
-    const where = { entityId: run, action: "test.write" };
+    const where = { entityId: run, action: "workspace.updated" };
     expect(await withActor(userA, (tx) => tx.auditEvent.count({ where }))).toBe(0);
     expect(await withActor(admin, (tx) => tx.auditEvent.count({ where }))).toBe(1);
   });
@@ -126,7 +126,7 @@ describe("audit log", () => {
     await expect(
       withActor(admin, async (tx) => {
         await tx.workspace.update({ where: { id: id("wsA") }, data: { name: "changed" } });
-        await recordAudit(tx, userA, { action: "test.forged", entityType: "test" }); // wrong actor
+        await recordAudit(tx, userA, { action: "workspace.updated", entityType: "test" }); // wrong actor
       }),
     ).rejects.toThrow();
     const ws = await withActor(admin, (tx) => tx.workspace.findUnique({ where: { id: id("wsA") } }));

@@ -38,6 +38,8 @@ src/i18n/                next-intl setup
 src/server/db.ts         withActor, authDb, recordAudit
 src/server/auth.ts
 src/server/actor.ts      requireActor, requireAdmin
+src/server/errors.ts     AccessDeniedError
+src/server/audit-actions.ts  the actions recordAudit accepts
 src/server/email.ts
 src/server/<domain>/     services
 tests/unit  tests/integration  tests/e2e

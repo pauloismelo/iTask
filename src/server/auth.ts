@@ -3,11 +3,12 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import type { AuditAction } from "./audit-actions";
 import { authDb } from "./db";
 import { sendPasswordResetEmail } from "./email";
 
 type AuthAudit = {
-  action: string;
+  action: AuditAction;
   userId?: string;
   metadata?: { email: string };
   headers?: Headers;
