@@ -25,7 +25,13 @@ export default async function CompanyPage({ params }: PageProps<"/w/[workspaceId
       <h1 className="text-2xl font-semibold break-words">{company.name}</h1>
       {company.archived && <p className="text-sm text-muted-foreground">{t("archived")}</p>}
       {canManage && <CreateForms workspaceId={company.id} folders={folders} />}
-      <BoardList folders={folders} boards={boards} canManage={canManage} />
+      <BoardList
+        workspaceId={company.id}
+        folders={folders}
+        boards={boards}
+        isAdmin={actor.role === "ADMIN"}
+        canManage={canManage}
+      />
     </>
   );
 }

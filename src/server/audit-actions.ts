@@ -26,6 +26,12 @@ export const AUDIT_ACTIONS = [
   "board.created",
   "board.updated",
   "board.deleted",
+  "group.created",
+  "group.updated",
+  "group.deleted",
+  "status.created",
+  "status.updated",
+  "status.deleted",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
   deleteBoardAction,
@@ -15,14 +16,29 @@ import { type FolderOption, FolderSelect } from "./folder-select";
 import { ItemControls } from "./item-controls";
 
 type Board = { id: string; name: string; folderId: string | null };
-type Props = { folders: FolderOption[]; boards: Board[]; canManage: boolean };
+type Props = { workspaceId: string; folders: FolderOption[]; boards: Board[]; isAdmin: boolean; canManage: boolean };
 
-export function BoardList({ folders, boards, canManage }: Props) {
+export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: Props) {
   const t = useTranslations("Boards");
+  const settings = useTranslations("Settings");
   const errors = useTranslations("BoardErrors");
 
   function boardRow(board: Board) {
-    const title = <p className="text-sm font-medium">{board.name}</p>;
+    // Administrators keep the link in an archived company, where the settings are read-only.
+    const title = (
+      <p className="text-sm font-medium">
+        {board.name}
+        {isAdmin && (
+          <Link
+            href={`/w/${workspaceId}/b/${board.id}/settings`}
+            aria-label={`${settings("link")}: ${board.name}`}
+            className="ml-3 font-normal underline underline-offset-4"
+          >
+            {settings("link")}
+          </Link>
+        )}
+      </p>
+    );
     if (!canManage) return title;
     return (
       <ItemControls

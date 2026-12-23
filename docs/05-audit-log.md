@@ -36,6 +36,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `system.maintenance_ran` | Daily job finished |
 | `folder.created`, `folder.updated`, `folder.deleted` | Administrator action. Deleting lists the boards it released |
 | `board.created`, `board.updated`, `board.deleted` | Administrator action. Creating lists the group and statuses that came with the board |
+| `group.created`, `group.updated`, `group.deleted` | Administrator action. Deleting lists the tickets it moved |
+| `status.created`, `status.updated`, `status.deleted` | Administrator action. Deleting lists the tickets that received another status |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

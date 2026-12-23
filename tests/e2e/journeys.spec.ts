@@ -87,6 +87,18 @@ test("the Administrator sets up a folder and a board, which the User can see but
   await admin.getByRole("button", { name: "Create board" }).click();
   await expect(admin.getByRole("listitem").filter({ hasText: "Support" })).toBeVisible();
 
+  await admin.getByRole("link", { name: "Settings: Support" }).click();
+  await expect(admin.getByRole("heading", { name: "Support settings" })).toBeVisible();
+  await admin.getByLabel("Group name").fill("Urgent");
+  await admin.getByRole("button", { name: "Add group" }).click();
+  await expect(admin.getByRole("listitem").filter({ hasText: "Urgent" })).toBeVisible();
+  await admin.getByLabel("Status name").fill("Triage");
+  await admin.getByRole("button", { name: "Add status" }).click();
+  await expect(admin.getByRole("listitem").filter({ hasText: "Triage" })).toBeVisible();
+  const settingsPath = new URL(admin.url()).pathname;
+
+  expect((await open(user, settingsPath))?.status()).toBe(403);
+
   await open(user, `/w/${acmeId}`);
   const main = user.getByRole("main");
   await expect(main.getByRole("heading", { name: "Help desk" })).toBeVisible();

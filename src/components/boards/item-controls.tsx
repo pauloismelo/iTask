@@ -1,27 +1,43 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState, useTransition } from "react";
+import { type ReactNode, useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 type Outcome = { ok: true } | { ok: false; code: ErrorCode };
-type ErrorCode = "INVALID_NAME" | "INVALID_FOLDER" | "NAME_TAKEN" | "ARCHIVED" | "FORBIDDEN" | "SIGNED_OUT";
+type ErrorCode =
+  | "INVALID_NAME"
+  | "INVALID_INPUT"
+  | "INVALID_FOLDER"
+  | "NAME_TAKEN"
+  | "LAST_GROUP"
+  | "LAST_OF_MEANING"
+  | "NEEDS_TARGET"
+  | "ARCHIVED"
+  | "FORBIDDEN"
+  | "SIGNED_OUT";
 
 type Props = {
   title: ReactNode;
   confirmDelete: string;
   move: (direction: "up" | "down") => Promise<Outcome>;
-  remove: () => Promise<Outcome>;
+  remove: (targetId?: string) => Promise<Outcome>;
+  /** Set when something uses the item: Delete then asks where it goes. */
+  replacement?: { label: string; options: { id: string; name: string }[] };
   /** The edit form; it calls done() when it has saved. */
   editor: (done: () => void) => ReactNode;
 };
 
 /** A folder or board title with what an Administrator can do to it. */
-export function ItemControls({ title, confirmDelete, move, remove, editor }: Props) {
+export function ItemControls({ title, confirmDelete, move, remove, replacement, editor }: Props) {
   const t = useTranslations("Boards");
   const errors = useTranslations("BoardErrors");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string>();
+  const [replacing, setReplacing] = useState(false);
+  const [target, setTarget] = useState("");
+  const targetId = useId();
   const [pending, startTransition] = useTransition();
 
   function run(action: () => Promise<Outcome>) {
@@ -51,7 +67,11 @@ export function ItemControls({ title, confirmDelete, move, remove, editor }: Pro
             variant="destructive"
             size="sm"
             disabled={pending}
-            onClick={() => window.confirm(confirmDelete) && run(remove)}
+            aria-expanded={replacement ? replacing : undefined}
+            onClick={() => {
+              if (replacement) setReplacing(!replacing);
+              else if (window.confirm(confirmDelete)) run(() => remove());
+            }}
           >
             {t("delete")}
           </Button>
@@ -61,6 +81,27 @@ export function ItemControls({ title, confirmDelete, move, remove, editor }: Pro
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
+      )}
+      {replacement && replacing && (
+        <div className="flex max-w-sm flex-col gap-2">
+          <Label htmlFor={targetId}>{replacement.label}</Label>
+          <select
+            id={targetId}
+            value={target}
+            onChange={(event) => setTarget(event.target.value)}
+            className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+          >
+            <option value="" />
+            {replacement.options.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.name}
+              </option>
+            ))}
+          </select>
+          <Button variant="destructive" size="sm" disabled={pending} onClick={() => run(() => remove(target))}>
+            {t("delete")}
+          </Button>
+        </div>
       )}
       {editing && <div className="max-w-sm">{editor(() => setEditing(false))}</div>}
     </div>

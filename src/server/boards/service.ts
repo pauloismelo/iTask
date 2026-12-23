@@ -2,34 +2,19 @@
 import { z } from "zod";
 import messages from "../../../messages/en.json";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
-import { AccessDeniedError } from "../errors";
 import { assertAdmin } from "../permissions";
+import { archived, type Direction, directionSchema, inOrder, lockBoard, lockCompany, missing, reorder } from "./shared";
 
 export type BoardFailure = "INVALID_NAME" | "INVALID_FOLDER" | "NAME_TAKEN" | "ARCHIVED";
 type Result = { ok: true; data: { id: string } } | { ok: false; code: BoardFailure };
-export type Direction = "up" | "down";
+export type { Direction };
 
 const name = z.string().trim().min(1).max(100);
 const folderSchema = z.object({ name });
 const boardSchema = z.object({ name, folderId: z.string().max(100).nullable() });
-const directionSchema = z.enum(["up", "down"]);
 
 const invalid = { ok: false, code: "INVALID_NAME" } as const;
-const archived = { ok: false, code: "ARCHIVED" } as const;
-const inOrder = [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }] as const;
 
-const missing = (entityType: "workspace" | "folder" | "board", entityId: string) =>
-  new AccessDeniedError({ code: "NOT_FOUND", entityType, entityId: entityId.slice(0, 100) });
-
-// Every change in a company waits its turn on the company's row, so positions cannot collide.
-async function lockCompany(tx: Tx, id: string) {
-  await tx.$executeRaw`SELECT 1 FROM workspace WHERE id = ${id} FOR UPDATE`;
-  const company = await tx.workspace.findUnique({ where: { id }, select: { archivedAt: true } });
-  if (!company) throw missing("workspace", id);
-  return company.archivedAt === null;
-}
-
-// Looked up again after the lock: someone may have changed it while we waited.
 async function lockFolder(tx: Tx, id: string) {
   const found = await tx.folder.findUnique({ where: { id }, select: { workspaceId: true } });
   if (!found) throw missing("folder", id);
@@ -37,15 +22,6 @@ async function lockFolder(tx: Tx, id: string) {
   const folder = await tx.folder.findUnique({ where: { id } });
   if (!folder) throw missing("folder", id);
   return { folder, open };
-}
-
-async function lockBoard(tx: Tx, id: string) {
-  const found = await tx.board.findUnique({ where: { id }, select: { workspaceId: true } });
-  if (!found) throw missing("board", id);
-  const open = await lockCompany(tx, found.workspaceId);
-  const board = await tx.board.findUnique({ where: { id, deletedAt: null } });
-  if (!board) throw missing("board", id);
-  return { board, open };
 }
 
 // The unique index decides, so two requests at the same moment cannot both win.
@@ -64,16 +40,6 @@ async function nextBoardPosition(tx: Tx, workspaceId: string, folderId: string |
 }
 
 const folderExists = (tx: Tx, id: string, workspaceId: string) => tx.folder.count({ where: { id, workspaceId } });
-
-/** Returns the new order when the item moved, or nothing at either end. */
-function reorder(ids: string[], id: string, direction: Direction) {
-  const from = ids.indexOf(id);
-  const to = from + (direction === "up" ? -1 : 1);
-  if (to < 0 || to >= ids.length) return;
-  const next = [...ids];
-  [next[from], next[to]] = [next[to], next[from]];
-  return { next, from, to };
-}
 
 export async function createFolder(actor: Actor, workspaceId: string, input: unknown): Promise<Result> {
   return withActor(actor, async (tx) => {

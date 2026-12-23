@@ -258,6 +258,51 @@
     "ARCHIVED": "This company is archived, so nothing in it can change.",
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
-    "UNAVAILABLE": "Something went wrong. Try again."
+    "UNAVAILABLE": "Something went wrong. Try again.",
+    "INVALID_INPUT": "Enter a name of up to 60 characters and choose from the lists.",
+    "LAST_GROUP": "A board needs at least one group.",
+    "LAST_OF_MEANING": "Each meaning needs at least one status. Add another with this meaning first.",
+    "NEEDS_TARGET": "Choose where the tickets go."
+  },
+  "Settings": {
+    "link": "Settings",
+    "title": "{board} settings",
+    "back": "Back to {company}",
+    "groups": "Groups",
+    "statuses": "Statuses",
+    "newGroup": "New group",
+    "newStatus": "New status",
+    "groupName": "Group name",
+    "statusName": "Status name",
+    "color": "Color",
+    "meaning": "Meaning",
+    "meaningHint": "What the system understands by this status.",
+    "addGroup": "Add group",
+    "addStatus": "Add status",
+    "intake": "Tickets created by Users go here.",
+    "inUse": "{count, plural, one {# ticket} other {# tickets}}",
+    "moveTicketsTo": "Move its tickets to",
+    "replaceWith": "Give its tickets the status",
+    "confirm": "Delete",
+    "confirmDeleteGroup": "Delete the group {name}?",
+    "confirmDeleteStatus": "Delete the status {name}?",
+    "readOnly": "This company is archived, so nothing in it can change."
+  },
+  "Colors": {
+    "slate": "Slate",
+    "gray": "Gray",
+    "blue": "Blue",
+    "green": "Green",
+    "amber": "Amber",
+    "red": "Red",
+    "purple": "Purple",
+    "pink": "Pink"
+  },
+  "Meanings": {
+    "NEW": "New",
+    "IN_PROGRESS": "In Progress",
+    "WAITING": "Waiting on User",
+    "RESOLVED": "Resolved",
+    "CLOSED": "Closed"
   }
 }
