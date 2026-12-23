@@ -5,8 +5,19 @@ import { type Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { AuditAction } from "./audit-actions";
 import { AccessDeniedError, type DeniedTarget } from "./errors";
 
+// Stands in when a URL is missing, so pages can still be imported and built. Using it says what is missing.
+function missingClient(name: string): PrismaClient {
+  return new Proxy({} as PrismaClient, {
+    get(_, property) {
+      // Better Auth looks for the data model as soon as it loads, and accepts not finding it.
+      if (property === "_runtimeDataModel") return undefined;
+      throw new Error(`${name} is not set`);
+    },
+  });
+}
+
 function createClient(url: string | undefined, name: string) {
-  if (!url) throw new Error(`${name} is not set`);
+  if (!url) return missingClient(name);
   return new PrismaClient({
     adapter: new PrismaPg({ connectionString: url, max: 5, connectionTimeoutMillis: 5_000 }),
   });

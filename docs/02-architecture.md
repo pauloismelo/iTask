@@ -34,6 +34,8 @@ src/app/(app)/           signed-in area
 src/app/(app)/admin/     companies, people, invitations
 src/app/api/             auth, activity, cron
 src/components/
+src/lib/                 code shared by browser and server
+src/proxy.ts             redirect to sign-in
 src/i18n/                next-intl setup
 src/server/db.ts         withActor, authDb, recordAudit
 src/server/auth.ts

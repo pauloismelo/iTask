@@ -1,5 +1,6 @@
 // No "server-only" here: tests import this module.
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { auth } from "./auth";
 import { type Actor, type RequestMeta, withActor } from "./db";
 import { AccessDeniedError } from "./errors";
@@ -37,6 +38,16 @@ export async function requireActor() {
 
   const { name, email, role } = person;
   return { ...actor, name, email, role };
+}
+
+/** For pages: sends anyone who is not signed in to sign-in. */
+export async function requirePageActor() {
+  try {
+    return await requireActor();
+  } catch (error) {
+    if (error instanceof NotSignedInError) redirect("/sign-in");
+    throw error;
+  }
 }
 
 export async function requireAdmin() {

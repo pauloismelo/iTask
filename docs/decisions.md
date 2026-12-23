@@ -15,6 +15,7 @@
 | Production deploy | GitHub Actions runs tests, migrations, then deploys | The app never starts before its database is ready |
 | Delivery of tasks | Each task is pushed and merged into `main` before review | The live site always shows the current state |
 | Production database before T12 | Set up after T04; CI migrates it on each push to `main` while Vercel deploys on its own | Sign-in must work on the live site |
+| Sign-in forms | Call `/api/auth` from the browser, not Server Actions | Better Auth limits attempts only over HTTP |
 | Prisma | Stay on 7 | Better Auth 1.7 does not accept 8 |
 
 ## Open: not needed for stage 1

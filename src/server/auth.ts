@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import type { AuditAction } from "./audit-actions";
 import { authDb } from "./db";
 import { sendPasswordResetEmail } from "./email";
@@ -31,6 +32,15 @@ async function auditAuth({ action, userId, metadata, headers }: AuthAudit) {
   });
 }
 
+// The promise is already running and its errors are caught. after() keeps the server alive until it ends.
+function sendAfterResponse(task: Promise<unknown>) {
+  try {
+    after(task);
+  } catch {
+    // Outside a request there is nothing to keep alive.
+  }
+}
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   secret: process.env.BETTER_AUTH_SECRET,
@@ -39,6 +49,7 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true, // accounts are created only by acceptInvitation()
     minPasswordLength: 12,
+    maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => sendPasswordResetEmail(user.email, url),
     onPasswordReset: async ({ user }, request) =>
@@ -54,14 +65,24 @@ export const auth = betterAuth({
   disabledPaths: ["/update-user", "/change-email", "/delete-user"],
   // In-memory limits do not work across serverless instances.
   rateLimit: { enabled: true, storage: "database" },
-  advanced: { database: { generateId: "uuid" } },
+  advanced: {
+    database: { generateId: "uuid" },
+    // Better Auth skips this check under tests unless told. It refuses redirects to other sites.
+    disableOriginCheck: false,
+    // Reset emails go out after the answer: waiting, or failing, would show that the account exists.
+    backgroundTasks: { handler: sendAfterResponse },
+  },
   databaseHooks: {
     session: {
       create: {
         before: async (session) => {
           const user = await authDb.user.findUnique({ where: { id: session.userId } });
           if (!user || user.deactivatedAt) {
-            throw new APIError("UNAUTHORIZED", { message: "Invalid email or password" });
+            // Exactly the answer for a wrong password, or it would confirm that this one was right.
+            throw new APIError("UNAUTHORIZED", {
+              code: "INVALID_EMAIL_OR_PASSWORD",
+              message: "Invalid email or password",
+            });
           }
         },
       },

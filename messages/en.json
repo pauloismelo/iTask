@@ -4,13 +4,66 @@
     "description": "Tickets and tasks for your companies."
   },
   "Home": {
-    "title": "ITask",
-    "description": "Tickets and tasks for your companies. Sign-in is not available yet."
+    "welcome": "Welcome, {name}"
   },
   "Email": {
     "passwordReset": {
       "subject": "Reset your ITask password",
       "body": "Someone asked to reset the password of your ITask account.\n\nOpen this link to choose a new password:\n{url}\n\nIf it was not you, ignore this email. Your password stays the same."
     }
+  },
+  "App": {
+    "name": "ITask",
+    "account": "Account",
+    "signOut": "Sign out",
+    "signOutFailed": "Could not sign you out. Try again.",
+    "loading": "Loading…"
+  },
+  "SignIn": {
+    "title": "Sign in to ITask",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "pending": "Signing in…",
+    "forgot": "Forgot your password?"
+  },
+  "ForgotPassword": {
+    "title": "Forgot your password?",
+    "description": "Enter your email and we will send you a link to choose a new one.",
+    "email": "Email",
+    "submit": "Send link",
+    "pending": "Sending…",
+    "confirmation": "If an account exists for that email, a link to reset the password is on its way.",
+    "back": "Back to sign in"
+  },
+  "ResetPassword": {
+    "title": "Choose a new password",
+    "newPassword": "New password",
+    "hint": "{min} to {max} characters.",
+    "submit": "Save password",
+    "pending": "Saving…",
+    "done": "Your password was changed. Sign in with the new one.",
+    "signIn": "Sign in",
+    "requestNew": "Request a new link"
+  },
+  "Account": {
+    "title": "Account",
+    "signedInAs": "{name} ({email})",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "hint": "{min} to {max} characters.",
+    "submit": "Change password",
+    "pending": "Saving…",
+    "changed": "Password changed. Your other sessions were signed out."
+  },
+  "AuthErrors": {
+    "invalidCredentials": "Invalid email or password.",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+    "unavailable": "Something went wrong. Try again.",
+    "wrongCurrentPassword": "The current password is not correct.",
+    "passwordLength": "Use 12 to 128 characters.",
+    "invalidLink": "This link is not valid or has expired.",
+    "signedOut": "Your session ended. Sign in again."
   }
 }

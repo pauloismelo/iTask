@@ -39,7 +39,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - One error type for denied access that also records `access.denied` in a new transaction.
   - An ESLint rule that blocks importing `authDb` outside `auth.ts`, `accept-invitation.ts` and `db.ts`.
 
-- [ ] **T06. Sign-in screens**
+- [x] **T06. Sign-in screens**
   - Sign-in, sign-out, forgot and reset password, change password, `proxy.ts`.
   - Same message for every kind of failed sign-in. Return addresses must be internal paths only.
 
