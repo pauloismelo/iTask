@@ -323,7 +323,20 @@
     "count": "{count, plural, one {# ticket} other {# tickets}}",
     "emptyGroup": "No tickets in this group.",
     "scroll": "Tickets in {group}",
-    "emptyMine": "You have no tickets on this board yet."
+    "emptyMine": "You have no tickets on this board yet.",
+    "take": "Take",
+    "takeOf": "Take ticket #{number}",
+    "rename": "Rename",
+    "renameOf": "Rename ticket #{number}",
+    "titleOf": "Title of ticket #{number}",
+    "statusOf": "Status of ticket #{number}",
+    "priorityOf": "Priority of ticket #{number}",
+    "assigneeOf": "Assignee of ticket #{number}",
+    "updated": "Updated",
+    "close": "Close",
+    "saveTitle": "Save title",
+    "saveDescription": "Save description",
+    "noDescription": "No description."
   },
   "Priorities": {
     "CRITICAL": "Critical",
@@ -337,7 +350,10 @@
     "ARCHIVED": "This company is archived, so nothing in it can change.",
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
-    "UNAVAILABLE": "Something went wrong. Try again."
+    "UNAVAILABLE": "Something went wrong. Try again.",
+    "INVALID_STATUS": "Choose a status from the list.",
+    "INVALID_ASSIGNEE": "Choose a Technical or Administrator of this company.",
+    "ALREADY_TAKEN": "Someone else has already taken this ticket."
   },
   "Board": {
     "back": "Back to {company}",

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { archived, inOrder, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
+import { assigneesOf } from "./people";
 
 export type TicketFailure = "INVALID_INPUT" | "INVALID_GROUP" | "ARCHIVED";
 type Result = { ok: true; data: { id: string; number: number } } | { ok: false; code: TicketFailure };
@@ -109,7 +110,11 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
       orderBy: { number: "asc" },
       select: fields,
     });
+    // Only an Administrator assigns, so only they need the list.
+    const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
+    const assignees = role === "ADMIN" ? await assigneesOf(tx, board.workspaceId) : [];
     return {
+      assignees,
       board: {
         id: board.id,
         name: board.name,

@@ -11,7 +11,7 @@ Do them in order, one at a time, as in stage 1.
   - Today, listing a board of 5,000 tickets takes about 0.7 s in the database, for a Technical and for a User. Companies (233 ms with 9,000 of them) and people (1 s with 16,000) behave the same way.
   - Check: every isolation and security test passes unchanged, and the time is measured before and after on the same data.
 - [x] **A05. Board table** Groups, rows, phone cards, new ticket form.
-- [ ] **A06. Working a ticket** Ticket panel, inline editing, moving between groups, take and assign, including two at the same moment.
+- [x] **A06. Working a ticket** Ticket panel, inline editing, moving between groups, take and assign, including two at the same moment.
 - [ ] **A07. Search and filters** On the board, within what the person can see.
 - [ ] **A08. Custom columns** Definitions, values and cells.
 - [ ] **A09. Subitems**

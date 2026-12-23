@@ -1,11 +1,12 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { type BoardColor, SWATCH } from "@/lib/board-colors";
+import type { BoardColor } from "@/lib/board-colors";
 import type { listTickets } from "@/server/tickets/service";
+import { Assignee, PriorityChoice, StatusChoice, TitleCell } from "./controls";
+import { PRIORITY_COLOR, Tag } from "./tag";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
 
-const PRIORITY_COLOR = { CRITICAL: "red", HIGH: "amber", MEDIUM: "blue", LOW: "slate" } as const;
 const BAR: Record<BoardColor, string> = {
   slate: "border-l-slate-500",
   gray: "border-l-gray-400",
@@ -17,21 +18,13 @@ const BAR: Record<BoardColor, string> = {
   pink: "border-l-pink-500",
 };
 
-// Color never carries the meaning alone: the name is beside it.
-function Tag({ color, children }: { color: string; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${SWATCH[color as BoardColor]}`} />
-      {children}
-    </span>
-  );
-}
-
 /**
  * One table for each group. Below the large breakpoint every row becomes a card, so the roles are
  * spelled out: changing the display would otherwise take the table away from screen readers.
  */
-export async function TicketGroups({ table }: { table: Table }) {
+type Props = { table: Table; path: string; canEdit: boolean };
+
+export async function TicketGroups({ table, path, canEdit }: Props) {
   const [t, priorities, format] = await Promise.all([
     getTranslations("Tickets"),
     getTranslations("Priorities"),
@@ -39,20 +32,20 @@ export async function TicketGroups({ table }: { table: Table }) {
   ]);
   const statuses = new Map(table.statuses.map((status) => [status.id, status]));
   const columns = [
-    ["number", "lg:w-16"],
+    ["number", "lg:w-14"],
     ["title", ""],
-    ["status", "lg:w-40"],
-    ["priority", "lg:w-28"],
-    ["assignee", "lg:w-36"],
-    ["requester", "lg:w-36"],
+    ["status", "lg:w-44"],
+    ["priority", "lg:w-32"],
+    ["assignee", "lg:w-40"],
+    ["requester", "lg:w-28"],
     ["created", "lg:w-28"],
   ] as const;
 
   // On a card the column's name sits beside the value; in the table the heading says it.
   const cell = (column: (typeof columns)[number][0], value: ReactNode) => (
-    <td role="cell" className="flex gap-2 py-0.5 break-words lg:table-cell lg:p-2 lg:align-top">
+    <td role="cell" className="flex gap-2 py-0.5 break-words lg:table-cell lg:p-2 lg:align-baseline">
       <span className="w-24 shrink-0 text-muted-foreground lg:hidden">{t(column)}</span>
-      <span className="min-w-0">{value}</span>
+      <span className="min-w-0 flex-1">{value}</span>
     </td>
   );
 
@@ -77,7 +70,7 @@ export async function TicketGroups({ table }: { table: Table }) {
               <table
                 role="table"
                 aria-label={group.name}
-                className="block w-full text-sm lg:table lg:min-w-[60rem] lg:table-fixed"
+                className="block w-full text-sm lg:table lg:min-w-[62rem] lg:table-fixed"
               >
                 <thead role="rowgroup" className="sr-only lg:not-sr-only lg:table-header-group">
                   <tr role="row" className="border-t text-left text-muted-foreground">
@@ -94,13 +87,52 @@ export async function TicketGroups({ table }: { table: Table }) {
                     return (
                       <tr key={ticket.id} role="row" className="block border-t p-3 lg:table-row lg:p-0">
                         {cell("number", `#${ticket.number}`)}
-                        {cell("title", <span className="font-medium">{ticket.title}</span>)}
-                        {cell("status", <Tag color={status.color}>{status.name}</Tag>)}
+                        {cell(
+                          "title",
+                          <TitleCell
+                            ticketId={ticket.id}
+                            number={ticket.number}
+                            title={ticket.title}
+                            href={`${path}/t/${ticket.id}`}
+                            canEdit={canEdit}
+                          />,
+                        )}
+                        {cell(
+                          "status",
+                          canEdit ? (
+                            <StatusChoice
+                              ticketId={ticket.id}
+                              label={t("statusOf", { number: ticket.number })}
+                              value={status.id}
+                              statuses={table.statuses}
+                            />
+                          ) : (
+                            <Tag color={status.color}>{status.name}</Tag>
+                          ),
+                        )}
                         {cell(
                           "priority",
-                          <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>,
+                          canEdit ? (
+                            <PriorityChoice
+                              ticketId={ticket.id}
+                              label={t("priorityOf", { number: ticket.number })}
+                              value={ticket.priority}
+                            />
+                          ) : (
+                            <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>
+                          ),
                         )}
-                        {cell("assignee", ticket.assignee?.name ?? t("unassigned"))}
+                        {cell(
+                          "assignee",
+                          <Assignee
+                            ticketId={ticket.id}
+                            label={t("assigneeOf", { number: ticket.number })}
+                            takeLabel={t("takeOf", { number: ticket.number })}
+                            assignee={ticket.assignee}
+                            people={canEdit && table.assignees.length ? table.assignees : undefined}
+                            canTake={canEdit}
+                          />,
+                        )}
                         {cell("requester", ticket.requester.name)}
                         {cell(
                           "created",

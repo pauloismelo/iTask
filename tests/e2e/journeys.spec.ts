@@ -1,29 +1,33 @@
 // The journeys in docs/stage-1/test-plan.md. They build on each other, so they run in order.
 import { readFileSync } from "node:fs";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { emailedLink, navigation, open } from "./helpers";
 import { SEED_LINK_FILE } from "./settings";
 
 test.describe.configure({ mode: "serial" });
 
 const userEmail = `user-${Date.now()}@e2e.example.com`;
+const technicalEmail = `tech-${Date.now()}@e2e.example.com`;
 const password = "correct horse battery";
 const newPassword = "another long password";
 
 let admin: Page;
 let user: Page;
+let technical: Page;
 let otherCompany = "";
 let acmeId = "";
 
 test.beforeAll(async ({ browser }) => {
-  // Two people, each with their own cookies.
+  // Three people, each with their own cookies.
   admin = await (await browser.newContext()).newPage();
   user = await (await browser.newContext()).newPage();
+  technical = await (await browser.newContext()).newPage();
 });
 
 test.afterAll(async () => {
   await admin.context().close();
   await user.context().close();
+  await technical.context().close();
 });
 
 async function acceptInvitation(page: Page, link: string, name: string) {
@@ -33,6 +37,9 @@ async function acceptInvitation(page: Page, link: string, name: string) {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: `Welcome, ${name}` })).toBeVisible();
 }
+
+/** A choice is busy while the server saves it. */
+const saved = (choice: Locator) => expect(choice).toHaveAttribute("aria-busy", "false");
 
 async function signIn(page: Page, secret: string) {
   await page.getByLabel("Email").fill(userEmail);
@@ -116,7 +123,7 @@ test("the User opens a ticket, and sees neither another person's ticket nor its 
   await admin.getByLabel("Priority").selectOption({ label: "Critical" });
   await admin.getByLabel("Group").selectOption({ label: "Urgent" });
   await admin.getByRole("button", { name: "Create ticket" }).click();
-  await expect(admin.getByRole("row").filter({ hasText: "Server room is hot" })).toContainText("Critical");
+  await expect(admin.getByLabel("Priority of ticket #1")).toHaveValue("CRITICAL");
 
   await open(user, `/w/${acmeId}`);
   await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
@@ -150,6 +157,91 @@ test("the User opens a ticket, and sees neither another person's ticket nor its 
   await expect(mine).toBeHidden();
   await user.locator("summary").filter({ hasText: "Group 1" }).press("Enter");
   await expect(mine).toBeVisible();
+});
+
+test("a Technical takes, works and resolves the ticket, and the User follows it", async () => {
+  await open(admin, "/admin/invitations");
+  await admin.getByLabel("Email").fill(technicalEmail);
+  await admin.getByLabel("Role").selectOption({ label: "Technical" });
+  await admin.getByLabel("Acme").check();
+  await admin.getByRole("button", { name: "Send invitation" }).click();
+  await expect(admin.getByRole("status")).toHaveText("Invitation sent.");
+  await acceptInvitation(technical, await emailedLink(technicalEmail, "You are invited to ITask"), "Tess Technical");
+
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const row = (page: Page, title: string) => page.getByRole("row").filter({ hasText: title });
+  await expect(row(technical, "Server room is hot")).toBeVisible();
+
+  // The Administrator gets to the first ticket before the Technical presses Take.
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await admin.getByLabel("Assignee of ticket #1").selectOption({ label: "Ada Admin" });
+  await saved(admin.getByLabel("Assignee of ticket #1"));
+  await technical.getByRole("button", { name: "Take ticket #1" }).click();
+  await expect(row(technical, "Server room is hot").getByRole("alert")).toHaveText(
+    "Someone else has already taken this ticket.",
+  );
+  await expect(row(technical, "Server room is hot")).toContainText("Ada Admin");
+
+  await technical.getByRole("button", { name: "Take ticket #2" }).click();
+  await expect(row(technical, "Printer is broken")).toContainText("Tess Technical");
+
+  // In place, by keyboard: rename, then leave with Escape without saving.
+  await technical.getByRole("button", { name: "Rename ticket #2" }).click();
+  await technical.getByLabel("Title of ticket #2").fill("Printer has no paper");
+  await technical.getByLabel("Title of ticket #2").press("Enter");
+  await expect(technical.getByRole("link", { name: "Printer has no paper" })).toBeVisible();
+  await technical.getByRole("button", { name: "Rename ticket #2" }).click();
+  await technical.getByLabel("Title of ticket #2").fill("Not this");
+  await technical.getByLabel("Title of ticket #2").press("Escape");
+  await expect(technical.getByRole("link", { name: "Printer has no paper" })).toBeVisible();
+  // The keyboard stays where it was.
+  await expect(technical.getByRole("button", { name: "Rename ticket #2" })).toBeFocused();
+
+  await technical.getByRole("link", { name: "Printer has no paper" }).click();
+  const panel = technical.getByRole("dialog", { name: "#2 Printer has no paper" });
+  await expect(panel).toBeVisible();
+  await expect(technical).toHaveURL(/\/t\//);
+  await panel.getByLabel("Status").focus();
+  await panel.getByLabel("Status").selectOption({ label: "Resolved" });
+  await saved(panel.getByLabel("Status"));
+  await expect(panel.getByLabel("Status")).toBeFocused();
+  await panel.getByLabel("Group").selectOption({ label: "Urgent" });
+  await saved(panel.getByLabel("Group"));
+  await panel.getByLabel("Description").fill("It has no paper. Refilled.");
+  await panel.getByRole("button", { name: "Save description" }).click();
+  await expect(panel.getByRole("button", { name: "Save description" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(technical).not.toHaveURL(/\/t\//);
+
+  // What was chosen was saved.
+  await technical.reload();
+  await expect(technical.getByLabel("Status of ticket #2").locator("option:checked")).toHaveText("Resolved");
+
+  const adminTicket = (await technical.getByRole("link", { name: "Server room is hot" }).getAttribute("href"))!;
+
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const mine = row(user, "Printer has no paper");
+  await expect(mine).toContainText("Resolved");
+  await expect(mine).toContainText("Tess Technical");
+  await expect(user.getByRole("heading", { name: "Urgent" })).toBeVisible();
+  await expect(user.getByRole("main").getByRole("combobox")).toHaveCount(0);
+  await expect(user.getByRole("button", { name: /Rename|Take/ })).toHaveCount(0);
+  await user.getByRole("link", { name: "Printer has no paper" }).click();
+  const theirs = user.getByRole("dialog");
+  await expect(theirs).toContainText("It has no paper. Refilled.");
+  await expect(theirs.getByRole("combobox")).toHaveCount(0);
+  await expect(theirs.getByRole("textbox")).toHaveCount(0);
+  await user.keyboard.press("Escape");
+  await expect(theirs).toHaveCount(0);
+
+  // Another person's ticket, asked for by its address.
+  expect((await open(user, adminTicket))?.status()).toBe(404);
+  await expect(user.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(user.locator("body")).not.toContainText("Server room is hot");
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {

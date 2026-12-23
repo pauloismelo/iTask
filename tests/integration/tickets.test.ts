@@ -6,6 +6,7 @@ import { createBoard, deleteBoard } from "@/server/boards/service";
 import { createGroup, deleteGroup } from "@/server/boards/settings";
 import type { Actor } from "@/server/db";
 import { createTicket, getTicket, listTickets } from "@/server/tickets/service";
+import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tickets/work";
 
 const audit = vi.hoisted(() => ({ fails: false }));
 vi.mock("@/server/db", async (importOriginal) => {
@@ -27,6 +28,7 @@ const admin = actor("tk-admin");
 const ana = actor("tk-ana");
 const bia = actor("tk-bia");
 const tina = actor("tk-tina");
+const theo = actor("tk-theo");
 const outsider = actor("tk-outsider");
 
 const rows = async (sql: string, ...values: unknown[]) => (await owner.query(sql, values)).rows;
@@ -43,7 +45,7 @@ async function ok<T>(promise: Promise<{ ok: true; data: T } | { ok: false; code:
 async function setUp(name: string) {
   const ws = id(name);
   await owner.query("INSERT INTO workspace (id, name, time_zone) VALUES ($1, $1, 'UTC')", [ws]);
-  for (const person of [ana, bia, tina]) {
+  for (const person of [ana, bia, tina, theo]) {
     await owner.query("INSERT INTO workspace_member (workspace_id, user_id) VALUES ($1, $2)", [ws, person.id]);
   }
   const boardId = (await ok(createBoard(admin, ws, { name: "Support", folderId: null }))).id;
@@ -68,6 +70,7 @@ beforeAll(async () => {
     [ana, "USER"],
     [bia, "USER"],
     [tina, "TECHNICAL"],
+    [theo, "TECHNICAL"],
     [outsider, "TECHNICAL"],
   ] as const) {
     await owner.query(`INSERT INTO "user" (id, name, email, role) VALUES ($1, $1, $1 || '@example.com', $2::"Role")`, [
@@ -222,5 +225,149 @@ describe("reading tickets", () => {
     await ok(board.create(ana));
     const { withActor } = await import("@/server/db");
     expect(await withActor(ana, (tx) => tx.user.findUnique({ where: { id: admin.id } }))).toBeNull();
+  });
+});
+
+/** A company with one ticket of Ana's, to work on. */
+async function withTicket(name: string) {
+  const board = await setUp(name);
+  const { id: ticket } = await ok(board.create(ana));
+  const [{ id: resolved }] = await rows(
+    "SELECT id FROM board_status WHERE board_id = $1 AND meaning = 'RESOLVED'",
+    board.boardId,
+  );
+  const row = async () => (await rows("SELECT * FROM ticket WHERE id = $1", ticket))[0];
+  const after = async () => (await entries(ticket)).slice(1);
+  return { ...board, ticket, resolved: resolved as string, row, after };
+}
+type Board = Awaited<ReturnType<typeof withTicket>>;
+
+const changes = [
+  ["editing", (b: Board, who: Actor) => updateTicket(who, b.ticket, { title: "Changed" })],
+  ["moving", (b: Board, who: Actor) => moveTicket(who, b.ticket, b.later)],
+  ["taking", (b: Board, who: Actor) => takeTicket(who, b.ticket)],
+  ["assigning", (b: Board, who: Actor) => assignTicket(who, b.ticket, theo.id)],
+] as const;
+
+describe.each(changes)("%s a ticket", (name, change) => {
+  it("is refused to a User, on their own ticket and on another's, and to an outsider", async () => {
+    const board = await withTicket(`tk-no-${name}`);
+    await expect(change(board, ana)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(change(board, bia)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(change(board, outsider)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await board.after()).map((e) => e.action)).toEqual(["access.denied", "access.denied", "access.denied"]);
+    expect(await board.row()).toMatchObject({ title: "Printer", group_id: board.intake, assignee_id: null });
+  });
+
+  it("changes nothing when the audit entry fails", async () => {
+    const board = await withTicket(`tk-back-${name}`);
+    const before = await board.row();
+    audit.fails = true;
+    await expect(change(board, admin)).rejects.toThrow("audit is down");
+    audit.fails = false;
+    expect(await board.row()).toEqual(before);
+  });
+
+  it("is refused in an archived company", async () => {
+    const board = await withTicket(`tk-shut-${name}`);
+    await owner.query("UPDATE workspace SET archived_at = now() WHERE id = $1", [board.ws]);
+    expect(await change(board, admin)).toEqual({ ok: false, code: "ARCHIVED" });
+    await expect(change(board, tina)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("working a ticket", () => {
+  it("edits fields and records only what changed", async () => {
+    const board = await withTicket("tk-edit");
+    await ok(updateTicket(tina, board.ticket, { title: " New title ", priority: "MEDIUM", statusId: board.resolved }));
+    await ok(updateTicket(admin, board.ticket, { description: "Fixed", priority: "LOW" }));
+    await ok(updateTicket(admin, board.ticket, { priority: "LOW" }));
+
+    expect(await board.row()).toMatchObject({
+      title: "New title",
+      description: "Fixed",
+      priority: "LOW",
+      status_id: board.resolved,
+    });
+    expect(await board.after()).toMatchObject([
+      {
+        action: "ticket.updated",
+        actor_id: tina.id,
+        workspace_id: board.ws,
+        before: { title: "Printer", statusId: board.newStatus },
+        after: { title: "New title", statusId: board.resolved },
+      },
+      { before: { description: "", priority: "MEDIUM" }, after: { description: "Fixed", priority: "LOW" } },
+    ]);
+  });
+
+  it("refuses values that are not allowed", async () => {
+    const board = await withTicket("tk-bad");
+    const other = await withTicket("tk-bad-other");
+    for (const input of [{}, { title: " " }, { title: "x".repeat(201) }, { priority: "URGENT" }, { number: 9 }]) {
+      expect(await updateTicket(tina, board.ticket, input)).toEqual({ ok: false, code: "INVALID_INPUT" });
+    }
+    expect(await updateTicket(tina, board.ticket, { statusId: other.resolved })).toEqual({
+      ok: false,
+      code: "INVALID_STATUS",
+    });
+    expect(await moveTicket(tina, board.ticket, other.later)).toEqual({ ok: false, code: "INVALID_GROUP" });
+    expect(await board.after()).toEqual([]);
+  });
+
+  it("moves between groups and records it", async () => {
+    const board = await withTicket("tk-move");
+    await ok(moveTicket(tina, board.ticket, board.later));
+    await ok(moveTicket(tina, board.ticket, board.later));
+    expect(await board.row()).toMatchObject({ group_id: board.later });
+    expect(await board.after()).toMatchObject([
+      { action: "ticket.moved", before: { groupId: board.intake }, after: { groupId: board.later } },
+    ]);
+  });
+
+  it("lets a Technical take a free ticket, and tells the next one it is taken", async () => {
+    const board = await withTicket("tk-take");
+    await ok(takeTicket(tina, board.ticket));
+    await ok(takeTicket(tina, board.ticket));
+    for (const who of [theo, admin]) {
+      expect(await takeTicket(who, board.ticket)).toEqual({ ok: false, code: "ALREADY_TAKEN" });
+    }
+    expect(await board.after()).toMatchObject([
+      { action: "ticket.taken", actor_id: tina.id, before: { assigneeId: null }, after: { assigneeId: tina.id } },
+    ]);
+  });
+
+  it("gives one winner when two take at the same moment", async () => {
+    const board = await withTicket("tk-take-race");
+    for (let round = 0; round < 10; round++) {
+      await owner.query("UPDATE ticket SET assignee_id = NULL WHERE id = $1", [board.ticket]);
+      const results = await Promise.all([takeTicket(tina, board.ticket), takeTicket(theo, board.ticket)]);
+      expect(results.map((r) => (r.ok ? "won" : r.code)).sort()).toEqual(["ALREADY_TAKEN", "won"]);
+      expect((await board.row()).assignee_id).toBe(results[0].ok ? tina.id : theo.id);
+    }
+    expect(await board.after()).toHaveLength(10);
+  });
+
+  it("lets only an Administrator assign, reassign and unassign", async () => {
+    const board = await withTicket("tk-assign");
+    await expect(assignTicket(tina, board.ticket, tina.id)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    for (const person of [tina.id, admin.id, null]) await ok(assignTicket(admin, board.ticket, person));
+    for (const person of [ana.id, outsider.id, "nobody"]) {
+      expect(await assignTicket(admin, board.ticket, person)).toEqual({ ok: false, code: "INVALID_ASSIGNEE" });
+    }
+    expect((await board.after()).slice(1)).toMatchObject([
+      { action: "ticket.assigned", before: { assigneeId: null }, after: { assigneeId: tina.id } },
+      { before: { assigneeId: tina.id }, after: { assigneeId: admin.id } },
+      { before: { assigneeId: admin.id }, after: { assigneeId: null } },
+    ]);
+  });
+
+  it("offers an Administrator the people who can hold a ticket, and nobody else the list", async () => {
+    const board = await withTicket("tk-people");
+    const ids = (await board.list(admin)).assignees.map((p) => p.id);
+    expect(ids).toEqual(expect.arrayContaining([admin.id, tina.id, theo.id]));
+    expect(ids).not.toContain(ana.id);
+    expect(ids).not.toContain(outsider.id);
+    for (const who of [tina, ana]) expect((await board.list(who)).assignees).toEqual([]);
   });
 });

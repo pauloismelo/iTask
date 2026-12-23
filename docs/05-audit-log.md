@@ -39,6 +39,10 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `group.created`, `group.updated`, `group.deleted` | Administrator action. Deleting lists the tickets it moved |
 | `status.created`, `status.updated`, `status.deleted` | Administrator action. Deleting lists the tickets that received another status |
 | `ticket.created` | A person opens a ticket. Stores what they wrote |
+| `ticket.updated` | A Technical or Administrator edits the title, description, priority or status |
+| `ticket.moved` | A Technical or Administrator moves it to another group |
+| `ticket.taken` | A Technical or Administrator takes an unassigned ticket |
+| `ticket.assigned` | An Administrator assigns, reassigns or unassigns it |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 
