@@ -13,7 +13,7 @@ export class NotSignedInError extends Error {
   }
 }
 
-function requestMeta(requestHeaders: Headers): RequestMeta {
+export function requestMeta(requestHeaders: Headers): RequestMeta {
   return {
     ip: requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim(),
     userAgent: requestHeaders.get("user-agent")?.slice(0, 500),

@@ -17,7 +17,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 
 - Store only the fields that changed, plus the record's name when it helps a reader.
 - Never store passwords, hashes, tokens, reset links or full request bodies.
-- An action touching several companies writes one entry per company.
+- An action touching several companies writes one entry per company. This includes invitations: created, resent, revoked and accepted.
+- The delivery status of an invitation email (pending, sent, failed) is bookkeeping and is not audited.
 
 ## Stage 1 actions
 

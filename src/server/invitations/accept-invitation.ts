@@ -1,11 +1,20 @@
 // Copy to src/server/invitations/accept-invitation.ts.
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import { authDb, type RequestMeta } from "../db";
+import { hashToken } from "./token";
 
-export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export { hashToken };
 
 export class InvitationError extends Error {}
+
+/** The invited email, if this link can still be used. Expired, used, revoked and invented ones look alike. */
+export async function findOpenInvitation(token: string) {
+  return authDb.invitation.findFirst({
+    where: { tokenHash: hashToken(token), acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+    select: { email: true },
+  });
+}
 
 /**
  * Creates the person, their password, their company access and the audit entry
@@ -48,19 +57,19 @@ export async function acceptInvitation(
     await tx.workspaceMember.createMany({
       data: workspaceIds.map((workspaceId) => ({ workspaceId, userId })),
     });
+    // One entry per company; an Administrator, who has none, gets a single one.
     await tx.auditEvent.createMany({
-      data: [
-        {
-          actorType: "USER",
-          actorId: userId,
-          action: "invitation.accepted",
-          entityType: "invitation",
-          entityId: invitation.id,
-          after: { userId, email: invitation.email, role: invitation.role, workspaceIds },
-          metadata: { privacyNoticeVersion: input.privacyNoticeVersion },
-          ...meta,
-        },
-      ],
+      data: (workspaceIds.length ? workspaceIds : [null]).map((workspaceId) => ({
+        actorType: "USER" as const,
+        actorId: userId,
+        action: "invitation.accepted",
+        entityType: "invitation",
+        entityId: invitation.id,
+        workspaceId,
+        after: { userId, email: invitation.email, role: invitation.role },
+        metadata: { privacyNoticeVersion: input.privacyNoticeVersion },
+        ...meta,
+      })),
     });
     return { userId, email: invitation.email };
   });

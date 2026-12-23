@@ -10,6 +10,10 @@
     "passwordReset": {
       "subject": "Reset your ITask password",
       "body": "Someone asked to reset the password of your ITask account.\n\nOpen this link to choose a new password:\n{url}\n\nIf it was not you, ignore this email. Your password stays the same."
+    },
+    "invitation": {
+      "subject": "You are invited to ITask",
+      "body": "You have been invited to ITask.\n\nOpen this link to set your name and password:\n{url}\n\nThe link works once and expires in {days} days. If you did not expect this email, ignore it."
     }
   },
   "App": {
@@ -17,7 +21,11 @@
     "account": "Account",
     "signOut": "Sign out",
     "signOutFailed": "Could not sign you out. Try again.",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "invitations": "Invitations",
+    "errorTitle": "Something went wrong",
+    "retry": "Try again",
+    "forbidden": "You do not have access to this page."
   },
   "SignIn": {
     "title": "Sign in to ITask",
@@ -65,5 +73,69 @@
     "passwordLength": "Use 12 to 128 characters.",
     "invalidLink": "This link is not valid or has expired.",
     "signedOut": "Your session ended. Sign in again."
+  },
+  "Invite": {
+    "title": "Create your account",
+    "email": "Email",
+    "name": "Your name",
+    "password": "Password",
+    "hint": "{min} to {max} characters.",
+    "submit": "Create account",
+    "pending": "Creating…",
+    "privacy": "Read the privacy notice",
+    "invalid": "This invitation is not valid or has expired. Ask an Administrator for a new one.",
+    "invalidInput": "Enter your name and a password of 12 to 128 characters.",
+    "signIn": "Sign in"
+  },
+  "Privacy": {
+    "title": "Privacy notice",
+    "placeholder": "PLACEHOLDER: this is not the approved notice. The business must write or approve the text before launch.",
+    "body": "ITask records changes, sign-ins and the pages you open, together with your IP address and device. Views are kept for 12 months. Changes and sign-ins are kept permanently."
+  },
+  "Invitations": {
+    "title": "Invitations",
+    "newTitle": "Invite someone",
+    "email": "Email",
+    "role": "Role",
+    "companies": "Companies",
+    "noCompanies": "There are no companies yet, so only Administrators can be invited.",
+    "allCompanies": "All companies",
+    "submit": "Send invitation",
+    "pending": "Sending…",
+    "sent": "Invitation sent.",
+    "savedNotSent": "Invitation saved, but the email could not be sent. Try resending it.",
+    "resendPending": "Resend the pending invitation",
+    "listTitle": "Sent invitations",
+    "empty": "No invitations yet.",
+    "expires": "Expires {date} UTC",
+    "resend": "Resend",
+    "revoke": "Revoke",
+    "confirmRevoke": "Revoke the invitation for {email}? The link will stop working."
+  },
+  "Roles": {
+    "USER": "User",
+    "TECHNICAL": "Technical",
+    "ADMIN": "Administrator"
+  },
+  "InvitationState": {
+    "pending": "Pending",
+    "expired": "Expired",
+    "accepted": "Accepted",
+    "revoked": "Revoked"
+  },
+  "EmailStatus": {
+    "PENDING": "Not emailed",
+    "SENT": "Email sent",
+    "FAILED": "Email failed"
+  },
+  "InvitationErrors": {
+    "INVALID_INPUT": "Check the email, role and companies.",
+    "WORKSPACE_REQUIRED": "Choose at least one company.",
+    "ACCOUNT_EXISTS": "This email already has an account. Manage it under People.",
+    "PENDING_EXISTS": "This email already has a pending invitation.",
+    "NOT_OPEN": "This invitation was already accepted or revoked.",
+    "FORBIDDEN": "You do not have access to do this.",
+    "SIGNED_OUT": "Your session ended. Sign in again.",
+    "UNAVAILABLE": "Something went wrong. Try again."
   }
 }

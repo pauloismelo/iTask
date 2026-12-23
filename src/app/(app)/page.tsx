@@ -1,13 +1,25 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { requirePageActor } from "@/server/actor";
 
 async function Welcome() {
-  const { name } = await requirePageActor();
+  const { name, role } = await requirePageActor();
   const t = await getTranslations("Home");
+  const nav = await getTranslations("App");
 
-  return <h1 className="text-2xl font-semibold">{t("welcome", { name })}</h1>;
+  return (
+    <>
+      <h1 className="text-2xl font-semibold">{t("welcome", { name })}</h1>
+      {/* The sidebar arrives in T10. */}
+      {role === "ADMIN" && (
+        <Link href="/admin/invitations" className="underline underline-offset-4">
+          {nav("invitations")}
+        </Link>
+      )}
+    </>
+  );
 }
 
 export default function HomePage() {

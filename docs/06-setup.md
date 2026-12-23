@@ -58,7 +58,7 @@ Stage 1 needs one daily scheduled job. Stage 4 checks SLA deadlines every few mi
 Run once, from your computer, with the production owner URL set only for this command:
 
 ```sh
-MIGRATION_DATABASE_URL='<production owner URL>' BETTER_AUTH_URL='https://<your domain>' \
+MIGRATION_DATABASE_URL='<production owner URL>?uselibpqcompat=true&sslmode=require' BETTER_AUTH_URL='https://<your domain>' \
   FIRST_ADMIN_EMAIL='<email>' pnpm db:seed
 ```
 

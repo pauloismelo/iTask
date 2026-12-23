@@ -43,8 +43,9 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Sign-in, sign-out, forgot and reset password, change password, `proxy.ts`.
   - Same message for every kind of failed sign-in. Return addresses must be internal paths only.
 
-- [ ] **T07. Invitations**
+- [x] **T07. Invitations**
   - Services: create, resend, revoke. Email template. Acceptance page that signs the person in.
+  - `/admin/invitations`: list, create, resend, revoke.
   - `prisma/seed.ts` creates the first Administrator's invitation from `FIRST_ADMIN_EMAIL` and prints the link. It writes a `SYSTEM` audit entry and refuses to run if an active Administrator exists.
   - `/privacy` page with clearly marked placeholder text, and a version constant stored on acceptance.
 
