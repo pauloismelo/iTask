@@ -1,0 +1,211 @@
+// ITask, stage 1. Copy to prisma/schema.prisma.
+// The connection URL lives in prisma.config.ts (Prisma 7).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  TECHNICAL
+  ADMIN
+}
+
+enum AuditActorType {
+  USER
+  SYSTEM
+  ANONYMOUS
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+// ---------- Better Auth ----------
+
+model User {
+  id            String    @id @default(uuid(7))
+  name          String
+  email         String    @unique // always stored in lowercase
+  emailVerified Boolean   @default(false) @map("email_verified")
+  image         String?
+  role          Role      @default(USER)
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions    Session[]
+  accounts    Account[]
+  memberships WorkspaceMember[]
+  invitations Invitation[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(uuid(7))
+  token     String   @unique
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(uuid(7))
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  password              String? // hash, never logged
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(uuid(7))
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id @default(uuid(7))
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("rate_limit")
+}
+
+// ---------- Companies ----------
+
+model Workspace {
+  id         String    @id @default(uuid(7))
+  name       String
+  timeZone   String    @map("time_zone") // IANA name, e.g. America/New_York
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  members     WorkspaceMember[]
+  invitations InvitationWorkspace[]
+
+  @@map("workspace")
+}
+
+model WorkspaceMember {
+  workspaceId String    @map("workspace_id")
+  userId      String    @map("user_id")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([workspaceId, userId])
+  @@index([userId])
+  @@map("workspace_member")
+}
+
+model Invitation {
+  id          String      @id @default(uuid(7))
+  email       String // always stored in lowercase
+  role        Role
+  tokenHash   String      @unique @map("token_hash") // SHA-256; the raw token exists only in the email
+  invitedById String?     @map("invited_by_id") // null only for the first Administrator
+  expiresAt   DateTime    @map("expires_at") @db.Timestamptz(3)
+  acceptedAt  DateTime?   @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime?   @map("revoked_at") @db.Timestamptz(3)
+  emailStatus EmailStatus @default(PENDING) @map("email_status")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  invitedBy  User?                 @relation(fields: [invitedById], references: [id], onDelete: Restrict)
+  workspaces InvitationWorkspace[]
+
+  @@index([email])
+  @@map("invitation")
+}
+
+model InvitationWorkspace {
+  invitationId String     @map("invitation_id")
+  workspaceId  String     @map("workspace_id")
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  workspace    Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@id([invitationId, workspaceId])
+  @@map("invitation_workspace")
+}
+
+// ---------- Audit ----------
+// Both tables are partitioned by month in security.sql.
+// No foreign keys on purpose: history must outlive what it describes.
+
+model AuditEvent {
+  id          String         @default(uuid(7))
+  occurredAt  DateTime       @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorType   AuditActorType @map("actor_type")
+  actorId     String?        @map("actor_id")
+  workspaceId String?        @map("workspace_id")
+  action      String // from the catalog in docs/05-audit-log.md
+  entityType  String         @map("entity_type")
+  entityId    String?        @map("entity_id")
+  before      Json?
+  after       Json?
+  metadata    Json?
+  ip          String?
+  userAgent   String?        @map("user_agent")
+  requestId   String?        @map("request_id")
+
+  @@id([id, occurredAt])
+  @@index([occurredAt])
+  @@index([workspaceId, occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([entityType, entityId, occurredAt])
+  @@map("audit_event")
+}
+
+model ActivityEvent {
+  id          String   @default(uuid(7))
+  occurredAt  DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorId     String   @map("actor_id")
+  workspaceId String?  @map("workspace_id")
+  action      String
+  entityType  String?  @map("entity_type")
+  entityId    String?  @map("entity_id")
+  path        String?
+  metadata    Json?
+  ip          String?
+  userAgent   String?  @map("user_agent")
+
+  @@id([id, occurredAt])
+  @@index([occurredAt])
+  @@index([workspaceId, occurredAt])
+  @@index([actorId, occurredAt])
+  @@map("activity_event")
+}

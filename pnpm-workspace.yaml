@@ -3,3 +3,7 @@ ignoredBuiltDependencies:
   - unrs-resolver
   - "@parcel/watcher"
   - "@swc/core"
+onlyBuiltDependencies:
+  - prisma
+  - "@prisma/engines"
+  - esbuild

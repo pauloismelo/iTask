@@ -16,7 +16,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Validate environment variables with Zod in `src/server/env.ts`, with clear errors. The build must work without database URLs.
   - Check: a sample page shows text from `messages/en.json`.
 
-- [ ] **T03. Database**
+- [x] **T03. Database**
   - Read `docs/03-data-model.md`. Start `docker compose up -d` and copy `.env.example` to `.env`.
   - Install `prisma@7.10.1`, `@prisma/client@7.10.1`, `@prisma/adapter-pg@7.10.1`, `pg`, `dotenv`, `tsx` and `@types/pg`. Allow the build scripts of `prisma`, `@prisma/engines` and `esbuild` in `pnpm-workspace.yaml`.
   - Copy `schema.prisma` and `prisma.config.ts` from `reference/`.
