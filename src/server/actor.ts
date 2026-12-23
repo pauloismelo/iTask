@@ -50,6 +50,15 @@ export async function requirePageActor() {
   }
 }
 
+/** For Administrator pages: null for anyone else, who is shown a refusal. The attempt is recorded. */
+export async function requirePageAdmin() {
+  await requirePageActor();
+  return requireAdmin().catch((error: unknown) => {
+    if (error instanceof AccessDeniedError) return null;
+    throw error;
+  });
+}
+
 export async function requireAdmin() {
   const actor = await requireActor();
   if (actor.role !== "ADMIN") {

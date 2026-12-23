@@ -3,16 +3,11 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { InvitationActions } from "@/components/invitations/invitation-actions";
 import { InviteForm } from "@/components/invitations/invite-form";
-import { requireAdmin, requirePageActor } from "@/server/actor";
-import { AccessDeniedError } from "@/server/errors";
+import { requirePageAdmin } from "@/server/actor";
 import { listInvitableCompanies, listInvitations } from "@/server/invitations/service";
 
 async function Invitations() {
-  await requirePageActor();
-  const actor = await requireAdmin().catch((error: unknown) => {
-    if (error instanceof AccessDeniedError) return null;
-    throw error;
-  });
+  const actor = await requirePageAdmin();
   const t = await getTranslations("Invitations");
   if (!actor) {
     const common = await getTranslations("App");

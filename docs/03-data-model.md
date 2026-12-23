@@ -37,6 +37,7 @@ Functions in the `app` schema do the few things a role cannot do directly: check
 ## Known traps
 
 - **Supabase can expose the `public` schema through its Data API.** Every table has row-level security with no policy for Supabase's roles, and the Data API is switched off in setup.
+- **Company names are unique ignoring case** through an index on `lower(name)`. Prisma cannot describe it, so it exists only in its migration.
 - **Prisma cannot describe partitions.** `security.sql` rebuilds the two log tables as partitioned, keeping the names Prisma expects. Partitions live in the `partitions` schema.
 - **Watch new migrations for unwanted changes.** If Prisma proposes altering or dropping a log table, stop: the schema and SQL have diverged.
 - **`updateMany` returns a count of 0 when row-level security hides the row.** Services must check the count, or use `update`, which throws.

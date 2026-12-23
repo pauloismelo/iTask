@@ -14,9 +14,14 @@ async function Welcome() {
       <h1 className="text-2xl font-semibold">{t("welcome", { name })}</h1>
       {/* The sidebar arrives in T10. */}
       {role === "ADMIN" && (
-        <Link href="/admin/invitations" className="underline underline-offset-4">
-          {nav("invitations")}
-        </Link>
+        <nav className="flex gap-4">
+          <Link href="/admin/companies" className="underline underline-offset-4">
+            {nav("companies")}
+          </Link>
+          <Link href="/admin/invitations" className="underline underline-offset-4">
+            {nav("invitations")}
+          </Link>
+        </nav>
       )}
     </>
   );

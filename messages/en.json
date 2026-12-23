@@ -25,7 +25,8 @@
     "invitations": "Invitations",
     "errorTitle": "Something went wrong",
     "retry": "Try again",
-    "forbidden": "You do not have access to this page."
+    "forbidden": "You do not have access to this page.",
+    "companies": "Companies"
   },
   "SignIn": {
     "title": "Sign in to ITask",
@@ -134,6 +135,33 @@
     "ACCOUNT_EXISTS": "This email already has an account. Manage it under People.",
     "PENDING_EXISTS": "This email already has a pending invitation.",
     "NOT_OPEN": "This invitation was already accepted or revoked.",
+    "FORBIDDEN": "You do not have access to do this.",
+    "SIGNED_OUT": "Your session ended. Sign in again.",
+    "UNAVAILABLE": "Something went wrong. Try again."
+  },
+  "Companies": {
+    "title": "Companies",
+    "newTitle": "New company",
+    "name": "Name",
+    "timeZone": "Time zone",
+    "chooseTimeZone": "Choose a time zone",
+    "create": "Create company",
+    "saving": "Saving…",
+    "created": "Company created.",
+    "listTitle": "All companies",
+    "empty": "No companies yet.",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archived": "Archived",
+    "confirmArchive": "Archive {name}? Users and Technicals will no longer see it. Its data is kept."
+  },
+  "CompanyErrors": {
+    "INVALID_NAME": "Enter a name of up to 100 characters.",
+    "INVALID_TIME_ZONE": "Choose a time zone from the list.",
+    "NAME_TAKEN": "Another company already has this name.",
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
     "UNAVAILABLE": "Something went wrong. Try again."

@@ -51,7 +51,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
 
 ## Administration
 
-- [ ] **T08. Companies**
+- [x] **T08. Companies**
   - Services and `/admin/companies`. Add a unique index on `lower(name)` in a new migration.
 
 - [ ] **T09. People**
