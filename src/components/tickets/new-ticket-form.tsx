@@ -1,0 +1,85 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useId, useState } from "react";
+import { createTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { AuthForm } from "@/components/auth/auth-form";
+import { Field } from "@/components/auth/field";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
+
+const control = "rounded-lg border border-input bg-background px-2 text-sm";
+
+/** `groups` is given to Technicals and Administrators only. */
+export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: { id: string; name: string }[] }) {
+  const t = useTranslations("Tickets");
+  const priorities = useTranslations("Priorities");
+  const errors = useTranslations("TicketErrors");
+  const [open, setOpen] = useState(false);
+  const descriptionId = useId();
+  const priorityId = useId();
+  const groupId = useId();
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Button variant={open ? "outline" : "default"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? t("cancel") : t("newTicket")}
+      </Button>
+      {open && (
+        <div className="w-full max-w-xl">
+          <AuthForm
+            submitLabel={t("create")}
+            pendingLabel={t("saving")}
+            onSubmit={async (field) => {
+              const input = {
+                title: field("title"),
+                description: field("description"),
+                priority: field("priority"),
+                groupId: field("groupId") || undefined,
+              };
+              const result = await createTicketAction(boardId, input).catch(() => undefined);
+              if (!result) return errors("UNAVAILABLE");
+              if (!result.ok) return errors(result.code);
+              setOpen(false);
+            }}
+          >
+            <Field name="title" autoComplete="off" maxLength={TITLE_MAX} label={t("title")} />
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={descriptionId}>{t("description")}</Label>
+              <textarea
+                id={descriptionId}
+                name="description"
+                rows={4}
+                maxLength={DESCRIPTION_MAX}
+                className={`${control} py-2`}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={priorityId}>{t("priority")}</Label>
+              <select id={priorityId} name="priority" defaultValue="MEDIUM" className={`${control} h-8`}>
+                {PRIORITIES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {priorities(priority)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {groups && (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={groupId}>{t("group")}</Label>
+                <select id={groupId} name="groupId" className={`${control} h-8`}>
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </AuthForm>
+        </div>
+      )}
+    </div>
+  );
+}

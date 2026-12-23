@@ -107,6 +107,51 @@ test("the Administrator sets up a folder and a board, which the User can see but
   await expect(main.getByRole("textbox")).toHaveCount(0);
 });
 
+test("the User opens a ticket, and sees neither another person's ticket nor its group", async () => {
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(admin.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  await admin.getByRole("button", { name: "New ticket" }).click();
+  await admin.getByLabel("Title").fill("Server room is hot");
+  await admin.getByLabel("Priority").selectOption({ label: "Critical" });
+  await admin.getByLabel("Group").selectOption({ label: "Urgent" });
+  await admin.getByRole("button", { name: "Create ticket" }).click();
+  await expect(admin.getByRole("row").filter({ hasText: "Server room is hot" })).toContainText("Critical");
+
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(user.getByText("You have no tickets on this board yet.")).toBeVisible();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await expect(user.getByLabel("Group")).toHaveCount(0);
+  await user.getByLabel("Title").fill("Printer is broken");
+  await user.getByLabel("Description").fill("It has no paper.");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+
+  const mine = user.getByRole("row").filter({ hasText: "Printer is broken" });
+  await expect(mine).toContainText("#2");
+  await expect(mine).toContainText("New");
+  await expect(mine).toContainText("Medium");
+  await expect(mine).toContainText("Unassigned");
+  await expect(user.getByRole("heading", { name: "Group 1" })).toBeVisible();
+  await expect(user.getByRole("heading", { name: "Urgent" })).toHaveCount(0);
+  await expect(user.getByRole("main")).not.toContainText("Server room is hot");
+
+  // On a narrow window the table scrolls sideways; the title is never squeezed to nothing.
+  const size = user.viewportSize()!;
+  if (size.width > 1000) {
+    await user.setViewportSize({ width: 1024, height: 700 });
+    const title = await mine.getByRole("cell").filter({ hasText: "Printer is broken" }).boundingBox();
+    expect(title!.width).toBeGreaterThan(200);
+    await user.setViewportSize(size);
+  }
+
+  // A group closes and opens again by keyboard.
+  await user.locator("summary").filter({ hasText: "Group 1" }).press("Enter");
+  await expect(mine).toBeHidden();
+  await user.locator("summary").filter({ hasText: "Group 1" }).press("Enter");
+  await expect(mine).toBeVisible();
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

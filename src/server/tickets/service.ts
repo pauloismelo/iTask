@@ -18,7 +18,12 @@ const schema = z.object({
 async function visibleBoard(tx: Tx, boardId: string, workspaceId?: string) {
   const board = await tx.board.findUnique({
     where: { id: boardId, workspaceId, deletedAt: null },
-    select: { id: true, name: true, workspaceId: true, workspace: { select: { archivedAt: true } } },
+    select: {
+      id: true,
+      name: true,
+      workspaceId: true,
+      workspace: { select: { archivedAt: true, timeZone: true } },
+    },
   });
   if (!board) throw missing("board", boardId);
   return board;
@@ -105,7 +110,12 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
       select: fields,
     });
     return {
-      board: { id: board.id, name: board.name, archived: board.workspace.archivedAt !== null },
+      board: {
+        id: board.id,
+        name: board.name,
+        archived: board.workspace.archivedAt !== null,
+        timeZone: board.workspace.timeZone,
+      },
       statuses,
       groups: groups.map((group) => ({ ...group, tickets: tickets.filter((t) => t.groupId === group.id) })),
     };

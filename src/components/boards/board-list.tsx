@@ -27,7 +27,9 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
     // Administrators keep the link in an archived company, where the settings are read-only.
     const title = (
       <p className="text-sm font-medium">
-        {board.name}
+        <Link href={`/w/${workspaceId}/b/${board.id}`} className="underline-offset-4 hover:underline">
+          {board.name}
+        </Link>
         {isAdmin && (
           <Link
             href={`/w/${workspaceId}/b/${board.id}/settings`}

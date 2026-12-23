@@ -193,6 +193,7 @@ describe("reading tickets", () => {
     expect(titles(await board.list(tina))).toEqual(["ana's", "bia's", "tina's"]);
     expect((await board.list(admin)).groups.map((g) => g.id)).toEqual([board.intake, board.later]);
     expect((await board.list(tina)).statuses).toHaveLength(5);
+    expect(seen.board).toMatchObject({ name: "Support", timeZone: "UTC", archived: false });
   });
 
   it("answers 404 for another User's ticket and records it", async () => {
