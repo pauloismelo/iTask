@@ -1,11 +1,11 @@
 # Setup
 
-These steps need your own accounts. Do them before task T12. Never commit or paste a secret into a chat.
+These steps need your own accounts. Do them before task T12. The production database is already needed before T06; CI migrates it once the repository variable `MIGRATE_ENABLED` is `true`. Never commit or paste a secret into a chat.
 
 ## 1. GitHub
 
 1. Create a private repository and push the project.
-2. Protect `main`: require a pull request and the `test` check.
+2. Protect `main` against force pushes and deletion. Do not require a pull request: finished tasks are merged and pushed directly.
 3. Create an environment named `production`. Add these secrets to it:
 
 | Secret | Value |
