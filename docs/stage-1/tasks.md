@@ -4,7 +4,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit and a r
 
 ## Foundation
 
-- [ ] **T01. Scaffold the app**
+- [x] **T01. Scaffold the app**
   - Run `create-next-app@16.5.3` in a temporary `.scaffold` folder: TypeScript, Tailwind, ESLint, App Router, `src`, alias `@/*`, pnpm, no git. It refuses to run in this folder because it already has files.
   - Move the result here without overwriting `README.md`, `CLAUDE.md`, `.env.example` or `docs`. Remove `.scaffold`. Name the package `itask`.
   - Add to `.gitignore`: `.env*` except `.env.example`, `src/generated`, Playwright output.
