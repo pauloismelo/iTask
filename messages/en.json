@@ -6,5 +6,11 @@
   "Home": {
     "title": "ITask",
     "description": "Tickets and tasks for your companies. Sign-in is not available yet."
+  },
+  "Email": {
+    "passwordReset": {
+      "subject": "Reset your ITask password",
+      "body": "Someone asked to reset the password of your ITask account.\n\nOpen this link to choose a new password:\n{url}\n\nIf it was not you, ignore this email. Your password stays the same."
+    }
   }
 }

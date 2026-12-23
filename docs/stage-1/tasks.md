@@ -24,7 +24,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Add scripts: `db:migrate`, `db:roles` (sets the two local passwords from `.env.example`, and refuses any host other than localhost), and `postinstall` with `prisma generate`.
   - Check: a second `prisma migrate dev` reports nothing to change. If it proposes changes to the log tables, stop and report them.
 
-- [ ] **T04. Access layer and security tests**
+- [x] **T04. Access layer and security tests**
   - Copy `db.ts`, `auth.ts`, `accept-invitation.ts`, `vitest.config.mts` and `security.test.ts` to the paths in their first lines. Install `better-auth@1.7.31` and `vitest`.
   - Create `src/server/email.ts` with an `EmailSender` interface over SMTP and `sendPasswordResetEmail`.
   - Add the Better Auth route at `src/app/api/auth/[...all]/route.ts`.

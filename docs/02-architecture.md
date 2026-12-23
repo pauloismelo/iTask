@@ -21,7 +21,7 @@ Next.js server on Vercel
 | Interface | Tailwind 4, shadcn/ui | Tailwind 4.3.3 |
 | Text | next-intl, English only, no language in the URL | 4.17.5 |
 | Validation | Zod | 4.6.7 |
-| Email | nodemailer over SMTP | Not tested yet |
+| Email | nodemailer over SMTP | 11.1.0 |
 | Tests | Vitest, Playwright | Vitest 5.1.2 |
 
 ## Folders
