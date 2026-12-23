@@ -63,7 +63,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
 
 ## Activity and delivery
 
-- [ ] **T11. Activity and maintenance**
+- [x] **T11. Activity and maintenance**
   - Path tracker, `POST /api/activity`, `GET /api/cron/maintenance`, and a daily schedule in `vercel.json`.
   - Check: prefetched pages are not recorded.
 
