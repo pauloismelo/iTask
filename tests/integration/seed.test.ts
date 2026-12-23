@@ -13,9 +13,11 @@ const email = () => `first-${randomUUID().slice(0, 8)}@example.com`;
 const rollback = new Error("rollback");
 
 // The database is shared with other tests: deactivate their Administrators inside a transaction, then undo.
+// The lock stops tests running at the same time from adding one until then. They can still read.
 async function withoutAdministrators(work: (tx: Tx) => Promise<void>) {
   await expect(
     owner.$transaction(async (tx) => {
+      await tx.$executeRaw`LOCK TABLE "user" IN SHARE ROW EXCLUSIVE MODE`;
       await tx.user.updateMany({ where: { role: "ADMIN" }, data: { deactivatedAt: new Date() } });
       await work(tx);
       throw rollback;
