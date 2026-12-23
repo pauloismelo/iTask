@@ -67,7 +67,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Path tracker, `POST /api/activity`, `GET /api/cron/maintenance`, and a daily schedule in `vercel.json`.
   - Check: prefetched pages are not recorded.
 
-- [ ] **T12. Deployment**
+- [x] **T12. Deployment**
   - Requires `docs/06-setup.md`. Remove the temporary `migrate-production` job and the `MIGRATE_ENABLED` variable. Enable the production deploy job and turn off Vercel's own deploys in `vercel.json`. There is no preview environment.
   - Check: run the isolation checks through a transaction-mode pooler on a local database, and confirm the production Data API returns no data.
 
