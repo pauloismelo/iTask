@@ -13,6 +13,7 @@
 | Invitations | Own table and flow, public sign-up disabled | Account, access and audit entry are created together |
 | Email | SMTP behind an interface | Works with any provider |
 | Production deploy | GitHub Actions runs tests, migrations, then deploys | The app never starts before its database is ready |
+| Delivery of tasks | Each task is pushed and merged into `main` before review | The live site always shows the current state |
 | Prisma | Stay on 7 | Better Auth 1.7 does not accept 8 |
 
 ## Open: not needed for stage 1

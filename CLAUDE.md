@@ -21,10 +21,14 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 ## How to work
 
-1. Take the first unchecked task in `docs/stage-1/tasks.md`. Do one task at a time.
+1. Take the first unchecked task in `docs/stage-1/tasks.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `t02-interface-base`).
 2. Write its tests first, then the code.
 3. Run `pnpm check`. The task is done only when it passes.
-4. Check the task off, commit, and stop for review before starting the next one.
+4. Check the task off and commit. Push the branch, merge it into `main` and push `main`, so `main` is always up to date and live on Vercel (https://itask-omega.vercel.app).
+5. Confirm that the Vercel deployment of `main` succeeded, and the CI run once it exists. Fix a failure before going on.
+6. Stop for review of the live result before starting the next task.
+
+Never merge or push to `main` while `pnpm check` fails or a task is unfinished.
 
 If a document is wrong or two documents disagree, stop and ask. Do not resolve it silently. When a decision changes, update the document in the same commit.
 

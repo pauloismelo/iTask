@@ -1,6 +1,6 @@
 # Stage 1 tasks
 
-Do them in order, one at a time. Each ends with passing checks, a commit and a review.
+Do them in order, one at a time. Each ends with passing checks, a commit, a merge into `main` and a review.
 
 ## Foundation
 
