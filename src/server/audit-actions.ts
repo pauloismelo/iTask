@@ -20,6 +20,12 @@ export const AUDIT_ACTIONS = [
   "user.reactivated",
   "access.denied",
   "system.maintenance_ran",
+  "folder.created",
+  "folder.updated",
+  "folder.deleted",
+  "board.created",
+  "board.updated",
+  "board.deleted",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

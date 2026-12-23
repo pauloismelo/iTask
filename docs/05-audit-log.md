@@ -20,7 +20,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 - An action touching several companies writes one entry per company. This includes invitations (created, resent, revoked and accepted) and a person's role change, deactivation and reactivation: one entry for each of their companies, or a single one without a company for Administrators.
 - The delivery status of an invitation email (pending, sent, failed) is bookkeeping and is not audited.
 
-## Stage 1 actions
+## Actions
 
 | Action | Recorded when |
 | --- | --- |
@@ -34,6 +34,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `user.role_changed`, `user.deactivated`, `user.reactivated` | Administrator action |
 | `access.denied` | A 403, or a 404 on a record requested by ID |
 | `system.maintenance_ran` | Daily job finished |
+| `folder.created`, `folder.updated`, `folder.deleted` | Administrator action. Deleting lists the boards it released |
+| `board.created`, `board.updated`, `board.deleted` | Administrator action. Creating lists the group and statuses that came with the board |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

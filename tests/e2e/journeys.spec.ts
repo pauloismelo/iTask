@@ -13,6 +13,7 @@ const newPassword = "another long password";
 let admin: Page;
 let user: Page;
 let otherCompany = "";
+let acmeId = "";
 
 test.beforeAll(async ({ browser }) => {
   // Two people, each with their own cookies.
@@ -51,6 +52,8 @@ test("the first Administrator creates two companies and invites a User to one", 
   }
   const beta = (await navigation(admin)).getByRole("link", { name: "Beta" });
   otherCompany = (await beta.getAttribute("href"))!;
+  const acme = (await navigation(admin)).getByRole("link", { name: "Acme" });
+  acmeId = (await acme.getAttribute("href"))!.split("/").pop()!;
 
   await open(admin, "/admin/invitations");
   await admin.getByLabel("Email").fill(userEmail);
@@ -71,6 +74,25 @@ test("the User opens the emailed link and sees only that company", async () => {
   expect(refused?.status()).toBe(404);
   await expect(user.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await expect(user.locator("body")).not.toContainText("Beta");
+});
+
+test("the Administrator sets up a folder and a board, which the User can see but not change", async () => {
+  await open(admin, otherCompany.replace(/[^/]+$/, acmeId));
+  await admin.getByLabel("Folder name").fill("Help desk");
+  await admin.getByRole("button", { name: "Create folder" }).click();
+  await expect(admin.getByRole("heading", { name: "Help desk" })).toBeVisible();
+
+  await admin.getByLabel("Board name").fill("Support");
+  await admin.getByLabel("Folder", { exact: true }).selectOption({ label: "Help desk" });
+  await admin.getByRole("button", { name: "Create board" }).click();
+  await expect(admin.getByRole("listitem").filter({ hasText: "Support" })).toBeVisible();
+
+  await open(user, `/w/${acmeId}`);
+  const main = user.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Help desk" })).toBeVisible();
+  await expect(main.getByRole("listitem").filter({ hasText: "Support" })).toBeVisible();
+  await expect(main.getByRole("button")).toHaveCount(0);
+  await expect(main.getByRole("textbox")).toHaveCount(0);
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {

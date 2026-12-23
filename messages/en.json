@@ -208,8 +208,7 @@
     "archived": "archived"
   },
   "Company": {
-    "archived": "This company is archived. Users and Technicals cannot see it.",
-    "empty": "Nothing here yet. Boards and tickets arrive in a later stage."
+    "archived": "This company is archived. Users and Technicals cannot see it."
   },
   "Forbidden": {
     "title": "You do not have access to this page",
@@ -219,5 +218,46 @@
     "title": "Page not found",
     "description": "It does not exist, or you do not have access to it.",
     "home": "Go to the home page"
+  },
+  "Defaults": {
+    "group": "Group 1",
+    "statuses": {
+      "NEW": "New",
+      "IN_PROGRESS": "In Progress",
+      "WAITING": "Waiting on User",
+      "RESOLVED": "Resolved",
+      "CLOSED": "Closed"
+    }
+  },
+  "Boards": {
+    "title": "Boards",
+    "newBoard": "New board",
+    "newFolder": "New folder",
+    "boardName": "Board name",
+    "folderName": "Folder name",
+    "folder": "Folder",
+    "noFolder": "No folder",
+    "createBoard": "Create board",
+    "createFolder": "Create folder",
+    "saving": "Saving…",
+    "empty": "No boards yet.",
+    "emptyFolder": "No boards in this folder.",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "confirmDeleteBoard": "Delete the board {name}? It disappears for everyone. Its data is kept.",
+    "confirmDeleteFolder": "Delete the folder {name}? Its boards stay, outside any folder."
+  },
+  "BoardErrors": {
+    "INVALID_NAME": "Enter a name of up to 100 characters.",
+    "NAME_TAKEN": "Another board in this company already has this name.",
+    "INVALID_FOLDER": "Choose a folder from the list.",
+    "ARCHIVED": "This company is archived, so nothing in it can change.",
+    "FORBIDDEN": "You do not have access to do this.",
+    "SIGNED_OUT": "Your session ended. Sign in again.",
+    "UNAVAILABLE": "Something went wrong. Try again."
   }
 }
