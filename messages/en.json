@@ -26,7 +26,8 @@
     "errorTitle": "Something went wrong",
     "retry": "Try again",
     "forbidden": "You do not have access to this page.",
-    "companies": "Companies"
+    "companies": "Companies",
+    "people": "People"
   },
   "SignIn": {
     "title": "Sign in to ITask",
@@ -162,6 +163,32 @@
     "INVALID_NAME": "Enter a name of up to 100 characters.",
     "INVALID_TIME_ZONE": "Choose a time zone from the list.",
     "NAME_TAKEN": "Another company already has this name.",
+    "FORBIDDEN": "You do not have access to do this.",
+    "SIGNED_OUT": "Your session ended. Sign in again.",
+    "UNAVAILABLE": "Something went wrong. Try again."
+  },
+  "People": {
+    "title": "People",
+    "you": "you",
+    "allCompanies": "All companies",
+    "deactivated": "Deactivated",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "role": "Role",
+    "roleHint": "Changing the role signs the person out.",
+    "companies": "Companies",
+    "noCompanies": "There are no companies yet.",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate",
+    "confirmDeactivate": "Deactivate {name}? They will be signed out and unable to sign in."
+  },
+  "PeopleErrors": {
+    "INVALID_INPUT": "Check the role and companies.",
+    "WORKSPACE_REQUIRED": "Choose at least one company.",
+    "OWN_ACCOUNT": "You cannot change your own role or deactivate yourself.",
+    "LAST_ADMIN": "This is the last active Administrator.",
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
     "UNAVAILABLE": "Something went wrong. Try again."

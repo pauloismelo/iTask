@@ -54,7 +54,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
 - [x] **T08. Companies**
   - Services and `/admin/companies`. Add a unique index on `lower(name)` in a new migration.
 
-- [ ] **T09. People**
+- [x] **T09. People**
   - Services and `/admin/people`: role, access, deactivate, reactivate, with every guard rail in `docs/04-permissions.md`.
   - Test two simultaneous attempts to remove the last two Administrators.
 

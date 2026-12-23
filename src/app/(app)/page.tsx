@@ -18,6 +18,9 @@ async function Welcome() {
           <Link href="/admin/companies" className="underline underline-offset-4">
             {nav("companies")}
           </Link>
+          <Link href="/admin/people" className="underline underline-offset-4">
+            {nav("people")}
+          </Link>
           <Link href="/admin/invitations" className="underline underline-offset-4">
             {nav("invitations")}
           </Link>

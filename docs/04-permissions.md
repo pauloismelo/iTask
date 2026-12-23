@@ -20,7 +20,7 @@ One role per person, valid in every company they can access. Administrators acce
 
 - The last active Administrator cannot be deactivated or lose the role. Take `pg_advisory_xact_lock` before counting, so two simultaneous changes cannot remove the last two.
 - Administrators cannot deactivate themselves or change their own role.
-- Users and Technicals need at least one company, both when invited and when their access is edited.
+- Users and Technicals need at least one company, both when invited and when their access is edited. Archived companies are not offered, and editing leaves access to them unchanged.
 - Changing a role, or deactivating someone, ends their sessions with `app.revoke_sessions()`.
 - Removing company access takes effect on the next request.
 
