@@ -202,7 +202,8 @@ describe("invitations and sign-in", () => {
     await expect(auth.api.signInEmail({ body: { email, password } })).rejects.toThrow();
   });
   it("limits repeated sign-in attempts over HTTP", async () => {
-    const ip = `198.51.100.${Math.floor(Math.random() * 250) + 1}`;
+    // Counters outlive the run, so the address must not repeat one used seconds ago.
+    const ip = `10.${Array.from({ length: 3 }, () => Math.floor(Math.random() * 250) + 1).join(".")}`;
     const attempt = () =>
       auth.handler(
         new Request(`${process.env.BETTER_AUTH_URL}/api/auth/sign-in/email`, {
