@@ -1,4 +1,4 @@
-// ITask, stage 1. Copy to prisma/schema.prisma.
+// ITask.
 // The connection URL lives in prisma.config.ts (Prisma 7).
 
 generator client {
@@ -45,6 +45,9 @@ model User {
   accounts    Account[]
   memberships WorkspaceMember[]
   invitations Invitation[]
+  requested   Ticket[]          @relation("requested")
+  assigned    Ticket[]          @relation("assigned")
+  values      TicketValue[]
 
   @@map("user")
 }
@@ -117,6 +120,8 @@ model Workspace {
 
   members     WorkspaceMember[]
   invitations InvitationWorkspace[]
+  folders     Folder[]
+  boards      Board[]
 
   @@map("workspace")
 }
@@ -160,6 +165,189 @@ model InvitationWorkspace {
 
   @@id([invitationId, workspaceId])
   @@map("invitation_workspace")
+}
+
+// ---------- Boards and tickets ----------
+// Row-level security, triggers and the ticket number counter are in the migration's SQL.
+// Composite relations keep every record inside one company and one board.
+
+enum StatusMeaning {
+  NEW
+  IN_PROGRESS
+  WAITING
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum ColumnType {
+  TEXT
+  NUMBER
+  DATE
+  PERSON
+  TIMELINE
+}
+
+model Folder {
+  id          String    @id @default(uuid(7))
+  workspaceId String    @map("workspace_id")
+  name        String
+  position    Int
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  boards      Board[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId])
+  @@map("folder")
+}
+
+model Board {
+  id          String    @id @default(uuid(7))
+  workspaceId String    @map("workspace_id")
+  folderId    String?   @map("folder_id")
+  name        String // unique per company ignoring case, through an index in the migration
+  position    Int
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  folder    Folder?       @relation(fields: [folderId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  groups    BoardGroup[]
+  statuses  BoardStatus[]
+  columns   BoardColumn[]
+  tickets   Ticket[]
+
+  @@unique([id, workspaceId])
+  @@index([workspaceId])
+  @@map("board")
+}
+
+model BoardGroup {
+  id          String    @id @default(uuid(7))
+  workspaceId String    @map("workspace_id")
+  boardId     String    @map("board_id")
+  name        String
+  color       String
+  position    Int
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  board       Board     @relation(fields: [boardId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  tickets     Ticket[]
+
+  @@unique([id, boardId])
+  @@index([boardId])
+  @@map("board_group")
+}
+
+model BoardStatus {
+  id          String        @id @default(uuid(7))
+  workspaceId String        @map("workspace_id")
+  boardId     String        @map("board_id")
+  name        String
+  color       String
+  meaning     StatusMeaning
+  position    Int
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  board       Board         @relation(fields: [boardId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  tickets     Ticket[]
+
+  @@unique([id, boardId])
+  @@index([boardId])
+  @@map("board_status")
+}
+
+model BoardColumn {
+  id          String        @id @default(uuid(7))
+  workspaceId String        @map("workspace_id")
+  boardId     String        @map("board_id")
+  name        String
+  type        ColumnType
+  position    Int
+  deletedAt   DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  board       Board         @relation(fields: [boardId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  values      TicketValue[]
+
+  @@unique([id, boardId])
+  @@index([boardId])
+  @@map("board_column")
+}
+
+model Ticket {
+  id          String    @id @default(uuid(7))
+  workspaceId String    @map("workspace_id")
+  boardId     String    @map("board_id")
+  groupId     String    @map("group_id")
+  statusId    String    @map("status_id")
+  parentId    String?   @map("parent_id") // set on a subitem, which stays in its ticket's group
+  number      Int       @default(0) // set by the database, per company
+  title       String
+  description String    @default("")
+  priority    Priority  @default(MEDIUM)
+  requesterId String    @map("requester_id")
+  assigneeId  String?   @map("assignee_id")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  board     Board         @relation(fields: [boardId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  group     BoardGroup    @relation(fields: [groupId, boardId], references: [id, boardId], onDelete: Restrict)
+  status    BoardStatus   @relation(fields: [statusId, boardId], references: [id, boardId], onDelete: Restrict)
+  parent    Ticket?       @relation("subitems", fields: [parentId, boardId, groupId], references: [id, boardId, groupId], onDelete: Restrict, onUpdate: Cascade)
+  subitems  Ticket[]      @relation("subitems")
+  requester User          @relation("requested", fields: [requesterId], references: [id], onDelete: Restrict)
+  assignee  User?         @relation("assigned", fields: [assigneeId], references: [id], onDelete: Restrict)
+  values    TicketValue[]
+
+  @@unique([workspaceId, number])
+  @@unique([id, boardId, groupId])
+  @@unique([id, boardId, workspaceId])
+  @@index([boardId])
+  @@index([groupId])
+  @@index([parentId])
+  @@index([requesterId])
+  @@index([assigneeId])
+  @@map("ticket")
+}
+
+model TicketValue {
+  ticketId    String    @map("ticket_id")
+  columnId    String    @map("column_id")
+  workspaceId String    @map("workspace_id")
+  boardId     String    @map("board_id")
+  textValue   String?   @map("text_value")
+  numberValue Decimal?  @map("number_value")
+  dateValue   DateTime? @map("date_value") @db.Date // also the start of a timeline
+  endDate     DateTime? @map("end_date") @db.Date
+  personId    String?   @map("person_id")
+
+  ticket Ticket      @relation(fields: [ticketId, boardId, workspaceId], references: [id, boardId, workspaceId], onDelete: Restrict)
+  column BoardColumn @relation(fields: [columnId, boardId], references: [id, boardId], onDelete: Restrict)
+  person User?       @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@id([ticketId, columnId])
+  @@index([columnId])
+  @@map("ticket_value")
+}
+
+/// Last number used in each company. Only the database touches it.
+model TicketCounter {
+  workspaceId String @id @map("workspace_id")
+  last        Int
+
+  @@map("ticket_counter")
 }
 
 // ---------- Audit ----------

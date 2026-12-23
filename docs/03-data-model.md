@@ -14,6 +14,27 @@ The full definition is `stage-1/reference/schema.prisma`, plus `stage-1/referenc
 | `audit_event` | Changes, sign-ins and denied access, kept forever |
 | `activity_event` | Views and navigation, kept for 12 months |
 
+## Stage 2A tables
+
+| Table | Holds |
+| --- | --- |
+| `folder`, `board` | Folders and boards of a company |
+| `board_group`, `board_status`, `board_column` | A board's groups, statuses and custom columns |
+| `ticket` | Tickets and subitems (`parent_id`) |
+| `ticket_value` | Custom column values |
+| `ticket_counter` | Last ticket number of each company. Only the database touches it |
+
+Composite foreign keys keep folder, board, group, status, ticket and value inside one company and one board. A subitem is always in its ticket's group and moves with it.
+
+The database enforces these even if a service forgets:
+
+- Users read only their own tickets, their subitems and values, and the groups that hold them.
+- An archived company is read-only.
+- Only Administrators delete, restore or reassign a ticket. A Technical can only take an unassigned one.
+- A ticket's company, board, parent, requester and number never change.
+- An assignee is a Technical or Administrator with access to the company.
+- Tickets are never erased: the app role cannot delete them.
+
 ## Rules
 
 - A person has one role, the same in every company.
@@ -37,7 +58,7 @@ Functions in the `app` schema do the few things a role cannot do directly: check
 ## Known traps
 
 - **Supabase can expose the `public` schema through its Data API.** Every table has row-level security with no policy for Supabase's roles, and the Data API is switched off in setup.
-- **Company names are unique ignoring case** through an index on `lower(name)`. Prisma cannot describe it, so it exists only in its migration.
+- **Company and board names are unique ignoring case** through indexes on `lower(name)`. Prisma cannot describe them, so they exist only in their migrations.
 - **Prisma cannot describe partitions.** `security.sql` rebuilds the two log tables as partitioned, keeping the names Prisma expects. Partitions live in the `partitions` schema.
 - **Watch new migrations for unwanted changes.** If Prisma proposes altering or dropping a log table, stop: the schema and SQL have diverged.
 - **`updateMany` returns a count of 0 when row-level security hides the row.** Services must check the count, or use `update`, which throws.
