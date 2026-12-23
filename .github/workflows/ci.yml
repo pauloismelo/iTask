@@ -50,8 +50,7 @@ jobs:
       - name: Schema and database match
         run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium
-      # Builds the app, then runs the journeys on desktop and phone sizes.
+      # Builds the app, then runs the journeys on desktop and phone sizes, in the runner's Chrome.
       - run: pnpm test:e2e
 
   deploy-production:

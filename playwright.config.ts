@@ -11,7 +11,16 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: "list",
   use: { baseURL: BASE_URL, trace: "retain-on-failure" },
-  projects: [{ name: size, use: devices[size === "phone" ? "Pixel 7" : "Desktop Chrome"] }],
+  projects: [
+    {
+      name: size,
+      use: {
+        ...devices[size === "phone" ? "Pixel 7" : "Desktop Chrome"],
+        // CI uses the Chrome that comes with the runner. Elsewhere, Playwright's own Chromium.
+        channel: process.env.CI ? "chrome" : undefined,
+      },
+    },
+  ],
   webServer: {
     command: "tsx tests/e2e/server.ts",
     url: `${BASE_URL}/sign-in`,

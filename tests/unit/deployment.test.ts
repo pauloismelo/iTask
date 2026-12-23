@@ -25,6 +25,8 @@ describe("production deployment", () => {
 
   it("runs the end-to-end journeys before anything is deployed", () => {
     expect(job("test")).toContain("run: pnpm test:e2e");
+    // The runner already has Chrome. Downloading another browser took six minutes.
+    expect(job("test")).not.toContain("playwright install");
   });
 
   it("migrates the database before building and deploying", () => {
