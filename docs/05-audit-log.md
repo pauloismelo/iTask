@@ -38,6 +38,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `board.created`, `board.updated`, `board.deleted` | Administrator action. Creating lists the group and statuses that came with the board |
 | `group.created`, `group.updated`, `group.deleted` | Administrator action. Deleting lists the tickets it moved |
 | `status.created`, `status.updated`, `status.deleted` | Administrator action. Deleting lists the tickets that received another status |
+| `ticket.created` | A person opens a ticket. Stores what they wrote |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

@@ -1,0 +1,125 @@
+// No "server-only" here: tests import this module.
+import { z } from "zod";
+import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
+import { archived, inOrder, missing } from "../boards/shared";
+import { type Actor, recordAudit, type Tx, withActor } from "../db";
+
+export type TicketFailure = "INVALID_INPUT" | "INVALID_GROUP" | "ARCHIVED";
+type Result = { ok: true; data: { id: string; number: number } } | { ok: false; code: TicketFailure };
+
+const schema = z.object({
+  title: z.string().trim().min(1).max(TITLE_MAX),
+  description: z.string().trim().max(DESCRIPTION_MAX).default(""),
+  priority: z.enum(PRIORITIES).default("MEDIUM"),
+  groupId: z.string().max(100).optional(),
+});
+
+/** A board the person can see. Missing and forbidden look the same. */
+async function visibleBoard(tx: Tx, boardId: string, workspaceId?: string) {
+  const board = await tx.board.findUnique({
+    where: { id: boardId, workspaceId, deletedAt: null },
+    select: { id: true, name: true, workspaceId: true, workspace: { select: { archivedAt: true } } },
+  });
+  if (!board) throw missing("board", boardId);
+  return board;
+}
+
+// Asked of the database: a User cannot read a group that holds none of their tickets.
+async function intake(tx: Tx, boardId: string) {
+  const [row] = await tx.$queryRaw<{ groupId: string; statusId: string }[]>`
+    SELECT app.intake_group(${boardId}) AS "groupId",
+           app.first_status(${boardId}, 'NEW'::"StatusMeaning") AS "statusId"`;
+  return row;
+}
+
+/** Anyone who can see the board may open a ticket. Only staff choose its group. */
+export async function createTicket(actor: Actor, boardId: string, input: unknown): Promise<Result> {
+  return withActor(actor, async (tx) => {
+    const board = await visibleBoard(tx, boardId);
+    const parsed = schema.safeParse(input);
+    if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
+    if (board.workspace.archivedAt) return archived;
+
+    const { title, description, priority } = parsed.data;
+    const person = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
+    const first = await intake(tx, boardId);
+    let groupId = first.groupId;
+    if (person.role !== "USER" && parsed.data.groupId) {
+      groupId = parsed.data.groupId;
+      if (!(await tx.boardGroup.count({ where: { id: groupId, boardId, deletedAt: null } }))) {
+        return { ok: false, code: "INVALID_GROUP" };
+      }
+    }
+
+    const { workspaceId } = board;
+    const data = { title, description, priority, groupId, statusId: first.statusId };
+    const { id, number } = await tx.ticket.create({
+      data: { ...data, workspaceId, boardId, requesterId: actor.id },
+      select: { id: true, number: true },
+    });
+    await recordAudit(tx, actor, {
+      action: "ticket.created",
+      entityType: "ticket",
+      entityId: id,
+      workspaceId,
+      after: { number, ...data },
+      metadata: { boardId },
+    });
+    return { ok: true, data: { id, number } };
+  });
+}
+
+// Names only: an email is not something a User may see.
+const person = { select: { id: true, name: true } } as const;
+const fields = {
+  id: true,
+  number: true,
+  title: true,
+  priority: true,
+  groupId: true,
+  statusId: true,
+  createdAt: true,
+  updatedAt: true,
+  requester: person,
+  assignee: person,
+} as const;
+
+/** The board's table. Row-level security decides which groups and tickets this person gets. */
+export async function listTickets(actor: Actor, workspaceId: string, boardId: string) {
+  return withActor(actor, async (tx) => {
+    const board = await visibleBoard(tx, boardId, workspaceId);
+    const groups = await tx.boardGroup.findMany({
+      where: { boardId, deletedAt: null },
+      orderBy: [...inOrder],
+      select: { id: true, name: true, color: true },
+    });
+    const statuses = await tx.boardStatus.findMany({
+      where: { boardId },
+      orderBy: [...inOrder],
+      select: { id: true, name: true, color: true, meaning: true },
+    });
+    // Administrators can read deleted tickets, for the trash. They do not belong on the board.
+    const tickets = await tx.ticket.findMany({
+      where: { boardId, parentId: null, deletedAt: null },
+      orderBy: { number: "asc" },
+      select: fields,
+    });
+    return {
+      board: { id: board.id, name: board.name, archived: board.workspace.archivedAt !== null },
+      statuses,
+      groups: groups.map((group) => ({ ...group, tickets: tickets.filter((t) => t.groupId === group.id) })),
+    };
+  });
+}
+
+/** One ticket. Another person's, for a User, is the same as one that does not exist. */
+export async function getTicket(actor: Actor, id: string) {
+  return withActor(actor, async (tx) => {
+    const ticket = await tx.ticket.findUnique({
+      where: { id, deletedAt: null, board: { deletedAt: null } },
+      select: { ...fields, description: true, boardId: true, workspaceId: true, parentId: true },
+    });
+    if (!ticket) throw missing("ticket", id);
+    return ticket;
+  });
+}

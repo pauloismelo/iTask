@@ -34,6 +34,8 @@ The database enforces these even if a service forgets:
 - A ticket's company, board, parent, requester and number never change.
 - An assignee is a Technical or Administrator with access to the company.
 - Tickets are never erased: the app role cannot delete them.
+- A ticket is never created in, or moved to, a deleted group, even at the same moment.
+- Whoever requested or holds a ticket you can see can be named, though you share no company with them.
 
 ## Rules
 

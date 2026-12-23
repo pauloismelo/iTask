@@ -124,6 +124,8 @@ export async function deleteGroup(actor: Actor, id: string, targetId?: string): 
     const others = (await liveGroups(tx, group.boardId)).filter((g) => g.id !== id);
     if (others.length === 0) return { ok: false, code: "LAST_GROUP" };
 
+    // Held before reading, so a ticket being created in this group is finished and counted.
+    await tx.$executeRaw`SELECT 1 FROM board_group WHERE id = ${id} FOR UPDATE`;
     // Subitems follow their ticket, so only tickets are moved. Deleted ones too: they may be restored.
     const tickets = await tx.ticket.findMany({ where: { groupId: id, parentId: null }, select: { id: true } });
     const ticketIds = tickets.map((t) => t.id);
