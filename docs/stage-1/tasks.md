@@ -11,7 +11,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Add Prettier and scripts `typecheck`, `format` and `check`. Exclude `docs/**/reference` from TypeScript and ESLint.
   - Check: `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
 
-- [ ] **T02. Interface base and text**
+- [x] **T02. Interface base and text**
   - Set up shadcn/ui and next-intl without language in the URL. Create `messages/en.json`.
   - Validate environment variables with Zod in `src/server/env.ts`, with clear errors. The build must work without database URLs.
   - Check: a sample page shows text from `messages/en.json`.

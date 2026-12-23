@@ -19,7 +19,7 @@ Next.js server on Vercel
 | Database access | Prisma with `@prisma/adapter-pg` | 7.10.1 |
 | Sign-in | Better Auth, email and password | 1.7.31 |
 | Interface | Tailwind 4, shadcn/ui | Tailwind 4.3.3 |
-| Text | next-intl, English only, no language in the URL | Not tested yet |
+| Text | next-intl, English only, no language in the URL | 4.17.5 |
 | Validation | Zod | 4.6.7 |
 | Email | nodemailer over SMTP | Not tested yet |
 | Tests | Vitest, Playwright | Vitest 5.1.2 |
@@ -34,6 +34,7 @@ src/app/(app)/           signed-in area
 src/app/(app)/admin/     companies, people, invitations
 src/app/api/             auth, activity, cron
 src/components/
+src/i18n/                next-intl setup
 src/server/db.ts         withActor, authDb, recordAudit
 src/server/auth.ts
 src/server/actor.ts      requireActor, requireAdmin
