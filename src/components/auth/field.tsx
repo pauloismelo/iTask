@@ -7,7 +7,7 @@ export function Field({
   hint,
   ...input
 }: ComponentProps<"input"> & { label: string; name: string; hint?: string }) {
-  // Not the name: Next.js keeps the previous page hidden, and its fields would share it.
+  // Not the name: a page can hold several forms with the same fields.
   const id = useId();
 
   return (

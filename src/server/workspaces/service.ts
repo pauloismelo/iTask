@@ -121,3 +121,23 @@ export async function listCompanies(actor: Actor) {
     return companies.map((c) => ({ id: c.id, name: c.name, timeZone: c.timeZone, archived: c.archivedAt !== null }));
   });
 }
+
+const summary = (c: { id: string; name: string; archivedAt: Date | null }) => ({
+  id: c.id,
+  name: c.name,
+  archived: c.archivedAt !== null,
+});
+
+/** The companies the person can open. Row-level security decides which. */
+export async function listMyCompanies(actor: Actor) {
+  return withActor(actor, async (tx) => (await tx.workspace.findMany({ orderBy: { name: "asc" } })).map(summary));
+}
+
+/** One company. Missing and forbidden look the same, and either is recorded. */
+export async function getCompany(actor: Actor, id: string) {
+  return withActor(actor, async (tx) => {
+    const company = await tx.workspace.findUnique({ where: { id } });
+    if (!company) throw new AccessDeniedError({ code: "NOT_FOUND", entityType: ENTITY, entityId: id.slice(0, 100) });
+    return summary(company);
+  });
+}

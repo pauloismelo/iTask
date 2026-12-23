@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Field } from "@/components/auth/field";
 
-// Next.js keeps the previous page hidden in the document, so two forms can be there at once.
+// A page can hold several forms with the same fields, such as one to create and one to edit.
 describe("Field", () => {
   it("gives two fields with the same name different IDs, each with its own label", () => {
     const field = () => createElement(Field, { name: "email", label: "Email", hint: "Hint" });

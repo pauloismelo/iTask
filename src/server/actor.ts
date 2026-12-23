@@ -1,6 +1,7 @@
 // No "server-only" here: tests import this module.
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
+import { cache } from "react";
 import { auth } from "./auth";
 import { type Actor, type RequestMeta, withActor } from "./db";
 import { AccessDeniedError } from "./errors";
@@ -40,21 +41,21 @@ export async function requireActor() {
   return { ...actor, name, email, role };
 }
 
-/** For pages: sends anyone who is not signed in to sign-in. */
-export async function requirePageActor() {
+/** For pages: sends anyone who is not signed in to sign-in. Layout and page share one lookup per request. */
+export const requirePageActor = cache(async () => {
   try {
     return await requireActor();
   } catch (error) {
     if (error instanceof NotSignedInError) redirect("/sign-in");
     throw error;
   }
-}
+});
 
-/** For Administrator pages: null for anyone else, who is shown a refusal. The attempt is recorded. */
+/** For Administrator pages: anyone else gets a 403, and the attempt is recorded. */
 export async function requirePageAdmin() {
   await requirePageActor();
   return requireAdmin().catch((error: unknown) => {
-    if (error instanceof AccessDeniedError) return null;
+    if (error instanceof AccessDeniedError) forbidden();
     throw error;
   });
 }

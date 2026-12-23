@@ -58,7 +58,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Services and `/admin/people`: role, access, deactivate, reactivate, with every guard rail in `docs/04-permissions.md`.
   - Test two simultaneous attempts to remove the last two Administrators.
 
-- [ ] **T10. App shell**
+- [x] **T10. App shell**
   - Sidebar, company list, company home, account page, 403 and 404 pages, phone layout.
 
 ## Activity and delivery

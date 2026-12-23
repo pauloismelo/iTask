@@ -1,18 +1,13 @@
-import { useTranslations } from "next-intl";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { InvitationActions } from "@/components/invitations/invitation-actions";
 import { InviteForm } from "@/components/invitations/invite-form";
 import { requirePageAdmin } from "@/server/actor";
+import type { Actor } from "@/server/db";
 import { listInvitableCompanies, listInvitations } from "@/server/invitations/service";
 
-async function Invitations() {
-  const actor = await requirePageAdmin();
+async function Invitations({ actor }: { actor: Actor }) {
   const t = await getTranslations("Invitations");
-  if (!actor) {
-    const common = await getTranslations("App");
-    return <p role="alert">{common("forbidden")}</p>;
-  }
 
   const [invitations, companies, format, roles, states, emails] = await Promise.all([
     listInvitations(actor),
@@ -60,12 +55,14 @@ async function Invitations() {
   );
 }
 
-export default function InvitationsPage() {
-  const t = useTranslations("App");
+export default async function InvitationsPage() {
+  // Before anything is streamed, so a refusal still answers 403.
+  const actor = await requirePageAdmin();
+  const t = await getTranslations("App");
 
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">{t("loading")}</p>}>
-      <Invitations />
+      <Invitations actor={actor} />
     </Suspense>
   );
 }

@@ -1,17 +1,12 @@
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PersonRow } from "@/components/people/person-row";
 import { requirePageAdmin } from "@/server/actor";
+import type { Actor } from "@/server/db";
 import { listPeople } from "@/server/people/service";
 
-async function People() {
-  const actor = await requirePageAdmin();
+async function People({ actor }: { actor: Actor }) {
   const t = await getTranslations("People");
-  if (!actor) {
-    const common = await getTranslations("App");
-    return <p role="alert">{common("forbidden")}</p>;
-  }
 
   // Never empty: it holds at least the person looking at it.
   const { people, companies } = await listPeople(actor);
@@ -28,12 +23,14 @@ async function People() {
   );
 }
 
-export default function PeoplePage() {
-  const t = useTranslations("App");
+export default async function PeoplePage() {
+  // Before anything is streamed, so a refusal still answers 403.
+  const actor = await requirePageAdmin();
+  const t = await getTranslations("App");
 
   return (
     <Suspense fallback={<p className="text-sm text-muted-foreground">{t("loading")}</p>}>
-      <People />
+      <People actor={actor} />
     </Suspense>
   );
 }

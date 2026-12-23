@@ -4,7 +4,11 @@
     "description": "Tickets and tasks for your companies."
   },
   "Home": {
-    "welcome": "Welcome, {name}"
+    "welcome": "Welcome, {name}",
+    "yourCompanies": "Your companies",
+    "noAccess": "You do not have access to any company yet. Ask an Administrator.",
+    "noCompanies": "There are no companies yet.",
+    "createFirst": "Create the first company"
   },
   "Email": {
     "passwordReset": {
@@ -25,7 +29,6 @@
     "invitations": "Invitations",
     "errorTitle": "Something went wrong",
     "retry": "Try again",
-    "forbidden": "You do not have access to this page.",
     "companies": "Companies",
     "people": "People"
   },
@@ -192,5 +195,29 @@
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
     "UNAVAILABLE": "Something went wrong. Try again."
+  },
+  "Shell": {
+    "menu": "Menu",
+    "close": "Close menu",
+    "skip": "Skip to content",
+    "navigation": "Main navigation",
+    "home": "Home",
+    "yourCompanies": "Your companies",
+    "noCompanies": "No companies yet.",
+    "administration": "Administration",
+    "archived": "archived"
+  },
+  "Company": {
+    "archived": "This company is archived. Users and Technicals cannot see it.",
+    "empty": "Nothing here yet. Boards and tickets arrive in a later stage."
+  },
+  "Forbidden": {
+    "title": "You do not have access to this page",
+    "home": "Go to the home page"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "It does not exist, or you do not have access to it.",
+    "home": "Go to the home page"
   }
 }

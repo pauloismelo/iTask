@@ -2,8 +2,8 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // No cacheComponents: with it, a page streams before it knows who is asking, and 403 and 404 answer 200.
+  experimental: { authInterrupts: true },
   turbopack: {
     rules: {
       "*.css": {
