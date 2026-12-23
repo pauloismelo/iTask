@@ -27,6 +27,9 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s
           --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit
+        ports: ["1025:1025", "8025:8025"]
     env:
       DATABASE_URL: postgresql://itask_app:itask_app@localhost:5432/itask
       AUTH_DATABASE_URL: postgresql://itask_auth:itask_auth@localhost:5432/itask
@@ -47,7 +50,9 @@ jobs:
       - name: Schema and database match
         run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: pnpm check
-      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      # Builds the app, then runs the journeys on desktop and phone sizes.
+      - run: pnpm test:e2e
 
   deploy-production:
     needs: test

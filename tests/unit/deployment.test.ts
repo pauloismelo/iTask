@@ -23,6 +23,10 @@ describe("production deployment", () => {
     expect(deploy).toContain("environment: production");
   });
 
+  it("runs the end-to-end journeys before anything is deployed", () => {
+    expect(job("test")).toContain("run: pnpm test:e2e");
+  });
+
   it("migrates the database before building and deploying", () => {
     const deploy = job("deploy-production");
     const migrate = deploy.indexOf("prisma migrate deploy");

@@ -62,11 +62,13 @@ Boards, tickets, comments, files, live updates, notifications, SLA, dashboards, 
 
 ## Done when
 
-- [ ] A person without an invitation cannot create an account.
-- [ ] A User or Technical cannot reach another company's data, even by calling the server directly.
-- [ ] A data change is rolled back when its audit entry cannot be written.
-- [ ] The application's database roles cannot edit or delete audit entries.
-- [ ] Every action in `docs/05-audit-log.md` has a test that finds its entry.
-- [ ] The full test suite passes on plain Postgres.
-- [ ] Merging to `main` runs tests and migrations, then deploys to production.
+- [x] A person without an invitation cannot create an account.
+- [x] A User or Technical cannot reach another company's data, even by calling the server directly.
+- [x] A data change is rolled back when its audit entry cannot be written.
+- [x] The application's database roles cannot edit or delete audit entries.
+- [x] Every action in `docs/05-audit-log.md` has a test that finds its entry.
+- [x] The full test suite passes on plain Postgres.
+- [x] Merging to `main` runs tests and migrations, then deploys to production.
 - [ ] The first Administrator can sign in to production and invite someone who receives the email.
+
+Evidence is in `verification.md`.
