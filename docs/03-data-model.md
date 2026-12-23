@@ -59,6 +59,8 @@ Functions in the `app` schema do the few things a role cannot do directly: check
 
 ## Known traps
 
+- **A read policy that passes a column to a function runs it for every row.** Ask about the person in a sub-select instead, such as `workspace_id = ANY ((SELECT app.member_workspaces())::text[])`. A test fails otherwise.
+- **Listing every person without a filter is still slow for a User** (seconds with 16,000 people), because of the policy that names who is on their tickets. Always ask for people by ID or through their company.
 - **Supabase can expose the `public` schema through its Data API.** Every table has row-level security with no policy for Supabase's roles, and the Data API is switched off in setup.
 - **Company and board names are unique ignoring case** through indexes on `lower(name)`. Prisma cannot describe them, so they exist only in their migrations.
 - **Prisma cannot describe partitions.** `security.sql` rebuilds the two log tables as partitioned, keeping the names Prisma expects. Partitions live in the `partitions` schema.
