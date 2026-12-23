@@ -69,6 +69,6 @@ Boards, tickets, comments, files, live updates, notifications, SLA, dashboards, 
 - [x] Every action in `docs/05-audit-log.md` has a test that finds its entry.
 - [x] The full test suite passes on plain Postgres.
 - [x] Merging to `main` runs tests and migrations, then deploys to production.
-- [ ] The first Administrator can sign in to production and invite someone who receives the email.
+- [x] The first Administrator can sign in to production and invite someone who receives the email.
 
 Evidence is in `verification.md`.

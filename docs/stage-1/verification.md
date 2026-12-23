@@ -11,7 +11,7 @@ Evidence for each item of "Done when" in `spec.md`. Test files are in `tests/`. 
 | Every action in `docs/05-audit-log.md` has a test that finds its entry | Verified | All 20 actions appear in `tests/integration`. `unit/audit-actions.test.ts` keeps the catalog and the code equal. Views: `integration/activity.test.ts` |
 | The full test suite passes on plain Postgres | Verified | Unit and integration tests, and the five journeys on desktop and phone sizes, on Postgres 16. CI uses the same plain image |
 | Merging to `main` runs tests and migrations, then deploys to production | Verified | `deploy-production` in `.github/workflows/ci.yml` needs the `test` job and migrates before it deploys. First run: https://github.com/pauloismelo/iTask/actions/runs/51373183416 |
-| The first Administrator can sign in to production and invite someone who receives the email | **Waiting** | Needs the Administrator's account and a real mailbox. The product owner checks it on the live site |
+| The first Administrator can sign in to production and invite someone who receives the email | Verified | Checked by the product owner on the live site: the invitation email arrived |
 
 ## Limits of this verification
 

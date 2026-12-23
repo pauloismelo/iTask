@@ -71,7 +71,7 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Requires `docs/06-setup.md`. Remove the temporary `migrate-production` job and the `MIGRATE_ENABLED` variable. Enable the production deploy job and turn off Vercel's own deploys in `vercel.json`. There is no preview environment.
   - Check: run the isolation checks through a transaction-mode pooler on a local database, and confirm the production Data API returns no data.
 
-- [ ] **T13. Final verification**
+- [x] **T13. Final verification**
   - Complete the end-to-end tests in `test-plan.md`.
   - Go through "Done when" in `spec.md`, with evidence for each item.
   - Update `CLAUDE.md` for stage 2 only after the product owner approves.
