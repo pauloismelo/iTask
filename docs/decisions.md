@@ -1,0 +1,35 @@
+# Decisions
+
+## Made
+
+| Topic | Decision | Why |
+| --- | --- | --- |
+| Hosting | Vercel, with Postgres on Supabase | Automatic deploys, and the database can move later |
+| Supabase features | Database only in stage 1 | Avoids lock-in |
+| Sign-in | Better Auth instead of Supabase Auth | Accounts live in our own database |
+| Isolation | Server checks plus standard row-level security | A forgotten filter must not leak another company's data |
+| Database roles | Separate app and sign-in roles | Neither can do the other's job |
+| Roles | One per person, in every company | Product decision |
+| Invitations | Own table and flow, public sign-up disabled | Account, access and audit entry are created together |
+| Email | SMTP behind an interface | Works with any provider |
+| Production deploy | GitHub Actions runs tests, migrations, then deploys | The app never starts before its database is ready |
+| Prisma | Stay on 7 | Better Auth 1.7 does not accept 8 |
+
+## Open: not needed for stage 1
+
+These use the default until the product owner decides.
+
+| Topic | Default | Needed by |
+| --- | --- | --- |
+| Status after a User replies in Waiting on User | Notify the assignee; status and SLA stay paused. Recommended: return to In Progress automatically | Stage 2 |
+| Internal notes hidden from Users | None | Stage 2 |
+| Technical returning a ticket taken by mistake | Not possible; an Administrator reassigns | Stage 2 |
+| Who closes and deletes tickets | Technical or Administrator closes; Administrator deletes | Stage 2 |
+| Mapping of a reference monday board | Pending; required for visual fidelity | Before stage 2 |
+| Default business hours | Monday to Friday, 9:00 to 18:00 | Stage 4 |
+
+## Open: needed before launch
+
+- Privacy notice text
+- Production domain and sending email address
+- Visual identity: logo and colors

@@ -1,0 +1,90 @@
+# Copy to .github/workflows/ci.yml in task T04.
+# The two deploy jobs stay off until the repository variable DEPLOY_ENABLED is "true" (T12).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: itask
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://itask_app:itask_app@localhost:5432/itask
+      AUTH_DATABASE_URL: postgresql://itask_auth:itask_auth@localhost:5432/itask
+      MIGRATION_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/itask
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-secret-with-more-than-32-characters
+      CRON_SECRET: ci-only
+      SMTP_URL: smtp://localhost:1025
+      EMAIL_FROM: ITask <itask@example.com>
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prisma migrate deploy
+      - run: pnpm db:roles
+      - name: Schema and database match
+        run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - run: pnpm check
+      - run: pnpm build
+
+  migrate-preview:
+    needs: test
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    env:
+      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prisma migrate deploy
+
+  deploy-production:
+    needs: test
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Migrations run first, so each one must also work with the version still online.
+      - run: pnpm prisma migrate deploy
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      - run: pnpm dlx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: pnpm dlx vercel build --prod --token="$VERCEL_TOKEN"
+      - run: pnpm dlx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"

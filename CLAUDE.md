@@ -1,0 +1,66 @@
+# ITask
+
+Ticket and task management for a group of companies, modeled on how monday boards work. Each company is a workspace. The interface, emails, code and commits are in English.
+
+@AGENTS.md
+
+## Current stage
+
+**Stage 1: access and audit foundation.** Build only what `docs/stage-1/spec.md` describes. Boards, tickets, comments, files, SLA and notifications belong to later stages: do not add tables, screens or placeholder code for them.
+
+## Read before working
+
+| When | Read |
+| --- | --- |
+| Always | `docs/stage-1/spec.md`, `docs/stage-1/tasks.md` |
+| Touching the database | `docs/03-data-model.md` |
+| Touching access rules | `docs/04-permissions.md` |
+| Changing any data | `docs/05-audit-log.md` |
+| Choosing a library or pattern | `docs/02-architecture.md`, `docs/decisions.md` |
+| Writing tests | `docs/stage-1/test-plan.md` |
+
+## How to work
+
+1. Take the first unchecked task in `docs/stage-1/tasks.md`. Do one task at a time.
+2. Write its tests first, then the code.
+3. Run `pnpm check`. The task is done only when it passes.
+4. Check the task off, commit, and stop for review before starting the next one.
+
+If a document is wrong or two documents disagree, stop and ask. Do not resolve it silently. When a decision changes, update the document in the same commit.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `docker compose up -d` | Local Postgres and Mailpit (http://localhost:8025) |
+| `pnpm dev` | App at http://localhost:3000 |
+| `pnpm check` | Lint, types, unit and integration tests |
+| `pnpm test:e2e` | Playwright |
+| `pnpm db:migrate` | Create and apply a migration locally |
+| `pnpm db:roles` | Set local passwords for the two runtime roles |
+| `pnpm db:seed` | Create the first Administrator's invitation |
+
+These scripts are created in tasks T01 to T04.
+
+## Rules that must never break
+
+1. **Every query for a signed-in person runs inside `withActor()`.** It sets the identity that row-level security reads. Never export or import the raw client.
+2. **`authDb` is only for Better Auth and invitation acceptance.** It bypasses company isolation.
+3. **Every data change calls `recordAudit()` in the same transaction.** If the audit entry fails, the change must fail.
+4. **Write audit entries with `createMany`, not `create`.** `create` reads the row back, which non-Administrators may not do, so it fails.
+5. **Check permission on the server in every action and route.** Hiding a button is not a check, and neither is `proxy.ts`.
+6. **Derive the person, role and company access from the session and database.** Never trust them from the request.
+7. **Stay portable.** No `@supabase/*` packages, `auth.uid()`, Supabase roles or Supabase-only extensions.
+8. **Never log or return** passwords, password hashes, session tokens, invitation tokens or reset links.
+9. **Never edit a migration that has been merged.** Add a new one.
+10. **All interface text lives in `messages/en.json`.**
+
+## Code conventions
+
+- Server code lives in `src/server` and starts with `import "server-only"`, except modules imported by tests or scripts.
+- Pages and actions call services in `src/server/<domain>/`. Business rules, permission checks and audit calls live in the service.
+- Validate every input with Zod at the server boundary.
+- Server Actions return `{ ok: true, data }` or `{ ok: false, code }`. The interface turns the code into text.
+- Send email after the transaction commits, never inside it.
+- Next.js 16 uses `proxy.ts`, not `middleware.ts`. Check the installed documentation before using a Next.js API.
+- Stay on Prisma 7. Better Auth does not accept Prisma 8 yet, and `pnpm add prisma` without a version installs a pre-release of it.

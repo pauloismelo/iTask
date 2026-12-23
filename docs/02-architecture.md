@@ -1,0 +1,63 @@
+# Architecture
+
+The browser never talks to the database. Every read and write goes through the Next.js server, so each outside service can be replaced on its own.
+
+```
+Browser
+   |  pages, Server Actions, /api routes
+Next.js server on Vercel
+   |-- withActor() --> role itask_app  --+
+   |-- authDb -------> role itask_auth --+--> Postgres (on Supabase today)
+   |-- EmailSender --> any SMTP provider
+```
+
+## Stack
+
+| Part | Choice | Version tested |
+| --- | --- | --- |
+| Framework | Next.js, App Router, React 19 | 16.5.3 |
+| Database access | Prisma with `@prisma/adapter-pg` | 7.10.1 |
+| Sign-in | Better Auth, email and password | 1.7.31 |
+| Interface | Tailwind 4, shadcn/ui | Tailwind 4.3.3 |
+| Text | next-intl, English only, no language in the URL | Not tested yet |
+| Validation | Zod | 4.6.7 |
+| Email | nodemailer over SMTP | Not tested yet |
+| Tests | Vitest, Playwright | Vitest 5.1.2 |
+
+## Folders
+
+```
+messages/en.json
+prisma/                  schema, migrations, seed
+src/app/(auth)/          sign-in, forgot-password, reset-password, invite/[token]
+src/app/(app)/           signed-in area
+src/app/(app)/admin/     companies, people, invitations
+src/app/api/             auth, activity, cron
+src/components/
+src/server/db.ts         withActor, authDb, recordAudit
+src/server/auth.ts
+src/server/actor.ts      requireActor, requireAdmin
+src/server/email.ts
+src/server/<domain>/     services
+tests/unit  tests/integration  tests/e2e
+```
+
+## Path of a request
+
+1. `proxy.ts` sends people without a session cookie to sign-in. This is convenience, not security.
+2. The page or action calls `requireActor()`, which validates the session and loads the person. It rejects deactivated people.
+3. It validates the input with Zod and calls a service.
+4. The service opens `withActor()`, checks permission, makes the change and calls `recordAudit()`.
+5. The transaction commits. Emails go out afterwards.
+
+## Two layers of protection
+
+The service checks permission and gives clear errors. Row-level security in Postgres then applies company isolation again, so a forgotten filter returns nothing instead of another company's data.
+
+`app.user_id` is set with `set_config(..., true)`, which limits it to one transaction. That makes it safe with a transaction-mode connection pooler.
+
+## Portability
+
+To leave Supabase: dump, restore, set the two role passwords, and change three connection URLs. Sign-in data moves with the database because Better Auth stores it there. CI runs on plain Postgres to keep this true.
+
+File storage (stage 2) will use an S3-compatible API. Live updates (stage 2) will send only record IDs, behind an ITask interface, and the browser will reload the record through the server.

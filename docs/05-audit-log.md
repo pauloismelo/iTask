@@ -1,0 +1,53 @@
+# Audit log
+
+Every action by every person is recorded, in two tables with different guarantees.
+
+| | `audit_event` | `activity_event` |
+| --- | --- | --- |
+| Records | Changes, sign-ins, denied access | Views and navigation |
+| Written | Data changes: same transaction | After the response, in the background |
+| If writing fails | The data change is rolled back | The entry is lost and the failure is logged |
+| Kept | Forever | 12 months |
+
+Nobody can edit or delete entries through ITask, including Administrators. The database owner still can, so access to the owner credentials must stay limited.
+
+## Entry contents
+
+Who, when, company, action, affected record, values before and after, IP, device and request ID.
+
+- Store only the fields that changed, plus the record's name when it helps a reader.
+- Never store passwords, hashes, tokens, reset links or full request bodies.
+- An action touching several companies writes one entry per company.
+
+## Stage 1 actions
+
+| Action | Recorded when |
+| --- | --- |
+| `auth.signed_in`, `auth.signed_out` | Session created or ended by the person |
+| `auth.sign_in_failed` | Wrong credentials or deactivated person. Stores the email typed, never the password |
+| `auth.password_reset`, `auth.password_changed` | Password replaced |
+| `invitation.created`, `invitation.resent`, `invitation.revoked` | Administrator action |
+| `invitation.accepted` | Account created. Stores the privacy notice version shown |
+| `workspace.created`, `workspace.updated`, `workspace.archived`, `workspace.restored` | Administrator action |
+| `member.added`, `member.removed` | Company access changed |
+| `user.role_changed`, `user.deactivated`, `user.reactivated` | Administrator action |
+| `access.denied` | A 403, or a 404 on a record requested by ID |
+| `system.maintenance_ran` | Daily job finished |
+
+Add new actions to this table and to the `AuditAction` type in the same commit.
+
+## Denied access
+
+The refused transaction rolls back, so record `access.denied` in a **new** `withActor()` transaction afterwards. Row-level security makes a missing record and a forbidden one look the same, so for a 404 store the requested ID with `reason: "not_found_or_forbidden"`.
+
+## Views and navigation
+
+- A small client component sends the current path to `POST /api/activity` when the path changes. Do not record from page rendering: Next.js prefetches links, which would log pages nobody opened.
+- The server takes the person from the session, checks the workspace ID is one they can access, and strips query strings and tokens from the path.
+- Write with `after()` so the response does not wait.
+- Stage 1 actions: `page.viewed`, `workspace.viewed`.
+- Someone who blocks the script can avoid being recorded here. From stage 2, opening a ticket or downloading a file is recorded by the server when it returns the data.
+
+## Privacy
+
+Entries contain IP addresses and browsing activity. The invitation page links to a privacy notice, and acceptance stores its version. **The notice text must be written or approved by the business before launch.**
