@@ -14,7 +14,8 @@
 | Email | SMTP behind an interface | Works with any provider |
 | Production deploy | GitHub Actions runs tests, migrations, then deploys | The app never starts before its database is ready |
 | Delivery of tasks | Each task is pushed and merged into `main` before review | The live site always shows the current state |
-| Production database before T12 | Set up after T04; CI migrates it on each push to `main` while Vercel deploys on its own | Sign-in must work on the live site |
+| Preview environment | None. Vercel's Git deploys are off for every branch | Product decision; a preview without its own database could reach production data |
+| Connection pooler | Isolation is checked through a local transaction-mode pooler, not through Supabase's | Without a preview, a check there would leave permanent test entries in production |
 | Sign-in forms | Call `/api/auth` from the browser, not Server Actions | Better Auth limits attempts only over HTTP |
 | Next.js Cache Components | Off, with `experimental.authInterrupts` on | With it on, refused pages answered 200; the spec and test plan need real 403 and 404 |
 | Prisma | Stay on 7 | Better Auth 1.7 does not accept 8 |

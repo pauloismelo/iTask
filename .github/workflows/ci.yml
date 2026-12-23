@@ -1,5 +1,5 @@
-# Copy to .github/workflows/ci.yml in task T04.
-# The two deploy jobs stay off until the repository variable DEPLOY_ENABLED is "true" (T12).
+# Every push to main runs the tests, migrates the production database and then deploys.
+# Vercel's own Git deploys are off in vercel.json.
 name: CI
 
 on:
@@ -49,43 +49,9 @@ jobs:
       - run: pnpm check
       - run: pnpm build
 
-  migrate-preview:
-    needs: test
-    if: >-
-      vars.DEPLOY_ENABLED == 'true' && github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    environment: preview
-    env:
-      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm prisma migrate deploy
-
-  # Until T12, Vercel deploys on its own and this keeps the production database migrated.
-  # It can finish after the app is live. T12 removes it: deploy-production migrates first.
-  migrate-production:
-    needs: test
-    if: vars.MIGRATE_ENABLED == 'true' && vars.DEPLOY_ENABLED != 'true' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    environment: production
-    env:
-      MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm prisma migrate deploy
-
   deploy-production:
     needs: test
-    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'push'
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: production
     env:

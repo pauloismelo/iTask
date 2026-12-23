@@ -68,8 +68,8 @@ Do them in order, one at a time. Each ends with passing checks, a commit, a merg
   - Check: prefetched pages are not recorded.
 
 - [ ] **T12. Deployment**
-  - Requires `docs/06-setup.md`. Remove the temporary `migrate-production` job and the `MIGRATE_ENABLED` variable. Enable the deploy jobs in the workflow and turn off Vercel's own deploys for `main` in `vercel.json`.
-  - Check on preview first: run the isolation checks through the pooler, and confirm the Data API returns no data.
+  - Requires `docs/06-setup.md`. Remove the temporary `migrate-production` job and the `MIGRATE_ENABLED` variable. Enable the production deploy job and turn off Vercel's own deploys in `vercel.json`. There is no preview environment.
+  - Check: run the isolation checks through a transaction-mode pooler on a local database, and confirm the production Data API returns no data.
 
 - [ ] **T13. Final verification**
   - Complete the end-to-end tests in `test-plan.md`.
