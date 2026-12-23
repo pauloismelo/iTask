@@ -22,6 +22,8 @@
 | User reply in Waiting on User | The ticket returns to In Progress | Product decision; it is not forgotten while the SLA is paused |
 | Internal notes | Comments can be hidden from Users | Product decision; delivered in 2B |
 | Reference monday board | None. The layout follows monday's general table view | Product decision |
+| Returning a taken ticket | Not possible; an Administrator reassigns | Product decision |
+| Closing and deleting tickets | Technical or Administrator closes; Administrator deletes | Product decision |
 | Stage 2 delivery | Three parts: boards and tickets, comments and files, live updates | Each part is used before the next |
 
 ## Open: not needed for stage 1
@@ -30,8 +32,6 @@ These use the default until the product owner decides.
 
 | Topic | Default | Needed by |
 | --- | --- | --- |
-| Technical returning a ticket taken by mistake | Not possible; an Administrator reassigns | Stage 2 |
-| Who closes and deletes tickets | Technical or Administrator closes; Administrator deletes | Stage 2 |
 | Default business hours | Monday to Friday, 9:00 to 18:00 | Stage 4 |
 
 ## Open: needed before launch

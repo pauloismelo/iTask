@@ -6,22 +6,22 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 ## Current stage
 
-**Stage 1: access and audit foundation.** Build only what `docs/stage-1/spec.md` describes. Boards, tickets, comments, files, SLA and notifications belong to later stages: do not add tables, screens or placeholder code for them.
+**Stage 2A: table board and tickets.** Build only what `docs/stage-2/spec.md` describes. Comments, files, live updates, other views, SLA and notifications belong to later parts: do not add tables, screens or placeholder code for them. Stage 1 is complete and must keep working.
 
 ## Read before working
 
 | When | Read |
 | --- | --- |
-| Always | `docs/stage-1/spec.md`, `docs/stage-1/tasks.md` |
+| Always | `docs/stage-2/spec.md`, `docs/stage-2/tasks.md` |
 | Touching the database | `docs/03-data-model.md` |
 | Touching access rules | `docs/04-permissions.md` |
 | Changing any data | `docs/05-audit-log.md` |
 | Choosing a library or pattern | `docs/02-architecture.md`, `docs/decisions.md` |
-| Writing tests | `docs/stage-1/test-plan.md` |
+| Writing tests | "Tests" in `docs/stage-2/spec.md`, `docs/stage-1/test-plan.md` |
 
 ## How to work
 
-1. Take the first unchecked task in `docs/stage-1/tasks.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `t02-interface-base`).
+1. Take the first unchecked task in `docs/stage-2/tasks.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `a02-folders-and-boards`).
 2. Write its tests first, then the code.
 3. Run `pnpm check`. The task is done only when it passes.
 4. Check the task off and commit. Push the branch, merge it into `main` and push `main`, so `main` is always up to date and live on Vercel (https://itask-omega.vercel.app).

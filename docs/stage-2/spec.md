@@ -1,6 +1,6 @@
 # Stage 2: table board and tickets
 
-**Status: draft, waiting for the product owner's approval.**
+**Status: approved by the product owner on 2026-12-23.**
 
 Stage 2 is delivered in three parts. Each is deployed and used before the next is specified.
 
@@ -73,6 +73,15 @@ The table has collapsible groups with a color bar, and cells edited in place. On
 - Administrators delete and restore tickets. Deleted content is hidden, never erased.
 - If the assignee loses access or is deactivated, the ticket keeps the name until an Administrator reassigns it.
 
+### Search and filters
+
+- On the board, search finds tickets by title or number, ignoring case.
+- Filters: status, priority and assignee, including "Unassigned" and "Me". Several values of one filter widen it; different filters narrow it.
+- Groups with no matching ticket are hidden while searching or filtering, and an empty result says so.
+- The choice stays in the address, so a reload keeps it.
+- Results never include a ticket the person could not otherwise see.
+- Subitems and custom columns are not searched or filtered.
+
 ### Subitems
 
 - Created and edited by Technicals and Administrators. One level only.
@@ -111,14 +120,4 @@ Every service keeps the four checks of stage 1: works for the allowed role, fail
 
 ## Not in 2A
 
-Comments, files, live updates, Kanban, Calendar and Timeline views, SLA, notifications, dashboards, audit panel, search, filters, sorting, drag and drop (items are moved with a menu), bulk editing, import from monday.
-
-## Defaults to confirm
-
-These are not in the existing documents. Change any before approving.
-
-1. Users' tickets go to the board's first group.
-2. A User cannot edit a ticket after creating it.
-3. Tickets are numbered per company.
-4. Users see custom column values on their tickets.
-5. Search, filters, sorting and drag and drop stay out of 2A.
+Comments, files, live updates, Kanban, Calendar and Timeline views, SLA, notifications, dashboards, audit panel, sorting, drag and drop (items are moved with a menu), bulk editing, import from monday.
