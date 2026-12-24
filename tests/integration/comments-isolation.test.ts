@@ -297,6 +297,20 @@ describe("mentions", () => {
     const mine = await comment(ana, t);
     await expect(mention(ana, mine.id, tom)).resolves.toBeTruthy();
   });
+  it("lets a User on a subitem mention who is in it or in its ticket, and not the other way around", async () => {
+    const parent = await ticket({ assignee: tina });
+    const sub = await ticket({ requester: tina, assignee: tom, parent });
+    await comment(admin, parent);
+    await comment(otherAdmin, parent, { internal: true });
+    const onSub = await comment(ana, sub);
+
+    for (const who of [tom, tina, admin]) await expect(mention(ana, onSub.id, who)).resolves.toBeTruthy();
+    for (const who of [otherAdmin, bia]) await expect(mention(ana, onSub.id, who)).rejects.toThrow();
+
+    // Whoever is only in a subitem is not in the ticket.
+    const onParent = await comment(ana, parent);
+    await expect(mention(ana, onParent.id, tom)).rejects.toThrow();
+  });
   it("belongs to the comment's author", async () => {
     const made = await comment(tina, await ticket());
     await expect(mention(tom, made.id, tina)).rejects.toThrow();

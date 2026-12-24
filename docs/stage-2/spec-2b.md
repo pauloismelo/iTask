@@ -35,7 +35,7 @@ A User is also refused on a subitem of a Closed ticket. Comments of Technicals a
 
 - Typing `@` offers people to mention. The mention shows their name, highlighted.
 - A Technical or Administrator can mention anyone who can see the comment: in an internal note, Technicals and Administrators only.
-- A User can mention only people already in the ticket: its assignee, and authors and people mentioned in comments the User sees. So a User learns no new names.
+- A User can mention only people already in the ticket: its assignee, and authors and people mentioned in comments the User sees. On a subitem, the people already in its ticket count too. So a User learns no new names.
 - Nobody is notified until stage 4.
 
 ## Files

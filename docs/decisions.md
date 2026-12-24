@@ -35,7 +35,7 @@
 | Editing comments | The author edits the text; only Administrators delete and restore | Product decision |
 | User comment on a Closed ticket | Refused | Product decision |
 | Subitem comments and files | Yes, in a panel of their own | Product decision |
-| Comment text | Plain text with mentions; a User mentions only people already in the ticket | Product decision; Users learn no new names |
+| Comment text | Plain text with mentions; a User mentions only people already in the ticket, and on a subitem also those in its ticket | Product decision; Users learn no new names |
 
 ## Open: not needed for stage 1
 
