@@ -28,6 +28,14 @@
 | Person column | Anyone with access to the company; Technicals may therefore name Administrators | Product decision |
 | Where subitems show | Under their ticket in the table, and in its panel | Product decision, as monday does |
 | Stage 2 delivery | Three parts: boards and tickets, comments and files, live updates | Each part is used before the next |
+| File storage | Cloudflare R2, through the S3 API | Free egress, and the provider can change |
+| File transfer | Browser to storage with short-lived links, up to 25 MB | Vercel Functions accept only 4.5 MB per request |
+| File types | A list of allowed types; content is checked, not scanned for viruses | Product decision |
+| Where files attach | New tickets, comments and File columns | Product decision |
+| Editing comments | The author edits the text; only Administrators delete and restore | Product decision |
+| User comment on a Closed ticket | Refused | Product decision |
+| Subitem comments and files | Yes, in a panel of their own | Product decision |
+| Comment text | Plain text with mentions; a User mentions only people already in the ticket | Product decision; Users learn no new names |
 
 ## Open: not needed for stage 1
 

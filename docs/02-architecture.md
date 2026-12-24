@@ -1,6 +1,6 @@
 # Architecture
 
-The browser never talks to the database. Every read and write goes through the Next.js server, so each outside service can be replaced on its own.
+The browser never talks to the database. Every read and write goes through the Next.js server, so each outside service can be replaced on its own. The one exception, from stage 2B, is the bytes of a file: the browser sends them to and receives them from storage directly, through a short-lived link that the server issues after checking permission.
 
 ```
 Browser
@@ -65,4 +65,4 @@ The service checks permission and gives clear errors. Row-level security in Post
 
 To leave Supabase: dump, restore, set the two role passwords, and change three connection URLs. Sign-in data moves with the database because Better Auth stores it there. CI runs on plain Postgres to keep this true.
 
-File storage (stage 2) will use an S3-compatible API. Live updates (stage 2) will send only record IDs, behind an ITask interface, and the browser will reload the record through the server.
+File storage (stage 2B) is Cloudflare R2, used only through its S3-compatible API. Live updates (stage 2) will send only record IDs, behind an ITask interface, and the browser will reload the record through the server.
