@@ -11,4 +11,4 @@ Do them in order, one at a time, as in stage 1.
 - [x] **B07. Files in comments and new tickets** File list in the panel.
 - [x] **B08. File column**
 - [x] **B09. Deleting, restoring and cleanup of files** Trash and daily job.
-- [ ] **B10. Final verification** Journeys, evidence, and a check on the live site.
+- [x] **B10. Final verification** Journeys, evidence, and a check on the live site.

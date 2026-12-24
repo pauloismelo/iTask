@@ -47,12 +47,16 @@ On a local database, in rolled-back transactions:
 
 ## Live site
 
-Not yet checked with an account. Unauthenticated, on 2026-12-24: the sign-in page answers 200, a file address answers 401 and the daily job's address answers 401.
+Checked on 2026-12-24.
+
+- By the product owner, signed in, who reported everything working: a ticket opened with files and their download; an internal note with a file, hidden from the User; a reply with a mention, Waiting on User, and the return to In Progress; deleting and restoring a comment and a file; adding and removing in a File column; sending from a phone.
+- Without signing in: the sign-in page answers 200, a file address 401 and the daily job's address 401.
 
 ## Limits of this verification
 
 - Journeys run locally and in CI, not against production, and use SeaweedFS in place of R2.
-- A real HEIC photo and a file close to 25 MB were not tried.
+- No record of a real HEIC photo or a file close to 25 MB being tried.
+- The daily job was not seen removing an expired upload in production.
 - Files are not scanned for viruses.
 - If an Administrator deletes the only file of a comment with no text, the empty comment stays.
 - Others' changes appear after a reload. Live updates are part 2C.
