@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import "dotenv/config";
 import { defineConfig } from "vitest/config";
-import { testDatabaseUrl } from "./tests/test-database";
+import { TEST_BUCKET, testDatabaseUrl } from "./tests/test-database";
 
 // Tests never touch the development database: they get one of their own (tests/global-setup.ts).
 const env = Object.fromEntries(
@@ -10,6 +10,9 @@ const env = Object.fromEntries(
     return url ? [[name, testDatabaseUrl(url)]] : [];
   }),
 );
+
+// Nor do they share a bucket with the development app.
+if (process.env.S3_BUCKET) env.S3_BUCKET = TEST_BUCKET;
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

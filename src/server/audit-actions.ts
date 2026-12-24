@@ -48,6 +48,7 @@ export const AUDIT_ACTIONS = [
   "comment.updated",
   "comment.deleted",
   "comment.restored",
+  "file.uploaded",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

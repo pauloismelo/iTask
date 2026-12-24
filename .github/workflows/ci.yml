@@ -39,6 +39,10 @@ jobs:
       CRON_SECRET: ci-only
       SMTP_URL: smtp://localhost:1025
       EMAIL_FROM: ITask <itask@example.com>
+      S3_ENDPOINT: http://localhost:8333
+      S3_BUCKET: itask
+      S3_ACCESS_KEY_ID: itask-local
+      S3_SECRET_ACCESS_KEY: itask-local-secret
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -47,6 +51,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm prisma migrate deploy
       - run: pnpm db:roles
+      # A service container cannot take a command, so the storage server starts from the compose file.
+      - name: Start file storage
+        run: |
+          docker compose up -d storage
+          timeout 60 sh -c 'until [ "$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8333)" != "000" ]; do sleep 1; done'
+          timeout 60 sh -c 'until pnpm storage:setup; do sleep 2; done'
       - name: Schema and database match
         run: pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: pnpm check

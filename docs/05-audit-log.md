@@ -19,6 +19,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 - Never store passwords, hashes, tokens, reset links or full request bodies.
 - An action touching several companies writes one entry per company. This includes invitations (created, resent, revoked and accepted) and a person's role change, deactivation and reactivation: one entry for each of their companies, or a single one without a company for Administrators.
 - The delivery status of an invitation email (pending, sent, failed) is bookkeeping and is not audited.
+- An upload that is not attached yet, and the check of its content, are bookkeeping too: nothing anyone else can see has changed. Attaching it is audited.
+- A download writes `file.downloaded` to `activity_event`, when the link is handed out. Signed links are never stored or logged.
 
 ## Actions
 
@@ -49,6 +51,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `comment.created` | A comment or internal note on a ticket or subitem. Stores the text and who it mentions. A status it changes is a `ticket.updated` |
 | `comment.updated` | The author edits the text. Stores the previous and new text, and the mentions |
 | `comment.deleted`, `comment.restored` | An Administrator deletes a comment, or restores it from the trash |
+| `file.uploaded` | A checked upload is attached to a ticket or comment. Stores the name and size |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

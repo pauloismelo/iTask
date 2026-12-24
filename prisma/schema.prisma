@@ -50,6 +50,7 @@ model User {
   values      TicketValue[]
   comments    Comment[]
   mentions    CommentMention[]
+  files       File[]
 
   @@map("user")
 }
@@ -227,6 +228,7 @@ model Board {
   statuses  BoardStatus[]
   columns   BoardColumn[]
   tickets   Ticket[]
+  files     File[]
 
   @@unique([id, workspaceId])
   @@index([workspaceId])
@@ -281,6 +283,7 @@ model BoardColumn {
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   board       Board         @relation(fields: [boardId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
   values      TicketValue[]
+  files       File[]
 
   @@unique([id, boardId])
   @@index([boardId])
@@ -313,6 +316,7 @@ model Ticket {
   assignee  User?         @relation("assigned", fields: [assigneeId], references: [id], onDelete: Restrict)
   values    TicketValue[]
   comments  Comment[]
+  files     File[]
 
   @@unique([id, workspaceId])
   @@unique([workspaceId, number])
@@ -363,6 +367,7 @@ model Comment {
   ticket   Ticket           @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
   author   User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
   mentions CommentMention[]
+  files    File[]
 
   @@unique([id, workspaceId])
   @@index([ticketId])
@@ -381,6 +386,37 @@ model CommentMention {
   @@id([commentId, userId])
   @@index([userId])
   @@map("comment_mention")
+}
+
+/// A file in storage. Until attached (ready), only whoever is uploading it sees the record.
+model File {
+  id          String    @id @default(uuid(7))
+  workspaceId String    @map("workspace_id")
+  boardId     String    @map("board_id")
+  ticketId    String?   @map("ticket_id")
+  commentId   String?   @map("comment_id")
+  columnId    String?   @map("column_id")
+  uploaderId  String    @map("uploader_id")
+  name        String
+  size        Int
+  contentType String    @map("content_type")
+  storageKey  String    @unique @map("storage_key") // random; the name never reaches storage
+  checkedAt   DateTime? @map("checked_at") @db.Timestamptz(3)
+  readyAt     DateTime? @map("ready_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  board    Board        @relation(fields: [boardId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  ticket   Ticket?      @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  comment  Comment?     @relation(fields: [commentId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  column   BoardColumn? @relation(fields: [columnId, boardId], references: [id, boardId], onDelete: Restrict)
+  uploader User         @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId])
+  @@index([commentId])
+  @@index([columnId])
+  @@index([uploaderId])
+  @@map("file")
 }
 
 /// Last number used in each company. Only the database touches it.

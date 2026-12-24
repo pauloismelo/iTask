@@ -62,3 +62,19 @@ MIGRATION_DATABASE_URL='<production owner URL>?uselibpqcompat=true&sslmode=requi
 ```
 
 It prints a single-use link. Open it to create the account.
+
+## File storage (Cloudflare R2)
+
+1. Turn on R2 in the Cloudflare account. It may ask for a card, also for the free tier.
+2. Create the bucket `itask-files`. Leave public access off.
+3. In the bucket's settings, add this CORS policy:
+
+```json
+[{ "AllowedOrigins": ["https://itask-omega.vercel.app"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600 }]
+```
+
+4. Create an R2 API token with **Object Read & Write**, limited to that bucket. It shows the access key, the secret and the endpoint once.
+5. In Vercel, add for Production only, as sensitive: `S3_ENDPOINT`, `S3_REGION` (`auto`), `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. GitHub does not need them.
+6. To check the configuration, put the same five lines in `.env.r2` (ignored by Git) and run `pnpm storage:check`. Delete the file afterwards.
+
+Locally, `docker compose up -d` starts a server with the same API; run `pnpm storage:setup` once. A change of production domain changes the CORS policy.

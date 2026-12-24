@@ -8,7 +8,7 @@ export const directionSchema = z.enum(["up", "down"]);
 export const archived = { ok: false, code: "ARCHIVED" } as const;
 export const inOrder = [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }] as const;
 
-export type BoardEntity = "workspace" | "folder" | "board" | "group" | "status" | "column" | "ticket" | "comment";
+export type BoardEntity = "workspace" | "folder" | "board" | "group" | "status" | "column" | "ticket" | "comment" | "file";
 
 export const missing = (entityType: BoardEntity, entityId: string) =>
   new AccessDeniedError({ code: "NOT_FOUND", entityType, entityId: entityId.slice(0, 100) });

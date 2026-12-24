@@ -46,3 +46,26 @@ export async function recordOpened(actor: Actor, action: "board.viewed" | "ticke
     console.error("Could not record a view", error);
   }
 }
+
+/** A link to a file was handed out. Logged like a view: a failure does not stop the download. */
+export async function recordDownload(actor: Actor, file: { workspaceId: string; fileId: string }) {
+  try {
+    await withActor(actor, (tx) =>
+      tx.activityEvent.createMany({
+        data: [
+          {
+            actorId: actor.id,
+            action: "file.downloaded",
+            workspaceId: file.workspaceId,
+            entityType: "file",
+            entityId: file.fileId,
+            ip: actor.meta.ip,
+            userAgent: actor.meta.userAgent,
+          },
+        ],
+      }),
+    );
+  } catch (error) {
+    console.error("Could not record a download", error);
+  }
+}

@@ -30,6 +30,7 @@ The full definition is `stage-1/reference/schema.prisma`, plus `stage-1/referenc
 | --- | --- |
 | `comment` | Comments and internal notes on tickets and subitems |
 | `comment_mention` | Who each comment mentions |
+| `file` | Name, size and storage key of each file; the bytes are in storage |
 
 The database also enforces that:
 
@@ -38,6 +39,8 @@ The database also enforces that:
 - A User's comment on a Waiting on User or Resolved ticket returns it to In Progress, and on a Closed one is refused. `previous_status_id` keeps the status it left, for the audit entry.
 - A mentioned person can see the comment. A User mentions only people already in the ticket.
 - Whoever wrote or is mentioned in a comment you can see can be named.
+- A file is seen with its ticket, comment and column. Until attached, only whoever is uploading it sees its record.
+- Only the uploader attaches a file, to their own comment or to a ticket of the board it was sent for. What it is, and where it was attached, never change. Records are never erased.
 
 ## Stage 2A rules
 

@@ -2,8 +2,9 @@
 // database that only grows eventually makes them time out.
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
+import { createLocalBucket } from "../scripts/local-storage";
 import { assertLocalDatabase } from "../scripts/local-database";
-import { TEST_DATABASE, testDatabaseUrl } from "./test-database";
+import { TEST_BUCKET, TEST_DATABASE, testDatabaseUrl } from "./test-database";
 
 export default async function setup() {
   const server = assertLocalDatabase(process.env.MIGRATION_DATABASE_URL);
@@ -17,4 +18,6 @@ export default async function setup() {
     env: { ...process.env, MIGRATION_DATABASE_URL: testDatabaseUrl(server) },
     stdio: ["ignore", "ignore", "inherit"],
   });
+
+  await createLocalBucket(TEST_BUCKET);
 }

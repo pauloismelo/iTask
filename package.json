@@ -14,10 +14,14 @@
     "test:e2e": "pnpm build && E2E_SIZE=desktop playwright test && E2E_SIZE=phone playwright test",
     "db:migrate": "prisma migrate dev",
     "db:roles": "tsx scripts/db-roles.ts",
+    "storage:setup": "tsx scripts/storage-setup.ts",
+    "storage:check": "tsx scripts/storage-check.ts",
     "db:seed": "prisma db seed",
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@base-ui/react": "^1.10.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",

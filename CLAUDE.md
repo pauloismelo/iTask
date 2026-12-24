@@ -37,12 +37,13 @@ If a document is wrong or two documents disagree, stop and ask. Do not resolve i
 
 | Command | Does |
 | --- | --- |
-| `docker compose up -d` | Local Postgres and Mailpit (http://localhost:8025) |
+| `docker compose up -d` | Local Postgres, Mailpit (http://localhost:8025) and file storage |
 | `pnpm dev` | App at http://localhost:3000 |
 | `pnpm check` | Lint, types, unit and integration tests |
 | `pnpm test:e2e` | Playwright |
 | `pnpm db:migrate` | Create and apply a migration locally |
 | `pnpm db:roles` | Set local passwords for the two runtime roles |
+| `pnpm storage:setup` | Create the local file bucket, once |
 | `pnpm db:seed` | Create the first Administrator's invitation |
 
 These scripts are created in tasks T01 to T04.

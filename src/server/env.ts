@@ -22,3 +22,20 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
   const problems = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);
   throw new Error(`Invalid environment variables (see .env.example):\n${problems.join("\n")}`);
 }
+
+const storageSchema = z.object({
+  S3_ENDPOINT: z.url({ protocol: /^https?$/, error: "must be an http or https URL" }),
+  S3_REGION: z.string().min(1).default("auto"),
+  S3_BUCKET: z.string({ error: "is required" }).min(1, "is required"),
+  S3_ACCESS_KEY_ID: z.string({ error: "is required" }).min(1, "is required"),
+  S3_SECRET_ACCESS_KEY: z.string({ error: "is required" }).min(1, "is required"),
+});
+
+/** Apart from the rest: only what handles files needs storage to be configured. */
+export function storageEnv(source: Record<string, string | undefined> = process.env) {
+  const result = storageSchema.safeParse(source);
+  if (result.success) return result.data;
+
+  const problems = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);
+  throw new Error(`Invalid storage variables (see .env.example):\n${problems.join("\n")}`);
+}
