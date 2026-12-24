@@ -2,9 +2,16 @@
 // key or a link. It writes one small file under "checks/" and removes it.
 import { config } from "dotenv";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { storageEnv } from "../src/server/env";
 import { storage } from "../src/server/storage";
 
-config({ path: process.argv[2] ?? ".env.r2", override: true });
+const FILE = process.argv[2] ?? ".env.r2";
+if (!existsSync(FILE)) {
+  console.error(`FAIL there is no ${FILE} here. Create it with the five S3_ lines (docs/06-setup.md).`);
+  process.exit(1);
+}
+config({ path: FILE, override: true, quiet: true });
 const ORIGIN = "https://itask-omega.vercel.app";
 
 function step(name: string, passed: boolean) {
@@ -13,6 +20,13 @@ function step(name: string, passed: boolean) {
 }
 
 async function main() {
+  try {
+    storageEnv();
+  } catch (error) {
+    // Names the variables at fault, never their values.
+    console.error(`FAIL ${(error as Error).message}`);
+    process.exit(1);
+  }
   const [from, to] = [`checks/${randomUUID()}`, `checks/${randomUUID()}`];
   const body = "ITask storage check";
   const type = "text/plain";
