@@ -2,11 +2,21 @@
 
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { restoreBoardAction, restoreGroupAction, restoreTicketAction } from "@/app/(app)/w/[workspaceId]/trash/actions";
+import {
+  restoreBoardAction,
+  restoreCommentAction,
+  restoreGroupAction,
+  restoreTicketAction,
+} from "@/app/(app)/w/[workspaceId]/trash/actions";
 import { Button } from "@/components/ui/button";
 
-const RESTORE = { board: restoreBoardAction, group: restoreGroupAction, ticket: restoreTicketAction } as const;
-const HEADING = { board: "boards", group: "groups", ticket: "tickets" } as const;
+const RESTORE = {
+  board: restoreBoardAction,
+  group: restoreGroupAction,
+  ticket: restoreTicketAction,
+  comment: restoreCommentAction,
+} as const;
+const HEADING = { board: "boards", group: "groups", ticket: "tickets", comment: "comments" } as const;
 
 type Kind = keyof typeof RESTORE;
 type Section = { kind: Kind; items: { id: string; name: string; note: string }[] };

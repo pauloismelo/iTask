@@ -1,0 +1,128 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { type ReactNode, useId, useState, useTransition } from "react";
+import { deleteCommentAction, updateCommentAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { COMMENT_MAX } from "@/lib/comment";
+
+type Props = {
+  commentId: string;
+  body: string;
+  canEdit: boolean;
+  canDelete: boolean;
+  /** The text as it is read. */
+  children: ReactNode;
+};
+
+/** A comment's text, with what this person may do to it. */
+export function CommentText({ commentId, body, canEdit, canDelete, children }: Props) {
+  const t = useTranslations("Comments");
+  const errors = useTranslations("TicketErrors");
+  const [draft, setDraft] = useState<string>();
+  // Set once the field has been open, so closing it gives the focus back to the button.
+  const [returning, setReturning] = useState(false);
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+  const id = useId();
+
+  function run(action: () => ReturnType<typeof deleteCommentAction>, done?: () => void) {
+    if (pending) return;
+    setError(undefined);
+    startTransition(async () => {
+      const result = await action().catch(() => undefined);
+      if (result?.ok) done?.();
+      else setError(errors(result ? result.code : "UNAVAILABLE"));
+    });
+  }
+
+  const close = () => {
+    setError(undefined);
+    setDraft(undefined);
+  };
+  const message = error && (
+    <span role="alert" className="text-destructive">
+      {error}
+    </span>
+  );
+
+  if (draft !== undefined) {
+    return (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          run(() => updateCommentAction(commentId, { body: draft }), close);
+        }}
+        className="flex flex-col items-start gap-2"
+      >
+        <Label htmlFor={id} className="sr-only">
+          {t("text")}
+        </Label>
+        <textarea
+          id={id}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            // Leaves the editing, not the panel.
+            if (event.key !== "Escape") return;
+            event.stopPropagation();
+            close();
+          }}
+          rows={3}
+          maxLength={COMMENT_MAX}
+          required
+          autoFocus
+          readOnly={pending}
+          className="w-full min-w-0 rounded-lg border border-input bg-background px-2 py-2 text-sm"
+        />
+        {message}
+        <div className="flex gap-2">
+          <Button type="submit" size="sm" aria-busy={pending}>
+            {pending ? t("saving") : t("save")}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={close}>
+            {t("cancel")}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <>
+      {children}
+      {(canEdit || canDelete) && (
+        <div className="flex gap-1">
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              aria-label={t("editNamed")}
+              autoFocus={returning}
+              onClick={() => {
+                setReturning(true);
+                setDraft(body);
+              }}
+            >
+              {t("edit")}
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-destructive"
+              aria-label={t("deleteNamed")}
+              disabled={pending}
+              onClick={() => window.confirm(t("confirmDelete")) && run(() => deleteCommentAction(commentId))}
+            >
+              {t("delete")}
+            </Button>
+          )}
+        </div>
+      )}
+      {message}
+    </>
+  );
+}

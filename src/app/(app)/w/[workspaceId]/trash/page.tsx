@@ -15,7 +15,7 @@ export default async function TrashPage({ params }: PageProps<"/w/[workspaceId]/
     if (error instanceof AccessDeniedError) notFound();
     throw error;
   });
-  const { timeZone, boards, groups, tickets } = await listTrash(actor, company.id);
+  const { timeZone, boards, groups, tickets, comments } = await listTrash(actor, company.id);
   const t = await getTranslations("Trash");
   const format = await getFormatter();
   const deleted = (date: Date | null) =>
@@ -40,6 +40,22 @@ export default async function TrashPage({ params }: PageProps<"/w/[workspaceId]/
         id: ticket.id,
         name: `#${ticket.number} ${ticket.title}`,
         note: [ticket.board.name, ticket.parentId && t("subitem"), deleted(ticket.deletedAt)]
+          .filter(Boolean)
+          .join(" · "),
+      })),
+    },
+    {
+      kind: "comment" as const,
+      items: comments.map((comment) => ({
+        id: comment.id,
+        // Enough of the text to know which one it is.
+        name: comment.body.length > 80 ? `${comment.body.slice(0, 80)}…` : comment.body,
+        note: [
+          `#${comment.ticket.number}`,
+          comment.author.name,
+          comment.internal && t("internal"),
+          deleted(comment.deletedAt),
+        ]
           .filter(Boolean)
           .join(" · "),
       })),

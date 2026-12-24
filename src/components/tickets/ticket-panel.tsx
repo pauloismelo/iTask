@@ -23,6 +23,7 @@ type Props = {
   ticket: Awaited<ReturnType<typeof getTicket>>;
   comments: Awaited<ReturnType<typeof listComments>>;
   commenting: Commenting;
+  viewer: { id: string; admin: boolean };
   path: string;
   canEdit: boolean;
   /** Administrators only. */
@@ -172,7 +173,13 @@ export async function TicketPanel(props: Props) {
         )}
         {canEdit && <AddSubitem parentId={id} />}
       </section>
-      <Comments ticketId={id} comments={comments} commenting={commenting} when={when} />
+      <Comments
+        ticketId={id}
+        comments={comments}
+        commenting={commenting}
+        viewer={props.viewer}
+        when={when}
+      />
       {canDelete && (
         <div className="border-t pt-4">
           <DeleteButton

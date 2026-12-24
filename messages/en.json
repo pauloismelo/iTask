@@ -407,7 +407,9 @@
     "subitem": "Subitem",
     "deletedOn": "Deleted {date}",
     "restore": "Restore",
-    "restoreNamed": "Restore {name}"
+    "restoreNamed": "Restore {name}",
+    "comments": "Comments",
+    "internal": "Internal note"
   },
   "TrashErrors": {
     "NAME_TAKEN": "Another board has this name now. Rename it first.",
@@ -428,6 +430,16 @@
     "add": "Comment",
     "addInternal": "Add internal note",
     "sending": "Sending…",
-    "closed": "This ticket is closed. Open a new ticket to continue."
+    "closed": "This ticket is closed. Open a new ticket to continue.",
+    "edit": "Edit",
+    "editNamed": "Edit comment",
+    "delete": "Delete",
+    "deleteNamed": "Delete comment",
+    "confirmDelete": "Delete this comment? It can be restored from the trash.",
+    "text": "Comment text",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edited": "edited"
   }
 }

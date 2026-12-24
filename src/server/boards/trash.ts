@@ -1,6 +1,7 @@
 // No "server-only" here: tests import this module.
 import { type Actor, withActor } from "../db";
 import { assertAdmin } from "../permissions";
+import { live } from "../tickets/work";
 
 const newest = [{ deletedAt: "desc" }, { id: "asc" }] as const;
 
@@ -32,10 +33,22 @@ export async function listTrash(actor: Actor, workspaceId: string) {
       orderBy: [...newest],
       select: { id: true, number: true, title: true, parentId: true, deletedAt: true, board },
     });
+    const comments = await tx.comment.findMany({
+      where: { workspaceId, deletedAt: { not: null }, ticket: live },
+      orderBy: [...newest],
+      select: {
+        id: true,
+        body: true,
+        internal: true,
+        deletedAt: true,
+        author: { select: { name: true } },
+        ticket: { select: { number: true } },
+      },
+    });
     const { timeZone } = await tx.workspace.findUniqueOrThrow({
       where: { id: workspaceId },
       select: { timeZone: true },
     });
-    return { timeZone, boards, groups, tickets };
+    return { timeZone, boards, groups, tickets, comments };
   });
 }

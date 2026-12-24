@@ -646,6 +646,40 @@ test("the Technical and the User talk in the ticket, and internal notes stay ins
   await expect(mine).toContainText("The one at the front desk.");
   await expect(mine).toContainText("In Progress");
 
+  // The author corrects the reply, by keyboard; Escape leaves the editing and not the panel.
+  await open(technical, address);
+  const reply = panel.getByRole("listitem").filter({ hasText: "Which computer" });
+  await reply.getByRole("button", { name: "Edit comment" }).click();
+  await panel.getByLabel("Comment text").fill("Not this");
+  await panel.getByLabel("Comment text").press("Escape");
+  await expect(reply).toContainText("Which computer is it?");
+  await expect(panel).toBeVisible();
+  await reply.getByRole("button", { name: "Edit comment" }).click();
+  await panel.getByLabel("Comment text").fill("Which computer is it exactly? See https://example.com/help.");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  const corrected = panel.getByRole("listitem").filter({ hasText: "Which computer is it exactly?" });
+  await expect(corrected).toContainText("edited");
+  await expect(panel.getByRole("button", { name: /Delete comment/ })).toHaveCount(0);
+
+  // The Administrator deletes it, and restores it from the trash.
+  await open(admin, address);
+  admin.once("dialog", (dialog) => dialog.accept());
+  await admin
+    .getByRole("dialog")
+    .getByRole("listitem")
+    .filter({ hasText: "exactly" })
+    .getByRole("button", { name: "Delete comment" })
+    .click();
+  await expect(admin.getByRole("dialog")).not.toContainText("Which computer is it exactly?");
+  await open(user, address);
+  await expect(mine).not.toContainText("Which computer");
+  await open(admin, `/w/${acmeId}/trash`);
+  const restore = admin.getByRole("button", { name: "Restore Which computer is it exactly? See https://example.com/help." });
+  await restore.click();
+  await expect(restore).toHaveCount(0);
+  await open(user, address);
+  await expect(mine).toContainText("Which computer is it exactly?");
+
   await open(technical, address);
   await panel.getByLabel("Status", { exact: true }).selectOption({ label: "Closed" });
   await saved(panel.getByLabel("Status", { exact: true }));

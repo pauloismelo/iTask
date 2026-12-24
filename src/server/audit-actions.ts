@@ -45,6 +45,9 @@ export const AUDIT_ACTIONS = [
   "ticket.deleted",
   "ticket.restored",
   "comment.created",
+  "comment.updated",
+  "comment.deleted",
+  "comment.restored",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

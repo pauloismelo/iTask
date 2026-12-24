@@ -2,11 +2,19 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createBoard } from "@/server/boards/service";
+import { createBoard, deleteBoard } from "@/server/boards/service";
+import { listTrash } from "@/server/boards/trash";
 import type { Actor } from "@/server/db";
-import { createComment, listComments } from "@/server/tickets/comments";
+import {
+  createComment,
+  deleteComment,
+  listComments,
+  restoreComment,
+  updateComment,
+} from "@/server/tickets/comments";
 import { createTicket, getTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
+import { deleteTicket, restoreTicket } from "@/server/tickets/trash";
 import { updateTicket } from "@/server/tickets/work";
 
 const audit = vi.hoisted(() => ({ fails: false }));
@@ -219,5 +227,153 @@ describe("the status", () => {
 
     await setStatus("CLOSED");
     expect(await createComment(ana, sub, { body: "again" })).toEqual({ ok: false, code: "CLOSED" });
+  });
+});
+
+/** A ticket with one comment by this person. */
+async function withComment(who: Actor, input: Record<string, unknown> = {}) {
+  const made = await setUp();
+  const commentId = (await ok(createComment(who, made.ticketId, { body: "first", ...input }))).id;
+  const actions = async () => (await entries(commentId)).map((e) => e.action);
+  return { ...made, commentId, actions };
+}
+
+async function failing(work: () => Promise<unknown>) {
+  audit.fails = true;
+  try {
+    await expect(work()).rejects.toThrow("audit is down");
+  } finally {
+    audit.fails = false;
+  }
+}
+
+describe("editing", () => {
+  it.each([
+    ["a User", ana],
+    ["a Technical", tina],
+    ["an Administrator", admin],
+  ])("lets %s change their own text, keeping the previous one in the audit", async (_, who) => {
+    const { ws, boardId, ticketId, commentId } = await withComment(who);
+    await ok(updateComment(who, commentId, { body: " second " }));
+
+    const [comment] = await listComments(who, ticketId);
+    expect(comment).toMatchObject({ body: "second", editedAt: expect.any(Date) });
+    expect((await entries(commentId)).at(-1)).toMatchObject({
+      action: "comment.updated",
+      actor_id: who.id,
+      workspace_id: ws,
+      before: { body: "first" },
+      after: { body: "second" },
+      metadata: { ticketId, boardId, number: 1 },
+    });
+  });
+
+  it("records nothing when the text is the same", async () => {
+    const { commentId, actions } = await withComment(tina);
+    await ok(updateComment(tina, commentId, { body: "first " }));
+    expect(await actions()).toEqual(["comment.created"]);
+  });
+
+  it("is only the author's, not even an Administrator's", async () => {
+    const { ticketId, commentId } = await withComment(tina);
+    for (const who of [admin, ana]) {
+      await expect(updateComment(who, commentId, { body: "mine" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    await expect(updateComment(bia, commentId, { body: "mine" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(await texts(tina, ticketId)).toEqual(["first"]);
+  });
+
+  it("does not show a User that an internal note exists", async () => {
+    const { commentId } = await withComment(tina, { internal: true });
+    await expect(updateComment(ana, commentId, { body: "mine" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("is refused to a User once the ticket is Closed, not to staff", async () => {
+    const { ticketId, commentId, setStatus } = await withComment(ana);
+    const reply = (await ok(createComment(tina, ticketId, { body: "reply" }))).id;
+    await setStatus("CLOSED");
+
+    expect(await updateComment(ana, commentId, { body: "late" })).toEqual({ ok: false, code: "CLOSED" });
+    await ok(updateComment(tina, reply, { body: "reply, corrected" }));
+  });
+
+  it("refuses an empty text, and an archived company", async () => {
+    const { ws, commentId } = await withComment(admin);
+    expect(await updateComment(admin, commentId, { body: " " })).toEqual({ ok: false, code: "INVALID_COMMENT" });
+    await owner.query("UPDATE workspace SET archived_at = now() WHERE id = $1", [ws]);
+    expect(await updateComment(admin, commentId, { body: "x" })).toEqual({ ok: false, code: "ARCHIVED" });
+    expect(await deleteComment(admin, commentId)).toEqual({ ok: false, code: "ARCHIVED" });
+    expect(await restoreComment(admin, commentId)).toEqual({ ok: false, code: "ARCHIVED" });
+  });
+
+  it("changes nothing when the entry cannot be written", async () => {
+    const { ticketId, commentId } = await withComment(tina);
+    await failing(() => updateComment(tina, commentId, { body: "second" }));
+    expect(await listComments(tina, ticketId)).toMatchObject([{ body: "first", editedAt: null }]);
+  });
+});
+
+describe("deleting and restoring", () => {
+  const trashed = async (ws: string) => (await listTrash(admin, ws)).comments.map((c) => c.id);
+
+  it("hides the comment, lists it in the trash and brings it back", async () => {
+    const { ws, ticketId, commentId, actions } = await withComment(tina);
+    await ok(deleteComment(admin, commentId));
+
+    for (const who of [ana, tina, admin]) expect(await texts(who, ticketId)).toEqual([]);
+    expect((await listTrash(admin, ws)).comments).toMatchObject([
+      { id: commentId, body: "first", internal: false, author: { name: tina.id }, ticket: { number: 1 } },
+    ]);
+
+    await ok(restoreComment(admin, commentId));
+    expect(await texts(ana, ticketId)).toEqual(["first"]);
+    expect(await trashed(ws)).toEqual([]);
+    expect(await actions()).toEqual(["comment.created", "comment.deleted", "comment.restored"]);
+  });
+
+  it("is only for Administrators, even for the author", async () => {
+    const { commentId, actions } = await withComment(tina);
+    for (const who of [tina, ana]) {
+      await expect(deleteComment(who, commentId)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    await ok(deleteComment(admin, commentId));
+    for (const who of [tina, ana]) {
+      await expect(restoreComment(who, commentId)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    // Each refusal to delete names the comment; a refusal to restore comes before it is looked up.
+    expect(await actions()).toEqual(["comment.created", "access.denied", "access.denied", "comment.deleted"]);
+  });
+
+  it("records once when done twice", async () => {
+    const { commentId, actions } = await withComment(tina);
+    await ok(deleteComment(admin, commentId));
+    await expect(deleteComment(admin, commentId)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await ok(restoreComment(admin, commentId));
+    await ok(restoreComment(admin, commentId));
+    // The second deletion asked for a comment that was no longer there.
+    expect(await actions()).toEqual(["comment.created", "comment.deleted", "access.denied", "comment.restored"]);
+  });
+
+  it("waits for its ticket and board to be restored first", async () => {
+    const { ws, boardId, ticketId, commentId } = await withComment(tina);
+    await ok(deleteComment(admin, commentId));
+    await ok(deleteTicket(admin, ticketId));
+    // It would come back with its ticket, so only the ticket is listed.
+    expect(await trashed(ws)).toEqual([]);
+    expect(await restoreComment(admin, commentId)).toEqual({ ok: false, code: "PARENT_DELETED" });
+
+    await ok(restoreTicket(admin, ticketId));
+    await ok(deleteBoard(admin, boardId));
+    expect(await trashed(ws)).toEqual([]);
+    expect(await restoreComment(admin, commentId)).toEqual({ ok: false, code: "BOARD_DELETED" });
+  });
+
+  it("changes nothing when the entry cannot be written", async () => {
+    const { ticketId, commentId } = await withComment(tina);
+    await failing(() => deleteComment(admin, commentId));
+    expect(await texts(tina, ticketId)).toEqual(["first"]);
+    await ok(deleteComment(admin, commentId));
+    await failing(() => restoreComment(admin, commentId));
+    expect(await texts(tina, ticketId)).toEqual([]);
   });
 });

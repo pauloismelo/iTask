@@ -29,6 +29,7 @@ export default async function TicketPage({ params }: PageProps<"/w/[workspaceId]
       ticket={ticket}
       comments={comments}
       commenting={commenting}
+      viewer={{ id: actor.id, admin: actor.role === "ADMIN" }}
       path={path}
       canEdit={canEdit}
       canDelete={canEdit && actor.role === "ADMIN"}

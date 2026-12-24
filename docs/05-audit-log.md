@@ -47,6 +47,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `ticket.assigned` | An Administrator assigns, reassigns or unassigns it |
 | `ticket.deleted`, `ticket.restored` | An Administrator deletes a ticket or subitem, or restores it |
 | `comment.created` | A comment or internal note on a ticket or subitem. Stores the text. A status it changes is a `ticket.updated` |
+| `comment.updated` | The author edits the text. Stores the previous and new text |
+| `comment.deleted`, `comment.restored` | An Administrator deletes a comment, or restores it from the trash |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 
