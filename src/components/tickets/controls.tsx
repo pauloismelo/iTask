@@ -24,14 +24,20 @@ function useChange() {
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
-  function run(action: () => Promise<Outcome>, before?: () => void, after?: () => void) {
+  function run(
+    action: () => Promise<Outcome>,
+    before?: () => void,
+    after?: () => void,
+    refused?: (message: string) => void,
+  ) {
     setError(undefined);
     startTransition(async () => {
       before?.();
       const result = await action().catch(() => undefined);
-      if (!result) setError(errors("UNAVAILABLE"));
-      else if (!result.ok) setError(errors(result.code));
-      else after?.();
+      if (result?.ok) return after?.();
+      const message = errors(result ? result.code : "UNAVAILABLE");
+      setError(message);
+      refused?.(message);
     });
   }
 
@@ -144,6 +150,7 @@ export function Assignee({
   assignee,
   people,
   canTake,
+  onRefused,
 }: {
   ticketId: string;
   label: string;
@@ -152,6 +159,8 @@ export function Assignee({
   /** Given to Administrators only. */
   people?: Option[];
   canTake: boolean;
+  /** For a table that may stop showing this row, and the message with it. */
+  onRefused?: (message: string) => void;
 }) {
   const t = useTranslations("Tickets");
   const { run, pending, message } = useChange();
@@ -178,7 +187,7 @@ export function Assignee({
           className="ml-2"
           aria-label={takeLabel}
           disabled={pending}
-          onClick={() => run(() => takeTicketAction(ticketId))}
+          onClick={() => run(() => takeTicketAction(ticketId), undefined, undefined, onRefused)}
         >
           {t("take")}
         </Button>

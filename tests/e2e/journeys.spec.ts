@@ -244,6 +244,84 @@ test("a Technical takes, works and resolves the ticket, and the User follows it"
   await expect(user.locator("body")).not.toContainText("Server room is hot");
 });
 
+test("search and filters narrow the board, stay in the address and never show more", async () => {
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const hot = technical.getByRole("link", { name: "Server room is hot" });
+  const paper = technical.getByRole("link", { name: "Printer has no paper" });
+  const search = technical.getByLabel("Search by title or number");
+
+  await search.fill("PRINTER");
+  await expect(hot).toHaveCount(0);
+  await expect(paper).toBeVisible();
+  // A group with no match is hidden.
+  await expect(technical.getByRole("heading", { name: "Group 1" })).toHaveCount(0);
+  await search.fill("#1");
+  await expect(hot).toBeVisible();
+  await expect(paper).toHaveCount(0);
+  await search.fill("nothing like it");
+  await expect(technical.getByRole("status")).toHaveText("No tickets match your search and filters.");
+  await technical.getByRole("button", { name: "Clear" }).click();
+  await expect(search).toHaveValue("");
+  await expect(paper).toBeVisible();
+  await expect(hot).toBeVisible();
+
+  // Several values widen one filter; another filter narrows. All by keyboard.
+  await technical.getByRole("button", { name: "Priority" }).press("Enter");
+  await technical.getByRole("menuitemcheckbox", { name: "Critical" }).press("Enter");
+  await expect(paper).toHaveCount(0);
+  await technical.getByRole("menuitemcheckbox", { name: "Medium" }).press("Enter");
+  await expect(paper).toBeVisible();
+  await technical.keyboard.press("Escape");
+  await technical.getByRole("button", { name: "Assignee" }).click();
+  await technical.getByRole("menuitemcheckbox", { name: "Me", exact: true }).click();
+  await technical.keyboard.press("Escape");
+  await expect(hot).toHaveCount(0);
+  await expect(paper).toBeVisible();
+
+  // The address keeps the choice, through a reload and through a ticket.
+  await technical.reload();
+  await technical.waitForLoadState("networkidle");
+  await expect(technical.getByRole("status")).toHaveText("1 ticket");
+  await paper.click();
+  await technical.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(technical.getByRole("dialog")).toHaveCount(0);
+  await expect(technical).toHaveURL(/assignee=me/);
+  await expect(hot).toHaveCount(0);
+  // Back returns to the ticket and then the board, with the field still matching the address.
+  await search.fill("printer");
+  await technical.getByRole("button", { name: "Priority" }).focus();
+  await technical.goBack();
+  await expect(search).toHaveValue("");
+  await technical.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+  // Looking at free tickets when another person gets there first: the row leaves, the message stays.
+  await technical.getByRole("button", { name: "Clear" }).click();
+  await technical.getByRole("button", { name: "New ticket" }).click();
+  await technical.getByLabel("Title", { exact: true }).fill("Screen is dark");
+  await technical.getByRole("button", { name: "Create ticket" }).click();
+  await technical.getByRole("button", { name: "Assignee" }).click();
+  await technical.getByRole("menuitemcheckbox", { name: "Unassigned" }).click();
+  await technical.keyboard.press("Escape");
+  await expect(technical.getByRole("status")).toHaveText("1 ticket");
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await admin.getByLabel("Assignee of ticket #3").selectOption({ label: "Ada Admin" });
+  await saved(admin.getByLabel("Assignee of ticket #3"));
+  await technical.getByRole("button", { name: "Take ticket #3" }).click();
+  await expect(technical.getByRole("main").getByRole("alert")).toHaveText(
+    "#3: Someone else has already taken this ticket.",
+  );
+  await expect(technical.getByRole("link", { name: "Screen is dark" })).toHaveCount(0);
+
+  // The User searches for another person's ticket and finds nothing.
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByLabel("Search by title or number").fill("Server room");
+  await expect(user.getByRole("status")).toHaveText("No tickets match your search and filters.");
+  await expect(user.getByRole("main")).not.toContainText("Server room is hot");
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

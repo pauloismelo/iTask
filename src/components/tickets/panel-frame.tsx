@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,14 @@ import { Button } from "@/components/ui/button";
 export function PanelFrame({ back, title, children }: { back: string; title: string; children: ReactNode }) {
   const t = useTranslations("Tickets");
   const router = useRouter();
+  // The board's search and filters ride along while a ticket is open.
+  const query = useSearchParams().toString();
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && router.push(back, { scroll: false })}>
+    <Dialog.Root
+      open
+      onOpenChange={(open) => !open && router.push(query ? `${back}?${query}` : back, { scroll: false })}
+    >
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 bg-black/30" />
         <Dialog.Popup className="fixed inset-y-0 right-0 flex w-full max-w-lg flex-col gap-5 overflow-y-auto border-l bg-background p-5 text-sm shadow-xl">

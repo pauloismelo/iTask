@@ -24,6 +24,7 @@
 | Reference monday board | None. The layout follows monday's general table view | Product decision |
 | Returning a taken ticket | Not possible; an Administrator reassigns | Product decision |
 | Closing and deleting tickets | Technical or Administrator closes; Administrator deletes | Product decision |
+| Search and filters | Run in the browser over the tickets the board already holds | Nothing a person cannot see can appear, and typing needs no request |
 | Stage 2 delivery | Three parts: boards and tickets, comments and files, live updates | Each part is used before the next |
 
 ## Open: not needed for stage 1

@@ -12,7 +12,7 @@ Do them in order, one at a time, as in stage 1.
   - Check: every isolation and security test passes unchanged, and the time is measured before and after on the same data.
 - [x] **A05. Board table** Groups, rows, phone cards, new ticket form.
 - [x] **A06. Working a ticket** Ticket panel, inline editing, moving between groups, take and assign, including two at the same moment.
-- [ ] **A07. Search and filters** On the board, within what the person can see.
+- [x] **A07. Search and filters** On the board, within what the person can see.
 - [ ] **A08. Custom columns** Definitions, values and cells.
 - [ ] **A09. Subitems**
 - [ ] **A10. Delete and restore** Trash screen.

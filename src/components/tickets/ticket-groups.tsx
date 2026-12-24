@@ -1,8 +1,13 @@
-import { getFormatter, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
+import { type ReactNode, useState } from "react";
 import type { BoardColor } from "@/lib/board-colors";
+import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
 import { Assignee, PriorityChoice, StatusChoice, TitleCell } from "./controls";
+import { FilterBar } from "./filter-bar";
 import { PRIORITY_COLOR, Tag } from "./tag";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
@@ -19,17 +24,33 @@ const BAR: Record<BoardColor, string> = {
 };
 
 /**
- * One table for each group. Below the large breakpoint every row becomes a card, so the roles are
- * spelled out: changing the display would otherwise take the table away from screen readers.
+ * One table for each group, narrowed by the search and filters in the address. Below the large
+ * breakpoint every row becomes a card, so the roles are spelled out: changing the display would
+ * otherwise take the table away from screen readers.
  */
-type Props = { table: Table; path: string; canEdit: boolean };
+type Props = { table: Table; path: string; canEdit: boolean; me: string };
 
-export async function TicketGroups({ table, path, canEdit }: Props) {
-  const [t, priorities, format] = await Promise.all([
-    getTranslations("Tickets"),
-    getTranslations("Priorities"),
-    getFormatter(),
-  ]);
+export function TicketGroups({ table, path, canEdit, me }: Props) {
+  const t = useTranslations("Tickets");
+  const priorities = useTranslations("Priorities");
+  const format = useFormatter();
+  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses);
+  const query = writeFilters(filters);
+  // A refused take, kept here in case the filters no longer show its row.
+  const [refused, setRefused] = useState<{ id: string; number: number; message: string }>();
+
+  const filtering = isFiltering(filters);
+  const all = table.groups.flatMap((group) => group.tickets);
+  const found = table.groups.map((group) => ({
+    ...group,
+    tickets: group.tickets.filter((ticket) => matches(ticket, filters, me)),
+  }));
+  const shown = filtering ? found.filter((group) => group.tickets.length > 0) : found;
+  const total = shown.reduce((sum, group) => sum + group.tickets.length, 0);
+  const holders = new Map(
+    all.flatMap((x) => (x.assignee && x.assignee.id !== me ? [[x.assignee.id, x.assignee]] : [])),
+  );
+  const people = [...holders.values()].sort((a, b) => a.name.localeCompare(b.name));
   const statuses = new Map(table.statuses.map((status) => [status.id, status]));
   const columns = [
     ["number", "lg:w-14"],
@@ -51,7 +72,16 @@ export async function TicketGroups({ table, path, canEdit }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      {table.groups.map((group) => (
+      {(all.length > 0 || filtering) && <FilterBar filters={filters} statuses={table.statuses} people={people} />}
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        {filtering && (total > 0 ? t("count", { count: total }) : t("noMatch"))}
+      </p>
+      {refused && !shown.some((group) => group.tickets.some((x) => x.id === refused.id)) && (
+        <p role="alert" className="text-sm text-destructive">
+          #{refused.number}: {refused.message}
+        </p>
+      )}
+      {shown.map((group) => (
         <details key={group.id} open className={`rounded-lg border border-l-4 ${BAR[group.color as BoardColor]}`}>
           <summary className="cursor-pointer p-3">
             <h2 className="inline font-medium break-words">{group.name}</h2>
@@ -93,7 +123,7 @@ export async function TicketGroups({ table, path, canEdit }: Props) {
                             ticketId={ticket.id}
                             number={ticket.number}
                             title={ticket.title}
-                            href={`${path}/t/${ticket.id}`}
+                            href={`${path}/t/${ticket.id}${query ? `?${query}` : ""}`}
                             canEdit={canEdit}
                           />,
                         )}
@@ -131,6 +161,7 @@ export async function TicketGroups({ table, path, canEdit }: Props) {
                             assignee={ticket.assignee}
                             people={canEdit && table.assignees.length ? table.assignees : undefined}
                             canTake={canEdit}
+                            onRefused={(message) => setRefused({ id: ticket.id, number: ticket.number, message })}
                           />,
                         )}
                         {cell("requester", ticket.requester.name)}

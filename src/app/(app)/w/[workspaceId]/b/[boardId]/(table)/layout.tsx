@@ -38,7 +38,7 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
           {tickets("emptyMine")}
         </p>
       ) : (
-        <TicketGroups table={table} path={path} canEdit={canEdit} />
+        <TicketGroups table={table} path={path} canEdit={canEdit} me={actor.id} />
       )}
       {children}
     </>

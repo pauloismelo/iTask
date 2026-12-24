@@ -336,7 +336,11 @@
     "close": "Close",
     "saveTitle": "Save title",
     "saveDescription": "Save description",
-    "noDescription": "No description."
+    "noDescription": "No description.",
+    "search": "Search by title or number",
+    "me": "Me",
+    "clear": "Clear",
+    "noMatch": "No tickets match your search and filters."
   },
   "Priorities": {
     "CRITICAL": "Critical",
