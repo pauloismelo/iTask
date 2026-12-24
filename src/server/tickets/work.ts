@@ -44,6 +44,13 @@ const stored = {
   parentId: true,
 } as const;
 
+/** Not deleted, and for a subitem neither is its ticket. An Administrator can read those that are. */
+export const live = {
+  deletedAt: null,
+  board: { deletedAt: null },
+  OR: [{ parentId: null }, { parent: { deletedAt: null } }],
+};
+
 /**
  * Every change to a ticket goes through here: the person must see it and hold the role, and the
  * ticket is locked, so what `change` reads is what it replaces.
@@ -56,7 +63,7 @@ export async function onTicket(
 ): Promise<Result> {
   return withActor(actor, async (tx) => {
     const seen = await tx.ticket.findUnique({
-      where: { id: ticketId, deletedAt: null, board: { deletedAt: null } },
+      where: { id: ticketId, ...live },
       select: { workspaceId: true, board: { select: { workspace: { select: { archivedAt: true } } } } },
     });
     if (!seen) throw missing("ticket", ticketId);
@@ -105,6 +112,8 @@ export async function updateTicket(actor: Actor, ticketId: string, input: unknow
     const parsed = schema.safeParse(input);
     if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
     const change: Change = parsed.data;
+    // A subitem has no description.
+    if (ticket.parentId && change.description !== undefined) return { ok: false, code: "INVALID_INPUT" };
     const { statusId } = change;
     if (statusId && !(await tx.boardStatus.count({ where: { id: statusId, boardId: ticket.boardId } }))) {
       return { ok: false, code: "INVALID_STATUS" };

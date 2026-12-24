@@ -352,7 +352,12 @@
     "startOf": "Start of {label}",
     "endOf": "End of {label}",
     "nobody": "Nobody",
-    "noValue": "—"
+    "noValue": "—",
+    "subitems": "Subitems",
+    "noSubitems": "No subitems.",
+    "newSubitem": "New subitem",
+    "addSubitem": "Add subitem",
+    "subitemsOf": "{count, plural, one {# subitem} other {# subitems}} of ticket #{number}"
   },
   "Priorities": {
     "CRITICAL": "Critical",

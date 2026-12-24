@@ -14,6 +14,6 @@ Do them in order, one at a time, as in stage 1.
 - [x] **A06. Working a ticket** Ticket panel, inline editing, moving between groups, take and assign, including two at the same moment.
 - [x] **A07. Search and filters** On the board, within what the person can see.
 - [x] **A08. Custom columns** Definitions, values and cells.
-- [ ] **A09. Subitems**
+- [x] **A09. Subitems**
 - [ ] **A10. Delete and restore** Trash screen.
 - [ ] **A11. Views and final verification** `board.viewed`, `ticket.viewed`, journeys, evidence.

@@ -26,6 +26,7 @@
 | Closing and deleting tickets | Technical or Administrator closes; Administrator deletes | Product decision |
 | Search and filters | Run in the browser over the tickets the board already holds | Nothing a person cannot see can appear, and typing needs no request |
 | Person column | Anyone with access to the company; Technicals may therefore name Administrators | Product decision |
+| Where subitems show | Under their ticket in the table, and in its panel | Product decision, as monday does |
 | Stage 2 delivery | Three parts: boards and tickets, comments and files, live updates | Each part is used before the next |
 
 ## Open: not needed for stage 1

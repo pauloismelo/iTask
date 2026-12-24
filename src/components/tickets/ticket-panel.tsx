@@ -1,7 +1,16 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import type { getTicket, listTickets } from "@/server/tickets/service";
-import { Assignee, GroupChoice, PriorityChoice, StatusChoice, TextEditor, ValueEditor } from "./controls";
+import {
+  AddSubitem,
+  Assignee,
+  GroupChoice,
+  PriorityChoice,
+  StatusChoice,
+  TextEditor,
+  TitleCell,
+  ValueEditor,
+} from "./controls";
 import { PanelFrame } from "./panel-frame";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { ValueText } from "./value-text";
@@ -101,6 +110,59 @@ export async function TicketPanel({ table, ticket, path, canEdit }: Props) {
           <p className="break-words whitespace-pre-wrap">{ticket.description || t("noDescription")}</p>
         </div>
       )}
+      <section className="flex flex-col gap-3">
+        <h3 className="font-medium">{t("subitems")}</h3>
+        {ticket.subitems.length === 0 ? (
+          <p className="text-muted-foreground">{t("noSubitems")}</p>
+        ) : (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {ticket.subitems.map((item) => {
+              const itemStatus = table.statuses.find((s) => s.id === item.statusId)!;
+              return (
+                <li key={item.id} className="flex flex-col gap-2 p-3">
+                  <div className="flex gap-2 break-words">
+                    <span className="text-muted-foreground">#{item.number}</span>
+                    <div className="min-w-0 flex-1">
+                      <TitleCell ticketId={item.id} number={item.number} title={item.title} canEdit={canEdit} />
+                    </div>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {canEdit ? (
+                      <>
+                        <StatusChoice
+                          ticketId={item.id}
+                          label={t("statusOf", { number: item.number })}
+                          value={itemStatus.id}
+                          statuses={table.statuses}
+                        />
+                        <PriorityChoice
+                          ticketId={item.id}
+                          label={t("priorityOf", { number: item.number })}
+                          value={item.priority}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Tag color={itemStatus.color}>{itemStatus.name}</Tag>
+                        <Tag color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Tag>
+                      </>
+                    )}
+                    <Assignee
+                      ticketId={item.id}
+                      label={t("assigneeOf", { number: item.number })}
+                      takeLabel={t("takeOf", { number: item.number })}
+                      assignee={item.assignee}
+                      people={canEdit && table.assignees.length ? table.assignees : undefined}
+                      canTake={canEdit}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {canEdit && <AddSubitem parentId={id} />}
+      </section>
     </PanelFrame>
   );
 }

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   assignTicketAction,
+  createSubitemAction,
   moveTicketAction,
   setValueAction,
   takeTicketAction,
@@ -210,7 +211,8 @@ export function TitleCell({
   ticketId: string;
   number: number;
   title: string;
-  href: string;
+  /** A subitem has no panel of its own, so no link. */
+  href?: string;
   canEdit: boolean;
 }) {
   const t = useTranslations("Tickets");
@@ -250,9 +252,13 @@ export function TitleCell({
   }
   return (
     <span className="block">
-      <Link href={href} scroll={false} className="font-medium underline-offset-4 hover:underline">
-        {title}
-      </Link>
+      {href ? (
+        <Link href={href} scroll={false} className="font-medium underline-offset-4 hover:underline">
+          {title}
+        </Link>
+      ) : (
+        <span>{title}</span>
+      )}
       {canEdit && (
         <Button
           variant="ghost"
@@ -478,4 +484,44 @@ export function ValueEditor({
     );
   }
   return <TypedValue type={column.type} label={label} value={(value as string | undefined) ?? ""} save={save} />;
+}
+
+/** The field stays, with the focus, so several can be typed one after another. */
+export function AddSubitem({ parentId }: { parentId: string }) {
+  const t = useTranslations("Tickets");
+  const { run, pending, message } = useChange();
+  const id = useId();
+  const [title, setTitle] = useState("");
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (pending) return;
+        run(
+          () => createSubitemAction(parentId, { title }),
+          undefined,
+          () => setTitle(""),
+        );
+      }}
+      className="flex flex-col gap-2"
+    >
+      <Label htmlFor={id}>{t("newSubitem")}</Label>
+      <div className="flex gap-2">
+        <input
+          id={id}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={TITLE_MAX}
+          required
+          autoComplete="off"
+          className={`${control} h-8 flex-1`}
+        />
+        <Button type="submit" size="sm" aria-busy={pending}>
+          {t("addSubitem")}
+        </Button>
+      </div>
+      {message}
+    </form>
+  );
 }

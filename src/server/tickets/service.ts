@@ -5,7 +5,9 @@ import { liveColumns } from "../boards/columns";
 import { archived, inOrder, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
 import { assigneesOf, peopleOf } from "./people";
+import { readSubitems } from "./subitems";
 import { readValues } from "./values";
+import { live } from "./work";
 
 export type TicketFailure = "INVALID_INPUT" | "INVALID_GROUP" | "ARCHIVED";
 type Result = { ok: true; data: { id: string; number: number } } | { ok: false; code: TicketFailure };
@@ -115,6 +117,8 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
     // Only an Administrator assigns, so only they need the list.
     const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
     const assignees = role === "ADMIN" ? await assigneesOf(tx, board.workspaceId) : [];
+    // Those of a deleted ticket find no parent below, and so are left out.
+    const subitems = await readSubitems(tx, { boardId });
     const columns = await liveColumns(tx, boardId);
     const values = await readValues(tx, { boardId });
     // The choices of a Person column. A User changes nothing, so gets none.
@@ -133,7 +137,13 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
       statuses,
       groups: groups.map((group) => ({
         ...group,
-        tickets: tickets.filter((t) => t.groupId === group.id).map((t) => ({ ...t, values: values.get(t.id) ?? {} })),
+        tickets: tickets
+          .filter((t) => t.groupId === group.id)
+          .map((t) => ({
+            ...t,
+            values: values.get(t.id) ?? {},
+            subitems: subitems.filter((s) => s.parentId === t.id),
+          })),
       })),
     };
   });
@@ -143,11 +153,12 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
 export async function getTicket(actor: Actor, id: string) {
   return withActor(actor, async (tx) => {
     const ticket = await tx.ticket.findUnique({
-      where: { id, deletedAt: null, board: { deletedAt: null } },
+      where: { id, ...live },
       select: { ...fields, description: true, boardId: true, workspaceId: true, parentId: true },
     });
     if (!ticket) throw missing("ticket", id);
     const values = await readValues(tx, { id });
-    return { ...ticket, values: values.get(id) ?? {} };
+    const subitems = await readSubitems(tx, { parentId: id });
+    return { ...ticket, values: values.get(id) ?? {}, subitems };
   });
 }

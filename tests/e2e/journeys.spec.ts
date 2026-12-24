@@ -401,6 +401,53 @@ test("the Administrator adds columns, the Technical fills them and the User read
   await expect(mine).not.toContainText("SN-42");
 });
 
+test("the Technical breaks a ticket into subitems, which the User only reads", async () => {
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await technical.getByRole("link", { name: "Printer has no paper" }).click();
+  const panel = technical.getByRole("dialog");
+  await expect(panel).toContainText("No subitems.");
+  const field = panel.getByLabel("New subitem");
+  for (const title of ["Order paper", "Check the tray"]) {
+    await field.fill(title);
+    await field.press("Enter");
+    await expect(panel.getByRole("listitem").filter({ hasText: title })).toBeVisible();
+    await expect(field).toHaveValue("");
+    await expect(field).toBeFocused();
+  }
+  const first = panel.getByRole("listitem").filter({ hasText: "Order paper" });
+  await first.getByRole("button", { name: /^Take/ }).click();
+  await expect(first).toContainText("Tess Technical");
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toHaveCount(0);
+
+  // Under their ticket in the table, opened by keyboard, and worked there.
+  const toggle = technical.getByRole("button", { name: "2 subitems of ticket #2" });
+  await expect(technical.getByRole("row").filter({ hasText: "Order paper" })).toHaveCount(0);
+  await toggle.press("Enter");
+  const item = technical.getByRole("row").filter({ hasText: "Order paper" });
+  const status = item.getByRole("combobox", { name: /^Status/ });
+  await status.selectOption({ label: "Resolved" });
+  await saved(status);
+  await technical.reload();
+  await technical.waitForLoadState("networkidle");
+  await technical.getByRole("button", { name: "2 subitems of ticket #2" }).click();
+  await expect(status.locator("option:checked")).toHaveText("Resolved");
+
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "2 subitems of ticket #2" }).click();
+  const theirs = user.getByRole("row").filter({ hasText: "Order paper" });
+  await expect(theirs).toContainText("Resolved");
+  await expect(theirs).toContainText("Tess Technical");
+  await expect(theirs.locator("input, select")).toHaveCount(0);
+  await user.getByRole("link", { name: "Printer has no paper" }).click();
+  const read = user.getByRole("dialog");
+  await expect(read.getByRole("listitem").filter({ hasText: "Check the tray" })).toContainText("New");
+  await expect(read.getByRole("textbox")).toHaveCount(0);
+  await expect(read.getByRole("button", { name: /Rename|Take|Add/ })).toHaveCount(0);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

@@ -2,7 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
+import { Button } from "@/components/ui/button";
 import type { BoardColor } from "@/lib/board-colors";
 import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
@@ -40,6 +41,14 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
   // A refused take, kept here in case the filters no longer show its row.
   const [refused, setRefused] = useState<{ id: string; number: number; message: string }>();
 
+  // Which tickets have their subitems open. It survives saving and opening a ticket.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   const filtering = isFiltering(filters);
   const all = table.groups.flatMap((group) => group.tickets);
   const found = table.groups.map((group) => ({
@@ -133,79 +142,171 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                 <tbody role="rowgroup" className="block lg:table-row-group">
                   {group.tickets.map((ticket) => {
                     const status = statuses.get(ticket.statusId)!;
+                    const expanded = open.has(ticket.id);
                     return (
-                      <tr key={ticket.id} role="row" className="block border-t p-3 lg:table-row lg:p-0">
-                        {cell("number", `#${ticket.number}`)}
-                        {cell(
-                          "title",
-                          <TitleCell
-                            ticketId={ticket.id}
-                            number={ticket.number}
-                            title={ticket.title}
-                            href={`${path}/t/${ticket.id}${query ? `?${query}` : ""}`}
-                            canEdit={canEdit}
-                          />,
-                        )}
-                        {cell(
-                          "status",
-                          canEdit ? (
-                            <StatusChoice
-                              ticketId={ticket.id}
-                              label={t("statusOf", { number: ticket.number })}
-                              value={status.id}
-                              statuses={table.statuses}
-                            />
-                          ) : (
-                            <Tag color={status.color}>{status.name}</Tag>
-                          ),
-                        )}
-                        {cell(
-                          "priority",
-                          canEdit ? (
-                            <PriorityChoice
-                              ticketId={ticket.id}
-                              label={t("priorityOf", { number: ticket.number })}
-                              value={ticket.priority}
-                            />
-                          ) : (
-                            <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>
-                          ),
-                        )}
-                        {cell(
-                          "assignee",
-                          <Assignee
-                            ticketId={ticket.id}
-                            label={t("assigneeOf", { number: ticket.number })}
-                            takeLabel={t("takeOf", { number: ticket.number })}
-                            assignee={ticket.assignee}
-                            people={canEdit && table.assignees.length ? table.assignees : undefined}
-                            canTake={canEdit}
-                            onRefused={(message) => setRefused({ id: ticket.id, number: ticket.number, message })}
-                          />,
-                        )}
-                        {cell("requester", ticket.requester.name)}
-                        {cell(
-                          "created",
-                          format.dateTime(ticket.createdAt, { dateStyle: "medium", timeZone: table.board.timeZone }),
-                        )}
-                        {custom.map((column) =>
-                          labelled(
-                            column.id,
-                            column.name,
-                            canEdit ? (
-                              <ValueEditor
+                      <Fragment key={ticket.id}>
+                        <tr role="row" className="block border-t p-3 lg:table-row lg:p-0">
+                          {cell("number", `#${ticket.number}`)}
+                          {cell(
+                            "title",
+                            <span className="flex items-start gap-1">
+                              {ticket.subitems.length > 0 && (
+                                <Button
+                                  variant="outline"
+                                  size="xs"
+                                  aria-expanded={expanded}
+                                  aria-label={t("subitemsOf", { number: ticket.number, count: ticket.subitems.length })}
+                                  onClick={() => toggle(ticket.id)}
+                                >
+                                  <span aria-hidden>{expanded ? "▾" : "▸"}</span>
+                                  {ticket.subitems.length}
+                                </Button>
+                              )}
+                              <TitleCell
                                 ticketId={ticket.id}
-                                column={column}
-                                label={t("valueOf", { column: column.name, number: ticket.number })}
-                                value={ticket.values[column.id]}
-                                people={table.people}
+                                number={ticket.number}
+                                title={ticket.title}
+                                href={`${path}/t/${ticket.id}${query ? `?${query}` : ""}`}
+                                canEdit={canEdit}
+                              />
+                            </span>,
+                          )}
+                          {cell(
+                            "status",
+                            canEdit ? (
+                              <StatusChoice
+                                ticketId={ticket.id}
+                                label={t("statusOf", { number: ticket.number })}
+                                value={status.id}
+                                statuses={table.statuses}
                               />
                             ) : (
-                              <ValueText type={column.type} value={ticket.values[column.id]} />
+                              <Tag color={status.color}>{status.name}</Tag>
                             ),
-                          ),
-                        )}
-                      </tr>
+                          )}
+                          {cell(
+                            "priority",
+                            canEdit ? (
+                              <PriorityChoice
+                                ticketId={ticket.id}
+                                label={t("priorityOf", { number: ticket.number })}
+                                value={ticket.priority}
+                              />
+                            ) : (
+                              <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>
+                            ),
+                          )}
+                          {cell(
+                            "assignee",
+                            <Assignee
+                              ticketId={ticket.id}
+                              label={t("assigneeOf", { number: ticket.number })}
+                              takeLabel={t("takeOf", { number: ticket.number })}
+                              assignee={ticket.assignee}
+                              people={canEdit && table.assignees.length ? table.assignees : undefined}
+                              canTake={canEdit}
+                              onRefused={(message) => setRefused({ id: ticket.id, number: ticket.number, message })}
+                            />,
+                          )}
+                          {cell("requester", ticket.requester.name)}
+                          {cell(
+                            "created",
+                            format.dateTime(ticket.createdAt, { dateStyle: "medium", timeZone: table.board.timeZone }),
+                          )}
+                          {custom.map((column) =>
+                            labelled(
+                              column.id,
+                              column.name,
+                              canEdit ? (
+                                <ValueEditor
+                                  ticketId={ticket.id}
+                                  column={column}
+                                  label={t("valueOf", { column: column.name, number: ticket.number })}
+                                  value={ticket.values[column.id]}
+                                  people={table.people}
+                                />
+                              ) : (
+                                <ValueText type={column.type} value={ticket.values[column.id]} />
+                              ),
+                            ),
+                          )}
+                        </tr>
+                        {expanded &&
+                          ticket.subitems.map((item) => {
+                            const itemStatus = statuses.get(item.statusId)!;
+                            return (
+                              <tr
+                                key={item.id}
+                                role="row"
+                                className="ml-4 block border-t border-l-2 bg-muted/40 p-3 lg:table-row lg:border-l-0 lg:p-0"
+                              >
+                                {cell("number", `#${item.number}`)}
+                                {cell(
+                                  "title",
+                                  <span className="flex items-start gap-1 lg:pl-6">
+                                    <span aria-hidden className="text-muted-foreground">
+                                      ↳
+                                    </span>
+                                    <TitleCell
+                                      ticketId={item.id}
+                                      number={item.number}
+                                      title={item.title}
+                                      canEdit={canEdit}
+                                    />
+                                  </span>,
+                                )}
+                                {cell(
+                                  "status",
+                                  canEdit ? (
+                                    <StatusChoice
+                                      ticketId={item.id}
+                                      label={t("statusOf", { number: item.number })}
+                                      value={itemStatus.id}
+                                      statuses={table.statuses}
+                                    />
+                                  ) : (
+                                    <Tag color={itemStatus.color}>{itemStatus.name}</Tag>
+                                  ),
+                                )}
+                                {cell(
+                                  "priority",
+                                  canEdit ? (
+                                    <PriorityChoice
+                                      ticketId={item.id}
+                                      label={t("priorityOf", { number: item.number })}
+                                      value={item.priority}
+                                    />
+                                  ) : (
+                                    <Tag color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Tag>
+                                  ),
+                                )}
+                                {cell(
+                                  "assignee",
+                                  <Assignee
+                                    ticketId={item.id}
+                                    label={t("assigneeOf", { number: item.number })}
+                                    takeLabel={t("takeOf", { number: item.number })}
+                                    assignee={item.assignee}
+                                    people={canEdit && table.assignees.length ? table.assignees : undefined}
+                                    canTake={canEdit}
+                                  />,
+                                )}
+                                {cell("requester", item.requester.name)}
+                                {cell(
+                                  "created",
+                                  format.dateTime(item.createdAt, {
+                                    dateStyle: "medium",
+                                    timeZone: table.board.timeZone,
+                                  }),
+                                )}
+                                {/* Subitems have no custom values; the table still needs the cells. */}
+                                {custom.map((column) => (
+                                  <td key={column.id} role="cell" className="hidden lg:table-cell" />
+                                ))}
+                              </tr>
+                            );
+                          })}
+                      </Fragment>
                     );
                   })}
                 </tbody>

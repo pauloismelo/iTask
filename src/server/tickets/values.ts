@@ -89,6 +89,8 @@ const plain = (value: CellValue | null) => (value && typeof value === "object" &
 /** Sets or clears one custom column of a ticket. An empty value clears it. */
 export async function setValue(actor: Actor, ticketId: string, columnId: string, input: unknown) {
   return onTicket(actor, ticketId, "staff", async (tx, ticket) => {
+    // Custom columns are of tickets, not of their subitems.
+    if (ticket.parentId) return { ok: false, code: "INVALID_INPUT" };
     const column = await tx.boardColumn.findUnique({
       where: { id: columnId, boardId: ticket.boardId, deletedAt: null },
       select: { name: true, type: true },

@@ -2,6 +2,7 @@
 
 import { asActor } from "@/server/actions";
 import { createTicket } from "@/server/tickets/service";
+import { createSubitem } from "@/server/tickets/subitems";
 import { setValue } from "@/server/tickets/values";
 import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tickets/work";
 
@@ -34,4 +35,8 @@ export async function setValueAction(
   value: string | { start: string; end: string },
 ) {
   return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value));
+}
+
+export async function createSubitemAction(parentId: string, input: { title: string }) {
+  return asActor((actor) => createSubitem(actor, String(parentId), input));
 }
