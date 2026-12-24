@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import {
@@ -207,17 +208,20 @@ export function TitleCell({
   number,
   title,
   href,
+  keepQuery,
   canEdit,
 }: {
   ticketId: string;
   number: number;
   title: string;
-  /** A subitem has no panel of its own, so no link. */
-  href?: string;
+  href: string;
+  /** Adds the board's search and filters, where the address does not carry them yet. */
+  keepQuery?: boolean;
   canEdit: boolean;
 }) {
   const t = useTranslations("Tickets");
   const { run, pending, message } = useChange();
+  const query = useSearchParams().toString();
   const [editing, setEditing] = useState(false);
   // Set once the field has been open, so closing it gives the focus back to the button.
   const [returning, setReturning] = useState(false);
@@ -253,14 +257,14 @@ export function TitleCell({
   }
   return (
     <span className="block">
-      {href ? (
-        <Link href={href} scroll={false} className="font-medium underline-offset-4 hover:underline">
-          {title}
-          <LinkPending />
-        </Link>
-      ) : (
-        <span>{title}</span>
-      )}
+      <Link
+        href={keepQuery && query ? `${href}?${query}` : href}
+        scroll={false}
+        className="font-medium underline-offset-4 hover:underline"
+      >
+        {title}
+        <LinkPending />
+      </Link>
       {canEdit && (
         <Button
           variant="ghost"

@@ -1,5 +1,4 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
 import type { listComments, listMentionable } from "@/server/tickets/comments";
 import type { getTicket, listTickets } from "@/server/tickets/service";
 import { type Commenting, Comments } from "./comments";
@@ -15,6 +14,7 @@ import {
 } from "./controls";
 import { DeleteButton } from "./delete-button";
 import { PanelFrame } from "./panel-frame";
+import { Row } from "./panel-row";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { ValueText } from "./value-text";
 
@@ -30,15 +30,6 @@ type Props = {
   /** Administrators only. */
   canDelete: boolean;
 };
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex items-baseline gap-3">
-      <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1 break-words">{children}</dd>
-    </div>
-  );
-}
 
 export async function TicketPanel(props: Props) {
   const { table, ticket, comments, commenting, path, canEdit, canDelete } = props;
@@ -133,7 +124,14 @@ export async function TicketPanel(props: Props) {
                   <div className="flex gap-2 break-words">
                     <span className="text-muted-foreground">#{item.number}</span>
                     <div className="min-w-0 flex-1">
-                      <TitleCell ticketId={item.id} number={item.number} title={item.title} canEdit={canEdit} />
+                      <TitleCell
+                        ticketId={item.id}
+                        number={item.number}
+                        title={item.title}
+                        href={`${path}/t/${item.id}`}
+                        keepQuery
+                        canEdit={canEdit}
+                      />
                     </div>
                     {canDelete && <DeleteButton ticketId={item.id} number={item.number} />}
                   </div>

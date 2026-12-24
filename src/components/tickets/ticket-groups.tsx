@@ -251,6 +251,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                       ticketId={item.id}
                                       number={item.number}
                                       title={item.title}
+                                      href={`${path}/t/${item.id}${query ? `?${query}` : ""}`}
                                       canEdit={canEdit}
                                     />
                                   </span>,

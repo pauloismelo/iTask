@@ -450,6 +450,39 @@ test("the Technical breaks a ticket into subitems, which the User only reads", a
   await expect(read.getByRole("textbox")).toHaveCount(1);
   await expect(read.getByRole("textbox")).toHaveAccessibleName("New comment");
   await expect(read.getByRole("button", { name: /Rename|Take|Add/ })).toHaveCount(0);
+
+  // A subitem has a panel of its own, with its conversation.
+  await read.getByRole("link", { name: "Check the tray" }).click();
+  const sub = user.getByRole("dialog", { name: "#5 Check the tray" });
+  await expect(sub).toContainText("No comments yet.");
+  await expect(sub).not.toContainText("Description");
+  await expect(sub.getByRole("combobox")).toHaveCount(0);
+  const address = new URL(user.url()).pathname;
+
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await technical.getByRole("button", { name: "2 subitems of ticket #2" }).click();
+  await technical.getByRole("link", { name: "Check the tray" }).click();
+  const tray = technical.getByRole("dialog", { name: "#5 Check the tray" });
+  await tray.getByLabel("Internal note").check();
+  await tray.getByLabel("New comment").fill("The tray is cracked.");
+  await tray.getByRole("button", { name: "Add internal note" }).click();
+  await expect(tray.getByRole("listitem").filter({ hasText: "cracked" })).toBeVisible();
+  await tray.getByLabel("Status").selectOption({ label: "Waiting on User" });
+  await saved(tray.getByLabel("Status"));
+
+  await open(user, address);
+  await expect(sub).not.toContainText("cracked");
+  await sub.getByLabel("New comment").fill("The tray is in place.");
+  await sub.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(sub).toContainText("The tray is in place.");
+  await expect(sub).toContainText("In Progress");
+  // Up to its ticket, and closing goes to the board.
+  await sub.getByRole("link", { name: "#2 Printer has no paper" }).click();
+  await expect(read).toContainText("Refilled.");
+  await read.getByRole("button", { name: "Close" }).click();
+  await expect(read).toHaveCount(0);
+  await expect(user).not.toHaveURL(/\/t\//);
 });
 
 test("the Administrator deletes and restores a ticket, a subitem, a group and a board", async () => {
@@ -497,6 +530,17 @@ test("the Administrator deletes and restores a ticket, a subitem, a group and a 
   await toBoard(user);
   await user.getByRole("button", { name: "2 subitems of ticket #2" }).click();
   await expect(user.getByRole("row").filter({ hasText: "Check the tray" })).toBeVisible();
+
+  // A subitem is deleted from its own panel too, which leaves for the board.
+  await toBoard(admin);
+  await admin.getByRole("button", { name: "2 subitems of ticket #2" }).click();
+  await admin.getByRole("link", { name: "Check the tray" }).click();
+  confirmNext();
+  await panel.getByRole("button", { name: "Delete ticket #5" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(admin).not.toHaveURL(/\/t\//);
+  await toTrash();
+  await restore("#5 Check the tray");
 
   // A group, whose tickets move to another first.
   await open(admin, `/w/${acmeId}`);
@@ -603,7 +647,8 @@ test("a link says that it is loading while the server answers", async () => {
   await technical.getByRole("link", { name: "Printer has no paper" }).click();
   await expect(loading).toBeVisible();
   await expect(technical.getByRole("dialog")).toBeVisible();
-  await technical.unroute(/\/b\//);
+  // Waits for the requests still held back, which would otherwise fail during the next journey.
+  await technical.unrouteAll({ behavior: "wait" });
 });
 
 test("the Technical and the User talk in the ticket, and internal notes stay inside", async () => {

@@ -90,7 +90,7 @@ The table has collapsible groups with a color bar, and cells edited in place. On
 - Have a title, status, priority and assignee, with the same taking and assigning rules.
 - A User sees the subitems of their own tickets and cannot change them.
 - Deleting a ticket hides its subitems; restoring it brings them back.
-- They show under their ticket in the table, opened with a button, and in its panel, where they are added. A subitem has no description, custom values or panel of its own.
+- They show under their ticket in the table, opened with a button, and in its panel, where they are added. A subitem has no description or custom values. From 2B it has a panel of its own (see `spec-2b.md`).
 - A new one starts as New with no assignee, and takes the company's next number.
 
 ### Custom columns

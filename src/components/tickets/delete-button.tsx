@@ -11,10 +11,12 @@ export function DeleteButton({
   ticketId,
   number,
   board,
+  subitem = !board,
 }: {
   ticketId: string;
   number: number;
   board?: { workspaceId: string; boardId: string };
+  subitem?: boolean;
 }) {
   const t = useTranslations("Tickets");
   const errors = useTranslations("TicketErrors");
@@ -23,7 +25,7 @@ export function DeleteButton({
   const query = useSearchParams().toString();
 
   function remove() {
-    if (!window.confirm(t(board ? "confirmDelete" : "confirmDeleteSubitem", { number }))) return;
+    if (!window.confirm(t(subitem ? "confirmDeleteSubitem" : "confirmDelete", { number }))) return;
     setError(undefined);
     startTransition(async () => {
       try {

@@ -362,7 +362,8 @@
     "delete": "Delete",
     "deleteNamed": "Delete ticket #{number}",
     "confirmDelete": "Delete ticket #{number}? Its subitems go with it. It can be restored from the trash.",
-    "confirmDeleteSubitem": "Delete subitem #{number}? It can be restored from the trash."
+    "confirmDeleteSubitem": "Delete subitem #{number}? It can be restored from the trash.",
+    "subitemOf": "Subitem of"
   },
   "Priorities": {
     "CRITICAL": "Critical",
