@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/boards/[boardId]/changes/route";
 import { requireActor } from "@/server/actor";
 import { auth } from "@/server/auth";
-import { boardStamp } from "@/server/boards/changes";
+import { boardStamp, ticketIsOpen } from "@/server/boards/changes";
 import { type Actor, authDb } from "@/server/db";
 import { acceptInvitation, hashToken } from "@/server/invitations/accept-invitation";
 import { createComment, deleteComment, updateComment } from "@/server/tickets/comments";
@@ -203,6 +203,18 @@ describe("what moves the answer", () => {
   });
 });
 
+describe("the open ticket", () => {
+  it("is not there for a User when it is another person's, nor on another board", async () => {
+    const theirs = await ticket(bia);
+
+    expect(await ticketIsOpen(bia, boardOf(A), theirs)).toBe(true);
+    expect(await ticketIsOpen(tina, boardOf(A), theirs)).toBe(true);
+    expect(await ticketIsOpen(ana, boardOf(A), theirs)).toBe(false);
+    expect(await ticketIsOpen(boris, boardOf(A), theirs)).toBe(false);
+    expect(await ticketIsOpen(tina, boardOf(B), theirs)).toBe(false);
+  });
+});
+
 describe("who gets an answer", () => {
   it("gives another company, a deleted board and a missing one the same nothing", async () => {
     expect(await stamp(boris)).toBeNull();
@@ -238,9 +250,9 @@ describe("the route", () => {
       .join("; ");
   });
 
-  const ask = async (boardId: string, withCookie = true) => {
+  const ask = async (boardId: string, withCookie = true, query = "") => {
     request.headers = new Headers(withCookie ? { cookie } : {});
-    return GET(new Request("http://itask.test"), { params: Promise.resolve({ boardId }) });
+    return GET(new Request(`http://itask.test/${query}`), { params: Promise.resolve({ boardId }) });
   };
   const written = async () =>
     (
@@ -268,6 +280,19 @@ describe("the route", () => {
     expect((await ask(boardOf(A), false)).status).toBe(401);
     expect((await ask("no-such-board")).status).toBe(404);
     expect((await ask("x".repeat(500))).status).toBe(404);
+  });
+
+  it("says whether the open ticket is still there, writing nothing when it is not", async () => {
+    const t = await ticket(ana);
+    const open = async (ticketId: string) => (await (await ask(boardOf(A), true, `?ticket=${ticketId}`)).json()).open;
+    const before = await written();
+
+    expect(await open(t)).toBe(true);
+    expect(await open("no-such-ticket")).toBe(false);
+    // An Administrator reads deleted tickets, but their panel closes all the same.
+    await owner.query("UPDATE ticket SET deleted_at = now() WHERE id = $1", [t]);
+    expect(await open(t)).toBe(false);
+    expect(await written()).toEqual(before);
   });
 
   it("writes nothing, even when refused", async () => {

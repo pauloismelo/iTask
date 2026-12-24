@@ -399,7 +399,9 @@
     "readOnly": "This company is archived, so nothing in it can change.",
     "paused": "Updates paused",
     "gone": "This board is no longer available.",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "ticketGone": "The ticket you had open is no longer available.",
+    "dismiss": "Dismiss"
   },
   "ColumnTypes": {
     "TEXT": "Text",
@@ -440,6 +442,7 @@
     "TOO_MANY_FILES": "The column already holds 10 files. Remove one first."
   },
   "Comments": {
+    "deletedWhileEditing": "The comment you were editing was deleted.",
     "heading": "Comments",
     "none": "No comments yet.",
     "new": "New comment",

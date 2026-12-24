@@ -305,7 +305,14 @@ export function TextEditor({
   const t = useTranslations("Tickets");
   const { run, pending, message } = useChange();
   const id = useId();
-  const [text, setText] = useState(value);
+  // Untouched, or saved as typed, it follows the server. What is being typed stays.
+  const [held, setHeld] = useState({ from: value, text: value });
+  if (held.from !== value) {
+    const follows = held.text === held.from || held.text.trim() === value;
+    setHeld({ from: value, text: follows ? value : held.text });
+  }
+  const { text } = held;
+  const setText = (next: string) => setHeld((current) => ({ ...current, text: next }));
   const props = {
     id,
     value: text,

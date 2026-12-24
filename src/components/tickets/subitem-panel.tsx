@@ -49,7 +49,7 @@ export async function SubitemPanel(props: Props) {
           #{parent.number} {parent.title}
         </PanelLink>
       </p>
-      {canEdit && <TextEditor key={`title-${subitem.title}`} ticketId={id} field="title" value={subitem.title} />}
+      {canEdit && <TextEditor ticketId={id} field="title" value={subitem.title} />}
       <dl className="flex flex-col gap-3">
         <Row label={t("status")}>
           {canEdit ? (

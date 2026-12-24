@@ -13,8 +13,15 @@ import { MentionArea } from "./mention-area";
 import { uploadFiles } from "./upload";
 
 /** `staff` offers the internal note. It stays chosen after sending: a slip must not publish one. */
-export function CommentForm(props: { boardId: string; ticketId: string; staff: boolean; people: Mentionable[] }) {
-  const { boardId, ticketId, staff, people } = props;
+export function CommentForm(props: {
+  boardId: string;
+  ticketId: string;
+  /** Without it the form is shown only while it holds something. */
+  writes: boolean;
+  staff: boolean;
+  people: Mentionable[];
+}) {
+  const { boardId, ticketId, writes, staff, people } = props;
   const t = useTranslations("Comments");
   const errors = useTranslations("TicketErrors");
   const [body, setBody] = useState("");
@@ -29,6 +36,7 @@ export function CommentForm(props: { boardId: string; ticketId: string; staff: b
   const internalId = useId();
   const hintId = useId();
 
+  if (!writes && !body && files.length === 0 && !pending) return null;
   return (
     <form
       onSubmit={(event) => {

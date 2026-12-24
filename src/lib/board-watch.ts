@@ -5,9 +5,14 @@ const BUSY = 10_000;
 const IDLE = 60_000;
 const IDLE_AFTER = 5 * 60_000;
 const PAUSED_AFTER = 60_000;
+const AFTER_CLOSING = 1_000;
 const USE = ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart"] as const;
 
 export type BoardEvents = {
+  /** The ticket or subitem whose panel is open, if any. */
+  open: () => string | undefined;
+  /** The open one is not there for this person any more. Close its panel. */
+  closed: (ticketId: string) => void;
   /** Something changed since the screen was drawn. Draw it again. */
   changed: () => Promise<void>;
   /** The board is not there for this person any more. */
@@ -26,6 +31,7 @@ export function watchBoard(boardId: string, stamp: string, events: BoardEvents) 
   let asking = false;
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let soon = false;
 
   const idle = () => Date.now() - used >= IDLE_AFTER;
 
@@ -39,7 +45,9 @@ export function watchBoard(boardId: string, stamp: string, events: BoardEvents) 
     clearTimeout(timer);
     if (stopped || document.hidden) return;
     const usual = idle() ? IDLE : BUSY;
-    timer = setTimeout(ask, failures ? Math.min(BUSY * 2 ** (failures - 1), IDLE) : usual);
+    const wait = failures ? Math.min(BUSY * 2 ** (failures - 1), IDLE) : soon ? AFTER_CLOSING : usual;
+    soon = false;
+    timer = setTimeout(ask, wait);
   }
 
   async function ask() {
@@ -47,7 +55,9 @@ export function watchBoard(boardId: string, stamp: string, events: BoardEvents) 
     if (asking || stopped || document.hidden) return;
     asking = true;
     try {
-      const response = await fetch(`/api/boards/${encodeURIComponent(boardId)}/changes`, {
+      const open = events.open();
+      const query = open ? `?ticket=${encodeURIComponent(open)}` : "";
+      const response = await fetch(`/api/boards/${encodeURIComponent(boardId)}/changes${query}`, {
         cache: "no-store",
         signal: AbortSignal.timeout(15_000),
       });
@@ -57,8 +67,12 @@ export function watchBoard(boardId: string, stamp: string, events: BoardEvents) 
         return response.status === 401 ? events.signedOut() : events.gone();
       }
       if (!response.ok) throw new Error(`The check answered ${response.status}`);
-      const answer = (await response.json()) as { stamp: string };
-      if (answer.stamp !== shown) await events.changed();
+      const answer = (await response.json()) as { stamp: string; open?: boolean };
+      if (open && answer.open === false) {
+        // Drawing the screen now would ask for the missing ticket, so it waits for the panel to close.
+        if (events.open() === open) events.closed(open);
+        soon = true;
+      } else if (answer.stamp !== shown) await events.changed();
       failures = 0;
       answered = Date.now();
       say(false);

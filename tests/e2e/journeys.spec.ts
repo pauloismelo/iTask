@@ -901,6 +901,67 @@ test("an open board follows what others change, without reloading", async () => 
   await elsewhere.context().close();
 });
 
+test("an open ticket follows what others change, keeping what is being typed", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const toTicket = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await page.getByRole("link", { name: "Live ticket" }).click();
+    const panel = page.getByRole("dialog");
+    await expect(panel).toBeVisible();
+    return panel;
+  };
+  const say = async (panel: Locator, text: string) => {
+    await panel.getByLabel("New comment").fill(text);
+    await panel.getByRole("button", { name: "Comment", exact: true }).click();
+    await expect(panel.getByLabel("New comment")).toHaveValue("");
+  };
+  const mine = await toTicket(technical);
+  const theirs = await toTicket(user);
+  const before = await opened(technicalEmail);
+
+  // Half written: a comment and a title.
+  await mine.getByLabel("New comment").fill("Half a sentence");
+  await mine.getByLabel("Title").fill("Renaming this");
+  await say(theirs, "Any news?");
+  await expect(mine.getByRole("listitem").filter({ hasText: "Any news?" })).toBeVisible(soon);
+  await expect(mine.getByLabel("New comment")).toHaveValue("Half a sentence");
+  await expect(mine.getByLabel("Title")).toHaveValue("Renaming this");
+
+  // The User sees the reply and the status without reloading.
+  await mine.getByLabel("Status").selectOption({ label: "In Progress" });
+  await saved(mine.getByLabel("Status"));
+  await say(mine, "Looking now");
+  await expect(theirs.getByRole("listitem").filter({ hasText: "Looking now" })).toBeVisible(soon);
+  await expect(theirs).toContainText("In Progress");
+
+  // A comment deleted while its author edits it.
+  const written = mine.getByRole("listitem").filter({ hasText: "Looking now" });
+  await written.getByRole("button", { name: "Edit comment" }).click();
+  const theOther = await toTicket(admin);
+  admin.once("dialog", (dialog) => dialog.accept());
+  await theOther
+    .getByRole("listitem")
+    .filter({ hasText: "Looking now" })
+    .getByRole("button", { name: "Delete comment" })
+    .click();
+  await expect(mine.getByRole("alert")).toHaveText("The comment you were editing was deleted.", soon);
+
+  // And the ticket deleted while it is open: the panel closes, and the row goes.
+  admin.once("dialog", (dialog) => dialog.accept());
+  await theOther.getByRole("button", { name: /^Delete ticket #/ }).click();
+  await expect(technical.getByRole("main").getByRole("alert")).toHaveText(
+    "The ticket you had open is no longer available.",
+    soon,
+  );
+  await expect(technical.getByRole("dialog")).toHaveCount(0);
+  await expect(technical).not.toHaveURL(/\/t\//);
+  await expect(technical.getByRole("link", { name: "Live ticket" })).toHaveCount(0, soon);
+  // None of this was the Technical opening anything.
+  expect(await opened(technicalEmail)).toEqual(before);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

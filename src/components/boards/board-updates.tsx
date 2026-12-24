@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { reloadAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { Button } from "@/components/ui/button";
 import { watchBoard } from "@/lib/board-watch";
+import { notAView } from "../shell/activity-tracker";
 
 /** Keeps the board showing what other people change. `stamp` is that of what was just drawn. */
 export function BoardUpdates({ boardId, stamp, children }: { boardId: string; stamp: string; children: ReactNode }) {
@@ -14,9 +16,11 @@ export function BoardUpdates({ boardId, stamp, children }: { boardId: string; st
   const [gone, setGone] = useState(false);
   const watch = useRef<ReturnType<typeof watchBoard>>(undefined);
   const latest = useRef(stamp);
-  // The panel does not yet keep what is being typed through a reload, so the screen waits for it to close.
-  const panelOpen = usePathname().includes("/t/");
-  const waiting = useRef(panelOpen);
+  const router = useRouter();
+  const pathname = usePathname();
+  // Whether the person was told that the ticket they had open went away.
+  const [closed, setClosed] = useState(false);
+  const address = useRef(pathname);
 
   useEffect(() => {
     latest.current = stamp;
@@ -24,13 +28,18 @@ export function BoardUpdates({ boardId, stamp, children }: { boardId: string; st
   }, [stamp]);
 
   useEffect(() => {
-    waiting.current = panelOpen;
-  }, [panelOpen]);
+    address.current = pathname;
+  }, [pathname]);
 
   useEffect(() => {
     const started = watchBoard(boardId, latest.current, {
-      changed: async () => {
-        if (!waiting.current) await reloadAction();
+      changed: reloadAction,
+      open: () => address.current.split("/t/")[1],
+      closed: () => {
+        const board = address.current.split("/t/")[0];
+        notAView(board);
+        setClosed(true);
+        router.replace(`${board}${window.location.search}`, { scroll: false });
       },
       gone: () => setGone(true),
       signedOut: () => {
@@ -43,7 +52,7 @@ export function BoardUpdates({ boardId, stamp, children }: { boardId: string; st
     });
     watch.current = started;
     return started.stop;
-  }, [boardId]);
+  }, [boardId, router]);
 
   if (gone) {
     return (
@@ -60,6 +69,14 @@ export function BoardUpdates({ boardId, stamp, children }: { boardId: string; st
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {paused && t("paused")}
       </p>
+      {closed && !pathname.includes("/t/") && (
+        <p className="flex items-baseline gap-2">
+          <span role="alert">{t("ticketGone")}</span>
+          <Button variant="ghost" size="xs" onClick={() => setClosed(false)}>
+            {t("dismiss")}
+          </Button>
+        </p>
+      )}
       {children}
     </>
   );

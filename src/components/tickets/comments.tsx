@@ -3,7 +3,7 @@ import { splitLinks } from "@/lib/links";
 import { splitMentions } from "@/lib/mentions";
 import type { listComments } from "@/server/tickets/comments";
 import type { Mentionable } from "@/server/tickets/mentions";
-import { CommentText } from "./comment-actions";
+import { CommentText, EditingNotice } from "./comment-actions";
 import { CommentForm } from "./comment-form";
 import { FileList } from "./file-list";
 
@@ -55,6 +55,7 @@ export async function Comments(props: Props) {
   return (
     <section className="flex flex-col gap-3">
       <h3 className="font-medium">{t("heading")}</h3>
+      <EditingNotice present={comments.map((comment) => comment.id)}>
       {comments.length === 0 ? (
         <p className="text-muted-foreground">{t("none")}</p>
       ) : (
@@ -73,8 +74,6 @@ export async function Comments(props: Props) {
                 {comment.internal && <span className="font-medium">{t("internal")}</span>}
               </div>
               <CommentText
-                // A new text from the server replaces what the component held.
-                key={`${comment.body}-${comment.editedAt?.getTime()}`}
                 commentId={comment.id}
                 body={comment.body}
                 canEdit={writes && comment.author.id === viewer.id}
@@ -94,10 +93,17 @@ export async function Comments(props: Props) {
           ))}
         </ul>
       )}
+      </EditingNotice>
       {commenting === "closed" && <p className="text-muted-foreground">{t("closed")}</p>}
-      {writes && (
-        <CommentForm key={ticketId} boardId={boardId} ticketId={ticketId} staff={commenting === "staff"} people={people} />
-      )}
+      {/* Always here: what was typed stays if the ticket closes meanwhile, and sending says why not. */}
+      <CommentForm
+        key={ticketId}
+        boardId={boardId}
+        ticketId={ticketId}
+        writes={writes}
+        staff={commenting === "staff"}
+        people={people}
+      />
     </section>
   );
 }

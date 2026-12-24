@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useId, useState, useTransition } from "react";
+import { createContext, type ReactNode, useContext, useId, useState, useTransition } from "react";
 import { deleteCommentAction, updateCommentAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -23,12 +23,28 @@ type Props = {
   children: ReactNode;
 };
 
+const Editing = createContext<(commentId: string | undefined) => void>(() => {});
+
+/** Around the list: says so when the comment being edited is no longer in it. */
+export function EditingNotice({ present, children }: { present: string[]; children: ReactNode }) {
+  const t = useTranslations("Comments");
+  const [editing, setEditing] = useState<string>();
+
+  return (
+    <Editing value={setEditing}>
+      {editing && !present.includes(editing) && <p role="alert">{t("deletedWhileEditing")}</p>}
+      {children}
+    </Editing>
+  );
+}
+
 /** A comment's text, with what this person may do to it. */
 export function CommentText(props: Props) {
   const { commentId, body, canEdit, canDelete, hasFiles, mentioned, people, children } = props;
   const t = useTranslations("Comments");
   const errors = useTranslations("TicketErrors");
   const [draft, setDraft] = useState<string>();
+  const nowEditing = useContext(Editing);
   // Set once the field has been open, so closing it gives the focus back to the button.
   const [returning, setReturning] = useState(false);
   const [error, setError] = useState<string>();
@@ -49,6 +65,7 @@ export function CommentText(props: Props) {
   const close = () => {
     setError(undefined);
     setDraft(undefined);
+    nowEditing(undefined);
   };
   const message = error && (
     <span role="alert" className="text-destructive">
@@ -120,6 +137,7 @@ export function CommentText(props: Props) {
               onClick={() => {
                 setReturning(true);
                 setDraft(body);
+                nowEditing(commentId);
               }}
             >
               {t("edit")}

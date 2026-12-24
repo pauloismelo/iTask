@@ -49,7 +49,7 @@ export async function TicketPanel(props: Props) {
 
   return (
     <PanelFrame back={path} title={`#${number} ${ticket.title}`}>
-      {canEdit && <TextEditor key={`title-${ticket.title}`} ticketId={id} field="title" value={ticket.title} />}
+      {canEdit && <TextEditor ticketId={id} field="title" value={ticket.title} />}
       <dl className="flex flex-col gap-3">
         <Row label={t("status")}>
           {canEdit ? (
@@ -104,7 +104,6 @@ export async function TicketPanel(props: Props) {
       </dl>
       {canEdit ? (
         <TextEditor
-          key={`description-${ticket.description}`}
           ticketId={id}
           field="description"
           value={ticket.description}

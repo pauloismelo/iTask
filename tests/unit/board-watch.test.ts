@@ -10,7 +10,15 @@ let answer: () => Response | Promise<Response>;
 let asked: number;
 const stamped = (stamp: string) => () => Response.json({ stamp });
 const status = (code: number) => () => new Response(null, { status: code });
-const events = { changed: vi.fn(async () => {}), gone: vi.fn(), signedOut: vi.fn(), paused: vi.fn() };
+let open: string | undefined;
+const events = {
+  open: () => open,
+  changed: vi.fn(async () => {}),
+  closed: vi.fn(),
+  gone: vi.fn(),
+  signedOut: vi.fn(),
+  paused: vi.fn(),
+};
 let watch: ReturnType<typeof watchBoard>;
 
 const pass = (time: number) => vi.advanceTimersByTimeAsync(time);
@@ -25,10 +33,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   page = Object.assign(new EventTarget(), { hidden: false });
   asked = 0;
+  open = undefined;
   answer = stamped("a");
   vi.stubGlobal("document", page);
   vi.stubGlobal("fetch", async (address: string) => {
-    expect(address).toBe("/api/boards/b%2F1/changes");
+    expect(address).toBe(`/api/boards/b%2F1/changes${open ? `?ticket=${open}` : ""}`);
     asked++;
     return answer();
   });
@@ -105,6 +114,32 @@ describe("the answer", () => {
     expect(events[event]).toHaveBeenCalledOnce();
     await pass(MINUTE);
     expect(asked).toBe(1);
+  });
+});
+
+describe("the ticket that is open", () => {
+  it("is asked about, and reported when it is gone instead of drawing the screen again", async () => {
+    open = "t1";
+    answer = () => Response.json({ stamp: "b", open: false });
+    await pass(10 * SECOND);
+    expect(events.closed).toHaveBeenCalledExactlyOnceWith("t1");
+    expect(events.changed).not.toHaveBeenCalled();
+
+    // The table follows at once, with the panel closed.
+    open = undefined;
+    answer = stamped("b");
+    await pass(1 * SECOND);
+    expect(events.changed).toHaveBeenCalledOnce();
+  });
+
+  it("does not report one closed while the answer was on its way", async () => {
+    open = "t1";
+    answer = () => {
+      open = undefined;
+      return Response.json({ stamp: "a", open: false });
+    };
+    await pass(10 * SECOND);
+    expect(events.closed).not.toHaveBeenCalled();
   });
 });
 

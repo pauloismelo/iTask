@@ -1,5 +1,6 @@
 // No "server-only" here: tests import this module.
 import { type Actor, withActor } from "../db";
+import { live } from "../tickets/work";
 
 /**
  * A stamp of everything this person can see on a board: it moves when any of it does, and says
@@ -39,4 +40,9 @@ export async function boardStamp(actor: Actor, boardId: string): Promise<string 
       WHERE b.id = ${boardId} AND b.deleted_at IS NULL`,
   );
   return row?.stamp ?? null;
+}
+
+/** Whether an open panel still has its ticket. Asked like the stamp: nothing is written when it has not. */
+export async function ticketIsOpen(actor: Actor, boardId: string, ticketId: string) {
+  return withActor(actor, async (tx) => (await tx.ticket.count({ where: { id: ticketId, boardId, ...live } })) > 0);
 }
