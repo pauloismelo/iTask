@@ -235,7 +235,9 @@ test("a Technical takes, works and resolves the ticket, and the User follows it"
   const theirs = user.getByRole("dialog");
   await expect(theirs).toContainText("It has no paper. Refilled.");
   await expect(theirs.getByRole("combobox")).toHaveCount(0);
-  await expect(theirs.getByRole("textbox")).toHaveCount(0);
+  // The only thing a User writes on a ticket is a comment.
+  await expect(theirs.getByRole("textbox")).toHaveCount(1);
+  await expect(theirs.getByRole("textbox")).toHaveAccessibleName("New comment");
   await user.keyboard.press("Escape");
   await expect(theirs).toHaveCount(0);
 
@@ -445,7 +447,8 @@ test("the Technical breaks a ticket into subitems, which the User only reads", a
   await user.getByRole("link", { name: "Printer has no paper" }).click();
   const read = user.getByRole("dialog");
   await expect(read.getByRole("listitem").filter({ hasText: "Check the tray" })).toContainText("New");
-  await expect(read.getByRole("textbox")).toHaveCount(0);
+  await expect(read.getByRole("textbox")).toHaveCount(1);
+  await expect(read.getByRole("textbox")).toHaveAccessibleName("New comment");
   await expect(read.getByRole("button", { name: /Rename|Take|Add/ })).toHaveCount(0);
 });
 
@@ -601,6 +604,54 @@ test("a link says that it is loading while the server answers", async () => {
   await expect(loading).toBeVisible();
   await expect(technical.getByRole("dialog")).toBeVisible();
   await technical.unroute(/\/b\//);
+});
+
+test("the Technical and the User talk in the ticket, and internal notes stay inside", async () => {
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Mouse does not move");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await user.getByRole("link", { name: "Mouse does not move" }).click();
+  await expect(user.getByRole("dialog")).toContainText("No comments yet.");
+  await expect(user.getByRole("dialog").getByLabel("Internal note")).toHaveCount(0);
+  const address = new URL(user.url()).pathname;
+
+  await open(technical, address);
+  const panel = technical.getByRole("dialog");
+  const comment = panel.getByLabel("New comment");
+  await panel.getByLabel("Internal note").check();
+  await comment.fill("The cable is probably loose.");
+  await panel.getByRole("button", { name: "Add internal note" }).click();
+  await expect(comment).toHaveValue("");
+  await expect(panel.getByRole("listitem").filter({ hasText: "cable is probably" })).toContainText("Internal note");
+  // It stays chosen, so a second note is not published by mistake.
+  await expect(panel.getByLabel("Internal note")).toBeChecked();
+  await panel.getByLabel("Internal note").uncheck();
+  await comment.fill("Which computer is it? See https://example.com/help.");
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(comment).toHaveValue("");
+  await expect(panel.getByRole("link", { name: "https://example.com/help" })).toBeVisible();
+  await panel.getByLabel("Status", { exact: true }).selectOption({ label: "Waiting on User" });
+  await saved(panel.getByLabel("Status", { exact: true }));
+
+  await open(user, address);
+  const mine = user.getByRole("dialog");
+  await expect(mine).toContainText("Which computer is it?");
+  await expect(mine).toContainText("Tess Technical");
+  await expect(mine).not.toContainText("cable is probably");
+  await expect(mine).toContainText("Waiting on User");
+  await mine.getByLabel("New comment").fill("The one at the front desk.");
+  await mine.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(mine).toContainText("The one at the front desk.");
+  await expect(mine).toContainText("In Progress");
+
+  await open(technical, address);
+  await panel.getByLabel("Status", { exact: true }).selectOption({ label: "Closed" });
+  await saved(panel.getByLabel("Status", { exact: true }));
+  await open(user, address);
+  await expect(mine).toContainText("This ticket is closed.");
+  await expect(mine.getByLabel("New comment")).toHaveCount(0);
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {

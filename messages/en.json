@@ -381,7 +381,9 @@
     "INVALID_ASSIGNEE": "Choose a Technical or Administrator of this company.",
     "ALREADY_TAKEN": "Someone else has already taken this ticket.",
     "INVALID_COLUMN": "This column was removed.",
-    "INVALID_VALUE": "Enter a valid value. A timeline needs both dates, the end not before the start."
+    "INVALID_VALUE": "Enter a valid value. A timeline needs both dates, the end not before the start.",
+    "INVALID_COMMENT": "Write a comment of up to 10,000 characters.",
+    "CLOSED": "This ticket is closed. Open a new ticket to continue."
   },
   "Board": {
     "back": "Back to {company}",
@@ -416,5 +418,16 @@
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
     "UNAVAILABLE": "Something went wrong. Try again."
+  },
+  "Comments": {
+    "heading": "Comments",
+    "none": "No comments yet.",
+    "new": "New comment",
+    "internal": "Internal note",
+    "internalHint": "Users do not see it.",
+    "add": "Comment",
+    "addInternal": "Add internal note",
+    "sending": "Sending…",
+    "closed": "This ticket is closed. Open a new ticket to continue."
   }
 }

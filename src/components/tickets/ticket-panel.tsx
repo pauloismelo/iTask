@@ -1,6 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import type { listComments } from "@/server/tickets/comments";
 import type { getTicket, listTickets } from "@/server/tickets/service";
+import { type Commenting, Comments } from "./comments";
 import {
   AddSubitem,
   Assignee,
@@ -19,6 +21,8 @@ import { ValueText } from "./value-text";
 type Props = {
   table: Awaited<ReturnType<typeof listTickets>>;
   ticket: Awaited<ReturnType<typeof getTicket>>;
+  comments: Awaited<ReturnType<typeof listComments>>;
+  commenting: Commenting;
   path: string;
   canEdit: boolean;
   /** Administrators only. */
@@ -34,7 +38,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export async function TicketPanel({ table, ticket, path, canEdit, canDelete }: Props) {
+export async function TicketPanel(props: Props) {
+  const { table, ticket, comments, commenting, path, canEdit, canDelete } = props;
   const [t, priorities, format] = await Promise.all([
     getTranslations("Tickets"),
     getTranslations("Priorities"),
@@ -167,6 +172,7 @@ export async function TicketPanel({ table, ticket, path, canEdit, canDelete }: P
         )}
         {canEdit && <AddSubitem parentId={id} />}
       </section>
+      <Comments ticketId={id} comments={comments} commenting={commenting} when={when} />
       {canDelete && (
         <div className="border-t pt-4">
           <DeleteButton

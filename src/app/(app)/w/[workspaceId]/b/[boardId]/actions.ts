@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { asActor } from "@/server/actions";
+import { createComment } from "@/server/tickets/comments";
 import { createTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
 import { deleteTicket } from "@/server/tickets/trash";
@@ -37,6 +38,10 @@ export async function setValueAction(
   value: string | { start: string; end: string },
 ) {
   return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value));
+}
+
+export async function createCommentAction(ticketId: string, input: { body: string; internal: boolean }) {
+  return asActor((actor) => createComment(actor, String(ticketId), input));
 }
 
 export async function createSubitemAction(parentId: string, input: { title: string }) {
