@@ -8,7 +8,8 @@ One role per person, valid in every company they can access. Administrators acce
 | --- | --- | --- | --- |
 | See a company | If a member | If a member | All |
 | See people | Those who share a company | Those who share a company | All |
-| See the name of who requested or holds a ticket | On tickets they see | On tickets they see | All |
+| See the name of who requested or holds a ticket, or is in its Person column | On tickets they see | On tickets they see | All |
+| See the names of Administrators | Only as above | Yes, to pick them in a Person column | All |
 | See other people's email | No | Yes | Yes |
 | Create, edit, archive or restore a company | No | No | Yes |
 | Invite, resend or revoke | No | No | Yes |

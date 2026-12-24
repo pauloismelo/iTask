@@ -2,25 +2,32 @@
 
 import { useTranslations } from "next-intl";
 import {
+  createColumnAction,
   createGroupAction,
   createStatusAction,
+  deleteColumnAction,
   deleteGroupAction,
   deleteStatusAction,
+  moveColumnAction,
   moveGroupAction,
   moveStatusAction,
+  updateColumnAction,
   updateGroupAction,
   updateStatusAction,
 } from "@/app/(app)/w/[workspaceId]/b/[boardId]/settings/actions";
 import { AuthForm } from "@/components/auth/auth-form";
 import { type BoardColor, type Meaning, SWATCH } from "@/lib/board-colors";
+import type { ColumnType } from "@/lib/column";
 import { ItemControls } from "./item-controls";
-import { SettingsFields } from "./settings-fields";
+import { ColumnFields, SettingsFields } from "./settings-fields";
 
 type Group = { id: string; name: string; color: string; inUse: number };
 type Status = Group & { meaning: Meaning };
-type Props = { boardId: string; groups: Group[]; statuses: Status[]; canManage: boolean };
+type Column = { id: string; name: string; type: ColumnType };
+type Props = { boardId: string; groups: Group[]; statuses: Status[]; columns: Column[]; canManage: boolean };
 
-export function SettingsLists({ boardId, groups, statuses, canManage }: Props) {
+export function SettingsLists({ boardId, groups, statuses, columns, canManage }: Props) {
+  const types = useTranslations("ColumnTypes");
   const t = useTranslations("Settings");
   const meanings = useTranslations("Meanings");
   const errors = useTranslations("BoardErrors");
@@ -159,6 +166,68 @@ export function SettingsLists({ boardId, groups, statuses, canManage }: Props) {
               }}
             >
               <SettingsFields kind="status" />
+            </AuthForm>
+          </div>
+        )}
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">{t("columns")}</h2>
+        {columns.length === 0 ? (
+          <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{t("noColumns")}</p>
+        ) : (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {columns.map((column) => {
+              const heading = (
+                <div className="text-sm">
+                  <p className="font-medium break-words">{column.name}</p>
+                  <p className="text-muted-foreground">{types(column.type)}</p>
+                </div>
+              );
+              return (
+                <li key={column.id} className="p-3">
+                  {canManage ? (
+                    <ItemControls
+                      title={heading}
+                      confirmDelete={t("confirmDeleteColumn", { name: column.name })}
+                      move={(direction) => moveColumnAction(column.id, direction)}
+                      remove={() => deleteColumnAction(column.id)}
+                      editor={(done) => (
+                        <AuthForm
+                          submitLabel={boards("save")}
+                          pendingLabel={boards("saving")}
+                          onSubmit={async (field) => {
+                            const input = { name: field("name") };
+                            const failure = await submit(() => updateColumnAction(column.id, input));
+                            if (failure) return failure;
+                            done();
+                          }}
+                        >
+                          <ColumnFields name={column.name} />
+                        </AuthForm>
+                      )}
+                    />
+                  ) : (
+                    heading
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {canManage && (
+          <div className="flex max-w-sm flex-col gap-3">
+            <h3 className="font-medium">{t("newColumn")}</h3>
+            <AuthForm
+              submitLabel={t("addColumn")}
+              pendingLabel={boards("saving")}
+              onSubmit={async (field, form) => {
+                const input = { name: field("name"), type: field("type") };
+                const failure = await submit(() => createColumnAction(boardId, input));
+                if (failure) return failure;
+                form.reset();
+              }}
+            >
+              <ColumnFields />
             </AuthForm>
           </div>
         )}

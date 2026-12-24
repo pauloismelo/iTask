@@ -322,6 +322,85 @@ test("search and filters narrow the board, stay in the address and never show mo
   await expect(user.getByRole("main")).not.toContainText("Server room is hot");
 });
 
+test("the Administrator adds columns, the Technical fills them and the User reads them", async () => {
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await admin.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  const form = admin.getByRole("main").locator("section").filter({ hasText: "New column" });
+  for (const [name, type] of [
+    ["Serial", "Text"],
+    ["Cost", "Number"],
+    ["Due", "Date"],
+    ["Contact", "Person"],
+    ["Visit", "Timeline"],
+  ]) {
+    await form.getByLabel("Column name").fill(name);
+    await form.getByLabel("Type").selectOption({ label: type });
+    await form.getByRole("button", { name: "Add column" }).click();
+    await expect(form.getByRole("listitem").filter({ hasText: name })).toBeVisible();
+  }
+
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const serial = technical.getByLabel("Serial of ticket #2");
+  await serial.fill("SN-42");
+  await serial.press("Enter");
+  await saved(serial);
+  // Escape takes back what was not saved yet.
+  await serial.fill("oops");
+  await serial.press("Escape");
+  await expect(serial).toHaveValue("SN-42");
+  const cost = technical.getByLabel("Cost of ticket #2");
+  await cost.fill("12.50");
+  await cost.press("Tab");
+  await saved(cost);
+  const due = technical.getByLabel("Due of ticket #2");
+  await due.fill("2026-03-10");
+  await due.press("Enter");
+  await saved(due);
+  const contact = technical.getByLabel("Contact of ticket #2");
+  await contact.selectOption({ label: "Ada Admin" });
+  await saved(contact);
+
+  // In the panel, a timeline with its end before its start is refused.
+  await technical.getByRole("link", { name: "Printer has no paper" }).click();
+  const panel = technical.getByRole("dialog");
+  await expect(panel.getByLabel("Serial")).toHaveValue("SN-42");
+  await panel.getByLabel("Start of Visit").fill("2026-03-12");
+  await panel.getByLabel("End of Visit").fill("2026-03-11");
+  await panel.getByLabel("End of Visit").press("Enter");
+  await expect(panel.getByRole("alert")).toContainText("A timeline needs both dates");
+  await panel.getByLabel("End of Visit").fill("2026-03-14");
+  await panel.getByLabel("End of Visit").press("Enter");
+  await saved(panel.getByRole("group", { name: "Visit" }));
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(technical).not.toHaveURL(/\/t\//);
+
+  await technical.reload();
+  await expect(technical.getByLabel("Cost of ticket #2")).toHaveValue("12.5");
+  await expect(technical.getByLabel("End of Visit of ticket #2")).toHaveValue("2026-03-14");
+
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const mine = user.getByRole("row").filter({ hasText: "Printer has no paper" });
+  for (const text of ["SN-42", "12.5", "Mar 10, 2026", "Ada Admin", "Mar 12, 2026 – Mar 14, 2026"]) {
+    await expect(mine).toContainText(text);
+  }
+  await expect(user.getByRole("main").locator("table input, table select")).toHaveCount(0);
+
+  // Removing a column hides it from everyone.
+  await open(admin, admin.url());
+  const listed = form.getByRole("listitem").filter({ hasText: "Serial" });
+  admin.once("dialog", (dialog) => dialog.accept());
+  await listed.getByRole("button", { name: "Delete" }).click();
+  await expect(listed).toHaveCount(0);
+  await user.reload();
+  await expect(mine).toContainText("12.5");
+  await expect(mine).not.toContainText("SN-42");
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

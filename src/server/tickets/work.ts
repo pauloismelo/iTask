@@ -8,7 +8,14 @@ import { AccessDeniedError } from "../errors";
 import { assigneesOf } from "./people";
 
 export type WorkFailure =
-  "INVALID_INPUT" | "INVALID_GROUP" | "INVALID_STATUS" | "INVALID_ASSIGNEE" | "ALREADY_TAKEN" | "ARCHIVED";
+  | "INVALID_INPUT"
+  | "INVALID_GROUP"
+  | "INVALID_STATUS"
+  | "INVALID_ASSIGNEE"
+  | "ALREADY_TAKEN"
+  | "INVALID_COLUMN"
+  | "INVALID_VALUE"
+  | "ARCHIVED";
 type Result = { ok: true; data: { id: string } } | { ok: false; code: WorkFailure };
 type Change = { title?: string; description?: string; priority?: (typeof PRIORITIES)[number]; statusId?: string };
 
@@ -41,7 +48,7 @@ const stored = {
  * Every change to a ticket goes through here: the person must see it and hold the role, and the
  * ticket is locked, so what `change` reads is what it replaces.
  */
-async function onTicket(
+export async function onTicket(
   actor: Actor,
   ticketId: string,
   allowed: "staff" | "admin",

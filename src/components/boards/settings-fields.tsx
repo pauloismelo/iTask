@@ -5,6 +5,7 @@ import { useId } from "react";
 import { Field } from "@/components/auth/field";
 import { Label } from "@/components/ui/label";
 import { BOARD_COLORS, MEANINGS } from "@/lib/board-colors";
+import { COLUMN_TYPES } from "@/lib/column";
 
 const select = "h-8 rounded-lg border border-input bg-background px-2 text-sm";
 
@@ -56,6 +57,31 @@ export function SettingsFields({ kind, values }: { kind: "group" | "status"; val
           <p id={`${meaningId}-hint`} className="text-sm text-muted-foreground">
             {t("meaningHint")}
           </p>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A column's name; a new one also gets its type, which never changes. */
+export function ColumnFields({ name }: { name?: string }) {
+  const t = useTranslations("Settings");
+  const types = useTranslations("ColumnTypes");
+  const typeId = useId();
+
+  return (
+    <>
+      <Field name="name" autoComplete="off" maxLength={60} label={t("columnName")} defaultValue={name} />
+      {name === undefined && (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={typeId}>{t("columnType")}</Label>
+          <select id={typeId} name="type" defaultValue="TEXT" className={select}>
+            {COLUMN_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {types(type)}
+              </option>
+            ))}
+          </select>
         </div>
       )}
     </>

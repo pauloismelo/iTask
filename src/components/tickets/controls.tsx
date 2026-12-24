@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useId, useOptimistic, useState, useTransition } from "react";
+import { type FormEvent, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   assignTicketAction,
   moveTicketAction,
+  setValueAction,
   takeTicketAction,
   updateTicketAction,
 } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { type CellValue, type ColumnType, type Person, type Timeline, VALUE_TEXT_MAX } from "@/lib/column";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { PRIORITY_COLOR, Tag } from "./tag";
 
@@ -311,4 +313,169 @@ export function TextEditor({
       )}
     </form>
   );
+}
+
+const INPUT_TYPE = { TEXT: "text", NUMBER: "number", DATE: "date" } as const;
+
+/**
+ * A typed cell: saved on leaving it or pressing Enter, undone by Escape. A half-typed number or
+ * date reads as empty, so it is left alone rather than saved as a removal.
+ */
+function TypedValue({
+  type,
+  label,
+  value,
+  save,
+}: {
+  type: keyof typeof INPUT_TYPE;
+  label: string;
+  value: string;
+  save: (value: string) => Promise<Outcome>;
+}) {
+  const { run, pending, message } = useChange();
+  const field = useRef<HTMLInputElement>(null);
+  // What the field last held that was saved, or sent to be.
+  const sent = useRef(value);
+
+  useEffect(() => {
+    sent.current = value;
+    if (field.current && document.activeElement !== field.current) field.current.value = value;
+  }, [value]);
+
+  function commit() {
+    const input = field.current!;
+    if (input.validity.badInput || input.value === sent.current) return;
+    const next = input.value;
+    const previous = sent.current;
+    sent.current = next;
+    run(
+      () => save(next),
+      undefined,
+      undefined,
+      () => (sent.current = previous),
+    );
+  }
+
+  return (
+    <span className="block">
+      <input
+        ref={field}
+        type={INPUT_TYPE[type]}
+        step={type === "NUMBER" ? "any" : undefined}
+        maxLength={type === "TEXT" ? VALUE_TEXT_MAX : undefined}
+        defaultValue={value}
+        aria-label={label}
+        aria-busy={pending}
+        autoComplete="off"
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") commit();
+          // Only when there is something to undo: otherwise Escape still closes the panel.
+          if (event.key === "Escape" && event.currentTarget.value !== sent.current) {
+            event.currentTarget.value = sent.current;
+            event.stopPropagation();
+          }
+        }}
+        className={`${control} h-8 w-full`}
+      />
+      {message}
+    </span>
+  );
+}
+
+/** Two dates saved together, on leaving the pair or pressing Enter. */
+function TimelineValue({
+  label,
+  value,
+  save,
+}: {
+  label: string;
+  value?: Timeline;
+  save: (value: Timeline) => Promise<Outcome>;
+}) {
+  const t = useTranslations("Tickets");
+  const { run, pending, message } = useChange();
+  const fields = useRef<HTMLSpanElement>(null);
+  const start = value?.start ?? "";
+  const end = value?.end ?? "";
+  const sent = useRef(`${start}/${end}`);
+  const inputs = () => [...fields.current!.querySelectorAll("input")];
+
+  useEffect(() => {
+    sent.current = `${start}/${end}`;
+    if (fields.current!.contains(document.activeElement)) return;
+    const [first, last] = inputs();
+    first.value = start;
+    last.value = end;
+  }, [start, end]);
+
+  function commit() {
+    const [first, last] = inputs();
+    const next = `${first.value}/${last.value}`;
+    if (first.validity.badInput || last.validity.badInput || next === sent.current) return;
+    const previous = sent.current;
+    sent.current = next;
+    run(
+      () => save({ start: first.value, end: last.value }),
+      undefined,
+      undefined,
+      () => (sent.current = previous),
+    );
+  }
+
+  return (
+    <span className="block">
+      <span
+        ref={fields}
+        role="group"
+        aria-label={label}
+        aria-busy={pending}
+        className="flex flex-wrap gap-1"
+        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && commit()}
+        onKeyDown={(event) => event.key === "Enter" && commit()}
+      >
+        {(["start", "end"] as const).map((side) => (
+          <input
+            key={side}
+            type="date"
+            defaultValue={side === "start" ? start : end}
+            aria-label={t(side === "start" ? "startOf" : "endOf", { label })}
+            className={`${control} h-8 flex-1`}
+          />
+        ))}
+      </span>
+      {message}
+    </span>
+  );
+}
+
+/** The editor of one custom column of a ticket. */
+export function ValueEditor({
+  ticketId,
+  column,
+  label,
+  value,
+  people,
+}: {
+  ticketId: string;
+  column: { id: string; type: ColumnType };
+  label: string;
+  value?: CellValue;
+  people: Person[];
+}) {
+  const t = useTranslations("Tickets");
+  const save = (next: string | Timeline) => setValueAction(ticketId, column.id, next);
+
+  if (column.type === "TIMELINE") {
+    return <TimelineValue label={label} value={value as Timeline | undefined} save={save} />;
+  }
+  if (column.type === "PERSON") {
+    const person = value as Person | undefined;
+    // Someone who has since left keeps their name until another is chosen.
+    const known = person && !people.some((p) => p.id === person.id) ? [person, ...people] : people;
+    return (
+      <Choice label={label} value={person?.id ?? ""} options={[{ id: "", name: t("nobody") }, ...known]} save={save} />
+    );
+  }
+  return <TypedValue type={column.type} label={label} value={(value as string | undefined) ?? ""} save={save} />;
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { asActor } from "@/server/actions";
+import { createColumn, deleteColumn, moveColumn, updateColumn } from "@/server/boards/columns";
 import {
   createGroup,
   createStatus,
@@ -47,4 +48,20 @@ export async function moveStatusAction(id: string, direction: Direction) {
 
 export async function deleteStatusAction(id: string, replacementId?: string) {
   return asActor((actor) => deleteStatus(actor, String(id), target(replacementId)));
+}
+
+export async function createColumnAction(boardId: string, input: { name: string; type: string }) {
+  return asActor((actor) => createColumn(actor, String(boardId), input));
+}
+
+export async function updateColumnAction(id: string, input: { name: string }) {
+  return asActor((actor) => updateColumn(actor, String(id), input));
+}
+
+export async function moveColumnAction(id: string, direction: Direction) {
+  return asActor((actor) => moveColumn(actor, String(id), direction));
+}
+
+export async function deleteColumnAction(id: string) {
+  return asActor((actor) => deleteColumn(actor, String(id)));
 }

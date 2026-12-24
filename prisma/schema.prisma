@@ -339,6 +339,7 @@ model TicketValue {
 
   @@id([ticketId, columnId])
   @@index([columnId])
+  @@index([personId])
   @@map("ticket_value")
 }
 

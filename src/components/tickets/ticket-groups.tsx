@@ -2,13 +2,14 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import type { BoardColor } from "@/lib/board-colors";
 import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
-import { Assignee, PriorityChoice, StatusChoice, TitleCell } from "./controls";
+import { Assignee, PriorityChoice, StatusChoice, TitleCell, ValueEditor } from "./controls";
 import { FilterBar } from "./filter-bar";
 import { PRIORITY_COLOR, Tag } from "./tag";
+import { ValueText } from "./value-text";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
 
@@ -61,14 +62,21 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
     ["requester", "lg:w-28"],
     ["created", "lg:w-28"],
   ] as const;
+  // The custom columns follow. Each widens the table, which then scrolls sideways.
+  const custom = table.columns.map((column) => ({
+    ...column,
+    width: column.type === "TIMELINE" ? "lg:w-72" : "lg:w-40",
+  }));
+  const minimum = custom.reduce((rem, column) => rem + (column.type === "TIMELINE" ? 18 : 10), 62);
 
   // On a card the column's name sits beside the value; in the table the heading says it.
-  const cell = (column: (typeof columns)[number][0], value: ReactNode) => (
-    <td role="cell" className="flex gap-2 py-0.5 break-words lg:table-cell lg:p-2 lg:align-baseline">
-      <span className="w-24 shrink-0 text-muted-foreground lg:hidden">{t(column)}</span>
+  const labelled = (key: string, label: string, value: ReactNode) => (
+    <td key={key} role="cell" className="flex gap-2 py-0.5 break-words lg:table-cell lg:p-2 lg:align-baseline">
+      <span className="w-24 shrink-0 text-muted-foreground lg:hidden">{label}</span>
       <span className="min-w-0 flex-1">{value}</span>
     </td>
   );
+  const cell = (column: (typeof columns)[number][0], value: ReactNode) => labelled(column, t(column), value);
 
   return (
     <div className="flex flex-col gap-4">
@@ -100,13 +108,24 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
               <table
                 role="table"
                 aria-label={group.name}
-                className="block w-full text-sm lg:table lg:min-w-[62rem] lg:table-fixed"
+                className="block w-full text-sm lg:table lg:min-w-(--table-min) lg:table-fixed"
+                style={{ "--table-min": `${minimum}rem` } as CSSProperties}
               >
                 <thead role="rowgroup" className="sr-only lg:not-sr-only lg:table-header-group">
                   <tr role="row" className="border-t text-left text-muted-foreground">
                     {columns.map(([column, width]) => (
                       <th key={column} role="columnheader" scope="col" className={`p-2 font-normal ${width}`}>
                         {t(column)}
+                      </th>
+                    ))}
+                    {custom.map((column) => (
+                      <th
+                        key={column.id}
+                        role="columnheader"
+                        scope="col"
+                        className={`p-2 font-normal break-words ${column.width}`}
+                      >
+                        {column.name}
                       </th>
                     ))}
                   </tr>
@@ -168,6 +187,23 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                         {cell(
                           "created",
                           format.dateTime(ticket.createdAt, { dateStyle: "medium", timeZone: table.board.timeZone }),
+                        )}
+                        {custom.map((column) =>
+                          labelled(
+                            column.id,
+                            column.name,
+                            canEdit ? (
+                              <ValueEditor
+                                ticketId={ticket.id}
+                                column={column}
+                                label={t("valueOf", { column: column.name, number: ticket.number })}
+                                value={ticket.values[column.id]}
+                                people={table.people}
+                              />
+                            ) : (
+                              <ValueText type={column.type} value={ticket.values[column.id]} />
+                            ),
+                          ),
                         )}
                       </tr>
                     );

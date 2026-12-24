@@ -2,6 +2,7 @@
 
 import { asActor } from "@/server/actions";
 import { createTicket } from "@/server/tickets/service";
+import { setValue } from "@/server/tickets/values";
 import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tickets/work";
 
 type TicketInput = { title: string; description: string; priority: string; groupId?: string };
@@ -25,4 +26,12 @@ export async function takeTicketAction(ticketId: string) {
 
 export async function assignTicketAction(ticketId: string, assigneeId: string | null) {
   return asActor((actor) => assignTicket(actor, String(ticketId), assigneeId));
+}
+
+export async function setValueAction(
+  ticketId: string,
+  columnId: string,
+  value: string | { start: string; end: string },
+) {
+  return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value));
 }

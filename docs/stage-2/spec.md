@@ -93,6 +93,8 @@ The table has collapsible groups with a color bar, and cells edited in place. On
 
 - Administrators add, rename, order and remove them per board.
 - Types: Text, Number, Date, Person, Timeline (start and end date). File arrives in 2B. Status and Priority are the built-in fields above.
+- A Person column takes anyone with access to the company: its Users and Technicals, and every Administrator.
+- Text holds up to 1,000 characters. A number has up to 15 digits before the point and 6 after. A timeline needs both dates, the end not before the start.
 - Technicals and Administrators edit the values. Users see the values of their own tickets.
 - Removing a column hides it and keeps its values.
 

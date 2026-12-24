@@ -1,9 +1,10 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import type { getTicket, listTickets } from "@/server/tickets/service";
-import { Assignee, GroupChoice, PriorityChoice, StatusChoice, TextEditor } from "./controls";
+import { Assignee, GroupChoice, PriorityChoice, StatusChoice, TextEditor, ValueEditor } from "./controls";
 import { PanelFrame } from "./panel-frame";
 import { PRIORITY_COLOR, Tag } from "./tag";
+import { ValueText } from "./value-text";
 
 type Props = {
   table: Awaited<ReturnType<typeof listTickets>>;
@@ -68,6 +69,21 @@ export async function TicketPanel({ table, ticket, path, canEdit }: Props) {
             canTake={canEdit}
           />
         </Row>
+        {table.columns.map((column) => (
+          <Row key={column.id} label={column.name}>
+            {canEdit ? (
+              <ValueEditor
+                ticketId={id}
+                column={column}
+                label={column.name}
+                value={ticket.values[column.id]}
+                people={table.people}
+              />
+            ) : (
+              <ValueText type={column.type} value={ticket.values[column.id]} />
+            )}
+          </Row>
+        ))}
         <Row label={t("requester")}>{ticket.requester.name}</Row>
         <Row label={t("created")}>{when(ticket.createdAt)}</Row>
         <Row label={t("updated")}>{when(ticket.updatedAt)}</Row>

@@ -1,9 +1,11 @@
 // No "server-only" here: tests import this module.
 import { z } from "zod";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
+import { liveColumns } from "../boards/columns";
 import { archived, inOrder, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
-import { assigneesOf } from "./people";
+import { assigneesOf, peopleOf } from "./people";
+import { readValues } from "./values";
 
 export type TicketFailure = "INVALID_INPUT" | "INVALID_GROUP" | "ARCHIVED";
 type Result = { ok: true; data: { id: string; number: number } } | { ok: false; code: TicketFailure };
@@ -113,8 +115,15 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
     // Only an Administrator assigns, so only they need the list.
     const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
     const assignees = role === "ADMIN" ? await assigneesOf(tx, board.workspaceId) : [];
+    const columns = await liveColumns(tx, boardId);
+    const values = await readValues(tx, { boardId });
+    // The choices of a Person column. A User changes nothing, so gets none.
+    const picks = role !== "USER" && columns.some((column) => column.type === "PERSON");
+    const people = picks ? await peopleOf(tx, board.workspaceId) : [];
     return {
       assignees,
+      columns,
+      people,
       board: {
         id: board.id,
         name: board.name,
@@ -122,7 +131,10 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
         timeZone: board.workspace.timeZone,
       },
       statuses,
-      groups: groups.map((group) => ({ ...group, tickets: tickets.filter((t) => t.groupId === group.id) })),
+      groups: groups.map((group) => ({
+        ...group,
+        tickets: tickets.filter((t) => t.groupId === group.id).map((t) => ({ ...t, values: values.get(t.id) ?? {} })),
+      })),
     };
   });
 }
@@ -135,6 +147,7 @@ export async function getTicket(actor: Actor, id: string) {
       select: { ...fields, description: true, boardId: true, workspaceId: true, parentId: true },
     });
     if (!ticket) throw missing("ticket", id);
-    return ticket;
+    const values = await readValues(tx, { id });
+    return { ...ticket, values: values.get(id) ?? {} };
   });
 }

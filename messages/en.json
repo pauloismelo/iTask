@@ -286,7 +286,14 @@
     "confirm": "Delete",
     "confirmDeleteGroup": "Delete the group {name}?",
     "confirmDeleteStatus": "Delete the status {name}?",
-    "readOnly": "This company is archived, so nothing in it can change."
+    "readOnly": "This company is archived, so nothing in it can change.",
+    "columns": "Columns",
+    "noColumns": "No custom columns yet.",
+    "newColumn": "New column",
+    "addColumn": "Add column",
+    "columnName": "Column name",
+    "columnType": "Type",
+    "confirmDeleteColumn": "Remove the column {name}? Its values are kept, but no longer shown."
   },
   "Colors": {
     "slate": "Slate",
@@ -340,7 +347,12 @@
     "search": "Search by title or number",
     "me": "Me",
     "clear": "Clear",
-    "noMatch": "No tickets match your search and filters."
+    "noMatch": "No tickets match your search and filters.",
+    "valueOf": "{column} of ticket #{number}",
+    "startOf": "Start of {label}",
+    "endOf": "End of {label}",
+    "nobody": "Nobody",
+    "noValue": "—"
   },
   "Priorities": {
     "CRITICAL": "Critical",
@@ -357,10 +369,19 @@
     "UNAVAILABLE": "Something went wrong. Try again.",
     "INVALID_STATUS": "Choose a status from the list.",
     "INVALID_ASSIGNEE": "Choose a Technical or Administrator of this company.",
-    "ALREADY_TAKEN": "Someone else has already taken this ticket."
+    "ALREADY_TAKEN": "Someone else has already taken this ticket.",
+    "INVALID_COLUMN": "This column was removed.",
+    "INVALID_VALUE": "Enter a valid value. A timeline needs both dates, the end not before the start."
   },
   "Board": {
     "back": "Back to {company}",
     "readOnly": "This company is archived, so nothing in it can change."
+  },
+  "ColumnTypes": {
+    "TEXT": "Text",
+    "NUMBER": "Number",
+    "DATE": "Date",
+    "PERSON": "Person",
+    "TIMELINE": "Timeline"
   }
 }

@@ -17,7 +17,9 @@ export default async function BoardSettingsPage({ params }: PageProps<"/w/[works
   const actor = await requirePageAdmin();
   const { workspaceId, boardId } = await params;
   const company = await getCompany(actor, workspaceId).catch(refusedAsNotFound);
-  const { board, groups, statuses } = await getBoardSettings(actor, company.id, boardId).catch(refusedAsNotFound);
+  const { board, columns, groups, statuses } = await getBoardSettings(actor, company.id, boardId).catch(
+    refusedAsNotFound,
+  );
   const t = await getTranslations("Settings");
 
   return (
@@ -27,7 +29,13 @@ export default async function BoardSettingsPage({ params }: PageProps<"/w/[works
       </Link>
       <h1 className="text-2xl font-semibold break-words">{t("title", { board: board.name })}</h1>
       {company.archived && <p className="text-sm text-muted-foreground">{t("readOnly")}</p>}
-      <SettingsLists boardId={board.id} groups={groups} statuses={statuses} canManage={!company.archived} />
+      <SettingsLists
+        boardId={board.id}
+        groups={groups}
+        statuses={statuses}
+        columns={columns}
+        canManage={!company.archived}
+      />
     </>
   );
 }

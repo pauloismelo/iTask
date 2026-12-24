@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BOARD_COLORS, MEANINGS } from "@/lib/board-colors";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
 import { assertAdmin } from "../permissions";
+import { liveColumns } from "./columns";
 import { archived, type Direction, directionSchema, inOrder, lockBoard, missing, reorder } from "./shared";
 
 export type SettingsFailure = "INVALID_INPUT" | "LAST_GROUP" | "LAST_OF_MEANING" | "NEEDS_TARGET" | "ARCHIVED";
@@ -271,8 +272,10 @@ export async function getBoardSettings(actor: Actor, workspaceId: string, boardI
       include: count,
     });
     const statuses = await tx.boardStatus.findMany({ where: { boardId }, orderBy: [...inOrder], include: count });
+    const columns = await liveColumns(tx, boardId);
     return {
       board,
+      columns,
       groups: groups.map(({ id, name, color, _count }) => ({ id, name, color, inUse: _count.tickets })),
       statuses: statuses.map(({ id, name, color, meaning, _count }) => ({
         id,
