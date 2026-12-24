@@ -4,6 +4,12 @@ import { NotSignedInError, requireActor } from "./actor";
 import type { Actor } from "./db";
 import { AccessDeniedError } from "./errors";
 
+function refused(error: unknown) {
+  if (error instanceof NotSignedInError) return { ok: false, code: "SIGNED_OUT" } as const;
+  if (error instanceof AccessDeniedError) return { ok: false, code: "FORBIDDEN" } as const;
+  throw error;
+}
+
 /** Runs a Server Action for the signed-in person. The service validates the input and checks the permission. */
 export async function asActor<T>(work: (actor: Actor) => Promise<T>) {
   try {
@@ -11,8 +17,15 @@ export async function asActor<T>(work: (actor: Actor) => Promise<T>) {
     refresh();
     return result;
   } catch (error) {
-    if (error instanceof NotSignedInError) return { ok: false, code: "SIGNED_OUT" } as const;
-    if (error instanceof AccessDeniedError) return { ok: false, code: "FORBIDDEN" } as const;
-    throw error;
+    return refused(error);
+  }
+}
+
+/** The same for an action that changes nothing on screen, so the page is not drawn again. */
+export async function askActor<T>(work: (actor: Actor) => Promise<T>) {
+  try {
+    return await work(await requireActor());
+  } catch (error) {
+    return refused(error);
   }
 }

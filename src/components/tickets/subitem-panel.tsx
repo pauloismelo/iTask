@@ -1,7 +1,9 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { listComments, listMentionable } from "@/server/tickets/comments";
+import type { listFiles } from "@/server/files/service";
 import type { getTicket, listTickets } from "@/server/tickets/service";
 import { type Commenting, Comments } from "./comments";
+import { FilesSection } from "./files-section";
 import { Assignee, PriorityChoice, StatusChoice, TextEditor } from "./controls";
 import { DeleteButton } from "./delete-button";
 import { PanelFrame } from "./panel-frame";
@@ -16,6 +18,7 @@ type Props = {
   subitem: Ticket;
   parent: Ticket;
   comments: Awaited<ReturnType<typeof listComments>>;
+  files: Awaited<ReturnType<typeof listFiles>>;
   commenting: Commenting;
   viewer: { id: string; admin: boolean };
   people: Awaited<ReturnType<typeof listMentionable>>;
@@ -73,7 +76,9 @@ export async function SubitemPanel(props: Props) {
           />
         </Row>
       </dl>
+      <FilesSection files={props.files} />
       <Comments
+        boardId={subitem.boardId}
         ticketId={id}
         comments={props.comments}
         commenting={props.commenting}

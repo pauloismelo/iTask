@@ -1,7 +1,9 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { listComments, listMentionable } from "@/server/tickets/comments";
+import type { listFiles } from "@/server/files/service";
 import type { getTicket, listTickets } from "@/server/tickets/service";
 import { type Commenting, Comments } from "./comments";
+import { FilesSection } from "./files-section";
 import {
   AddSubitem,
   Assignee,
@@ -22,6 +24,7 @@ type Props = {
   table: Awaited<ReturnType<typeof listTickets>>;
   ticket: Awaited<ReturnType<typeof getTicket>>;
   comments: Awaited<ReturnType<typeof listComments>>;
+  files: Awaited<ReturnType<typeof listFiles>>;
   commenting: Commenting;
   viewer: { id: string; admin: boolean };
   people: Awaited<ReturnType<typeof listMentionable>>;
@@ -172,7 +175,9 @@ export async function TicketPanel(props: Props) {
         )}
         {canEdit && <AddSubitem parentId={id} />}
       </section>
+      <FilesSection files={props.files} />
       <Comments
+        boardId={ticket.boardId}
         ticketId={id}
         comments={comments}
         commenting={commenting}

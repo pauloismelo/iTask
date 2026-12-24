@@ -1,15 +1,17 @@
 // No "server-only" here: tests import this module.
 import { z } from "zod";
+import { FILES_MAX } from "@/lib/file";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { liveColumns } from "../boards/columns";
 import { archived, inOrder, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
+import { attachFiles, type CheckFailure, checkUploads } from "../files/service";
 import { assigneesOf, peopleOf } from "./people";
 import { readSubitems } from "./subitems";
 import { readValues } from "./values";
 import { live } from "./work";
 
-export type TicketFailure = "INVALID_INPUT" | "INVALID_GROUP" | "ARCHIVED";
+export type TicketFailure = "INVALID_INPUT" | "INVALID_GROUP" | "ARCHIVED" | CheckFailure;
 type Result = { ok: true; data: { id: string; number: number } } | { ok: false; code: TicketFailure };
 
 const schema = z.object({
@@ -17,6 +19,7 @@ const schema = z.object({
   description: z.string().trim().max(DESCRIPTION_MAX).default(""),
   priority: z.enum(PRIORITIES).default("MEDIUM"),
   groupId: z.string().max(100).optional(),
+  files: z.array(z.string().min(1).max(100)).max(FILES_MAX).default([]),
 });
 
 /** A board the person can see. Missing and forbidden look the same. */
@@ -44,9 +47,13 @@ async function intake(tx: Tx, boardId: string) {
 
 /** Anyone who can see the board may open a ticket. Only staff choose its group. */
 export async function createTicket(actor: Actor, boardId: string, input: unknown): Promise<Result> {
-  return withActor(actor, async (tx) => {
+  const parsed = schema.safeParse(input);
+  // Storage is looked at before the transaction, which should not wait on it.
+  const failed = parsed.success ? await checkUploads(actor, parsed.data.files) : null;
+  if (failed) return failed;
+
+  return withActor<Result>(actor, async (tx) => {
     const board = await visibleBoard(tx, boardId);
-    const parsed = schema.safeParse(input);
     if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
     if (board.workspace.archivedAt) return archived;
 
@@ -75,6 +82,7 @@ export async function createTicket(actor: Actor, boardId: string, input: unknown
       after: { number, ...data },
       metadata: { boardId },
     });
+    await attachFiles(tx, actor, parsed.data.files, { ticketId: id });
     return { ok: true, data: { id, number } };
   });
 }

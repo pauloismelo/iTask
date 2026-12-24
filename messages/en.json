@@ -383,9 +383,15 @@
     "ALREADY_TAKEN": "Someone else has already taken this ticket.",
     "INVALID_COLUMN": "This column was removed.",
     "INVALID_VALUE": "Enter a valid value. A timeline needs both dates, the end not before the start.",
-    "INVALID_COMMENT": "Write a comment of up to 10,000 characters.",
+    "INVALID_COMMENT": "Write a comment of up to 10,000 characters, or attach a file.",
     "CLOSED": "This ticket is closed. Open a new ticket to continue.",
-    "INVALID_MENTION": "You cannot mention that person here."
+    "INVALID_MENTION": "You cannot mention that person here.",
+    "INVALID_FILE": "A file is not the type its name says, so nothing was sent.",
+    "NOT_UPLOADED": "A file did not arrive. Try again.",
+    "UPLOAD_FAILED": "A file could not be sent. Try again.",
+    "INVALID_FILE_NAME": "A file name is too long or has characters that are not accepted.",
+    "INVALID_FILE_TYPE": "This type of file is not accepted.",
+    "FILE_TOO_LARGE": "A file must have up to 25 MB."
   },
   "Board": {
     "back": "Back to {company}",
@@ -411,7 +417,8 @@
     "restore": "Restore",
     "restoreNamed": "Restore {name}",
     "comments": "Comments",
-    "internal": "Internal note"
+    "internal": "Internal note",
+    "filesOnly": "Comment with files only"
   },
   "TrashErrors": {
     "NAME_TAKEN": "Another board has this name now. Rename it first.",
@@ -444,5 +451,15 @@
     "cancel": "Cancel",
     "edited": "edited",
     "mention": "Mention someone"
+  },
+  "Files": {
+    "attach": "Attach files",
+    "heading": "Files",
+    "none": "No files.",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "wrongType": "This type of file is not accepted: {name}",
+    "wrongSize": "A file must have up to 25 MB and not be empty: {name}",
+    "tooMany": "Up to {max} files at a time."
   }
 }

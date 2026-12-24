@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { SubitemPanel } from "@/components/tickets/subitem-panel";
 import { TicketPanel } from "@/components/tickets/ticket-panel";
 import { noteOpened } from "@/server/activity/opened";
+import { listFiles } from "@/server/files/service";
 import { listComments, listMentionable } from "@/server/tickets/comments";
 import { getTicket } from "@/server/tickets/service";
 import { loadBoard, refusedAsNotFound } from "../../load";
@@ -20,6 +21,7 @@ export default async function TicketPage({ params }: PageProps<"/w/[workspaceId]
   });
 
   const comments = await listComments(actor, ticket.id).catch(refusedAsNotFound);
+  const files = await listFiles(actor, ticket.id).catch(refusedAsNotFound);
   const people = await listMentionable(actor, ticket.id).catch(refusedAsNotFound);
   // A subitem of a Closed ticket is closed to a User too.
   const closed = [ticket, parent].some(
@@ -31,6 +33,7 @@ export default async function TicketPage({ params }: PageProps<"/w/[workspaceId]
   const shown = {
     table,
     comments,
+    files,
     commenting,
     people,
     path,

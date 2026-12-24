@@ -8,16 +8,19 @@ import { Label } from "@/components/ui/label";
 import { COMMENT_MAX } from "@/lib/comment";
 import { hasMention } from "@/lib/mentions";
 import type { Mentionable } from "@/server/tickets/mentions";
+import { FilePicker } from "./file-picker";
 import { MentionArea } from "./mention-area";
+import { uploadFiles } from "./upload";
 
 /** `staff` offers the internal note. It stays chosen after sending: a slip must not publish one. */
-export function CommentForm(props: { ticketId: string; staff: boolean; people: Mentionable[] }) {
-  const { ticketId, staff, people } = props;
+export function CommentForm(props: { boardId: string; ticketId: string; staff: boolean; people: Mentionable[] }) {
+  const { boardId, ticketId, staff, people } = props;
   const t = useTranslations("Comments");
   const errors = useTranslations("TicketErrors");
   const [body, setBody] = useState("");
   const [internal, setInternal] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
   // A User is never named in an internal note.
   const offered = internal ? people.filter((person) => person.staff) : people;
   const [error, setError] = useState<string>();
@@ -35,12 +38,17 @@ export function CommentForm(props: { ticketId: string; staff: boolean; people: M
         startTransition(async () => {
           // Whoever was chosen and is still written there.
           const mentions = offered.filter((p) => picked.includes(p.id) && hasMention(body, p.name)).map((p) => p.id);
-          const input = { body, internal, mentions };
-          const result = await createCommentAction(ticketId, input).catch(() => undefined);
-          // What was typed stays when it is refused.
+          const send = async () => {
+            const sent = await uploadFiles({ boardId, ticketId }, files);
+            if (!sent.ok) return sent;
+            return createCommentAction(ticketId, { body, internal, mentions, files: sent.ids });
+          };
+          const result = await send().catch(() => undefined);
+          // What was typed and chosen stays when it is refused.
           if (result?.ok) {
             setBody("");
             setPicked([]);
+            setFiles([]);
           } else setError(errors(result ? result.code : "UNAVAILABLE"));
         });
       }}
@@ -55,10 +63,11 @@ export function CommentForm(props: { ticketId: string; staff: boolean; people: M
         onPick={(id) => setPicked((ids) => [...ids, id])}
         rows={3}
         maxLength={COMMENT_MAX}
-        required
+        required={files.length === 0}
         readOnly={pending}
         className="w-full min-w-0 rounded-lg border border-input bg-background px-2 py-2 text-sm"
       />
+      <FilePicker files={files} onChange={setFiles} />
       {staff && (
         <div className="flex flex-wrap items-center gap-2">
           <input

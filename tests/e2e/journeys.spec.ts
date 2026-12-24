@@ -750,6 +750,57 @@ test("the Technical and the User talk in the ticket, and internal notes stay ins
   await expect(mine.getByLabel("New comment")).toHaveCount(0);
 });
 
+test("a User opens a ticket with a file, and files follow who may see them", async () => {
+  const pdf = (name: string, text: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(text) });
+
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Invoice does not print");
+  // A type that is not accepted is said before anything is sent.
+  await user.getByLabel("Attach files").setInputFiles({ name: "tool.exe", mimeType: "x", buffer: Buffer.from("MZ") });
+  await expect(user.getByRole("main").getByRole("alert")).toContainText("This type of file is not accepted");
+  await user.getByLabel("Attach files").setInputFiles(pdf("invoice.pdf", "%PDF-1.7 the invoice"));
+  await user.getByRole("button", { name: "Create ticket" }).click();
+
+  await user.getByRole("link", { name: "Invoice does not print" }).click();
+  const mine = user.getByRole("dialog");
+  const files = mine.getByRole("region", { name: "Files" });
+  const received = user.waitForEvent("download");
+  await files.getByRole("link", { name: "invoice.pdf" }).click();
+  const download = await received;
+  expect(download.suggestedFilename()).toBe("invoice.pdf");
+  expect(readFileSync(await download.path(), "utf8")).toBe("%PDF-1.7 the invoice");
+  const address = new URL(user.url()).pathname;
+  const fileAddress = (await files.getByRole("link", { name: "invoice.pdf" }).getAttribute("href"))!;
+
+  // The Technical attaches one to an internal note, and one to a comment with no text.
+  await open(technical, address);
+  const panel = technical.getByRole("dialog");
+  await panel.getByLabel("Internal note").check();
+  await panel.getByLabel("Attach files").setInputFiles(pdf("diagnosis.pdf", "%PDF-1.7 internal"));
+  await panel.getByRole("button", { name: "Add internal note" }).click();
+  await expect(panel.getByRole("region", { name: "Files" })).toContainText("diagnosis.pdf");
+  await panel.getByLabel("Internal note").uncheck();
+  await panel.getByLabel("Attach files").setInputFiles(pdf("manual.pdf", "%PDF-1.7 manual"));
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(panel.getByRole("region", { name: "Files" })).toContainText("manual.pdf");
+
+  // A file that is not what its name says is refused.
+  await panel.getByLabel("Attach files").setInputFiles(pdf("fake.pdf", "this is not a PDF"));
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(panel.getByRole("alert")).toContainText("is not the type its name says");
+
+  await open(user, address);
+  await expect(mine.getByRole("region", { name: "Files" })).toContainText("manual.pdf");
+  await expect(mine).not.toContainText("diagnosis.pdf");
+
+  // Without signing in there is no file.
+  const stranger = await user.context().browser()!.newContext();
+  expect((await stranger.request.get(new URL(fileAddress, user.url()).href)).status()).toBe(401);
+  await stranger.close();
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

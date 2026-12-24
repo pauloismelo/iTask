@@ -8,6 +8,8 @@ import { Field } from "@/components/auth/field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
+import { FilePicker } from "./file-picker";
+import { uploadFiles } from "./upload";
 
 const control = "rounded-lg border border-input bg-background px-2 text-sm";
 
@@ -17,6 +19,7 @@ export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: {
   const priorities = useTranslations("Priorities");
   const errors = useTranslations("TicketErrors");
   const [open, setOpen] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const descriptionId = useId();
   const priorityId = useId();
   const groupId = useId();
@@ -38,9 +41,15 @@ export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: {
                 priority: field("priority"),
                 groupId: field("groupId") || undefined,
               };
-              const result = await createTicketAction(boardId, input).catch(() => undefined);
+              const send = async () => {
+                const sent = await uploadFiles({ boardId }, files);
+                if (!sent.ok) return sent;
+                return createTicketAction(boardId, { ...input, files: sent.ids });
+              };
+              const result = await send().catch(() => undefined);
               if (!result) return errors("UNAVAILABLE");
               if (!result.ok) return errors(result.code);
+              setFiles([]);
               setOpen(false);
             }}
           >
@@ -77,6 +86,7 @@ export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: {
                 </select>
               </div>
             )}
+            <FilePicker files={files} onChange={setFiles} />
           </AuthForm>
         </div>
       )}

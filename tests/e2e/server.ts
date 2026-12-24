@@ -5,7 +5,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Client } from "pg";
 import { assertLocalDatabase } from "../../scripts/local-database";
-import { ADMIN_EMAIL, BASE_URL, DATABASE, SEED_LINK_FILE } from "./settings";
+import { createLocalBucket } from "../../scripts/local-storage";
+import { ADMIN_EMAIL, BASE_URL, BUCKET, DATABASE, SEED_LINK_FILE } from "./settings";
 
 function inDatabase(url: string | undefined) {
   const result = new URL(assertLocalDatabase(url));
@@ -21,7 +22,9 @@ async function main() {
     MIGRATION_DATABASE_URL: inDatabase(process.env.MIGRATION_DATABASE_URL),
     BETTER_AUTH_URL: BASE_URL,
     FIRST_ADMIN_EMAIL: ADMIN_EMAIL,
+    S3_BUCKET: BUCKET,
   };
+  await createLocalBucket(BUCKET);
 
   const owner = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
   await owner.connect();

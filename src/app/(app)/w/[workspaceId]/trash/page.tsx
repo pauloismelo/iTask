@@ -49,7 +49,7 @@ export default async function TrashPage({ params }: PageProps<"/w/[workspaceId]/
       items: comments.map((comment) => ({
         id: comment.id,
         // Enough of the text to know which one it is.
-        name: comment.body.length > 80 ? `${comment.body.slice(0, 80)}…` : comment.body,
+        name: comment.body.length > 80 ? `${comment.body.slice(0, 80)}…` : comment.body || t("filesOnly"),
         note: [
           `#${comment.ticket.number}`,
           comment.author.name,

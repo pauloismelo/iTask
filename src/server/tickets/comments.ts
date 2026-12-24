@@ -1,24 +1,32 @@
 // No "server-only" here: tests import this module.
 import { z } from "zod";
 import { COMMENT_MAX } from "@/lib/comment";
+import { FILES_MAX } from "@/lib/file";
 import { hasMention } from "@/lib/mentions";
 import { archived, lockCompany, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
 import { AccessDeniedError } from "../errors";
+import { attachFiles, type CheckFailure, checkUploads } from "../files/service";
 import { assertAdmin } from "../permissions";
 import { type Mentionable, mentionable } from "./mentions";
 import { live } from "./work";
 
-export type CommentFailure = "INVALID_COMMENT" | "INVALID_MENTION" | "CLOSED" | "ARCHIVED";
+export type CommentFailure = "INVALID_COMMENT" | "INVALID_MENTION" | "CLOSED" | "ARCHIVED" | CheckFailure;
 export type CommentRestoreFailure = "BOARD_DELETED" | "PARENT_DELETED" | "ARCHIVED";
 type Result = { ok: true; data: { id: string } } | { ok: false; code: CommentFailure };
 
-const schema = z.strictObject({
-  body: z.string().trim().min(1).max(COMMENT_MAX),
-  internal: z.boolean().default(false),
-  mentions: z.array(z.string().max(100)).max(50).default([]),
-});
-const editSchema = schema.pick({ body: true, mentions: true }).strict();
+const text = z.string().trim().max(COMMENT_MAX);
+const mentioned = z.array(z.string().max(100)).max(50).default([]);
+// A comment is text, files or both.
+const schema = z
+  .strictObject({
+    body: text.default(""),
+    internal: z.boolean().default(false),
+    mentions: mentioned,
+    files: z.array(z.string().min(1).max(100)).max(FILES_MAX).default([]),
+  })
+  .refine(({ body, files }) => (body || files.length) && new Set(files).size === files.length);
+const editSchema = z.strictObject({ body: text, mentions: mentioned });
 const closed = { ok: false, code: "CLOSED" } as const;
 const invalidMention = { ok: false, code: "INVALID_MENTION" } as const;
 
@@ -68,6 +76,11 @@ export async function listComments(actor: Actor, ticketId: string) {
         editedAt: true,
         author: { select: { id: true, name: true } },
         mentions: { select: { user: { select: { id: true, name: true } } } },
+        files: {
+          where: { readyAt: { not: null }, deletedAt: null },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { id: true, name: true, size: true },
+        },
       },
     });
     return comments.map((c) => ({ ...c, mentions: c.mentions.map((m) => m.user) }));
@@ -86,11 +99,15 @@ export async function listMentionable(actor: Actor, ticketId: string): Promise<M
 }
 
 export async function createComment(actor: Actor, ticketId: string, input: unknown): Promise<Result> {
+  const parsed = schema.safeParse(input);
+  // Storage is looked at before the transaction, which should not wait on it.
+  const failed = parsed.success ? await checkUploads(actor, parsed.data.files) : null;
+  if (failed) return failed;
+
   const work = withActor<Result>(actor, async (tx) => {
     const ticket = await visibleTicket(tx, ticketId);
-    const parsed = schema.safeParse(input);
     if (!parsed.success) return { ok: false, code: "INVALID_COMMENT" };
-    const { body, internal, mentions: asked } = parsed.data;
+    const { body, internal, mentions: asked, files } = parsed.data;
     const { workspaceId, boardId, number } = ticket;
     const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
     if (role === "USER" && internal) {
@@ -121,6 +138,7 @@ export async function createComment(actor: Actor, ticketId: string, input: unkno
       after: { body, internal, ...(mentions.length && { mentions }) },
       metadata: { ticketId, boardId, number },
     });
+    await attachFiles(tx, actor, files, { ticketId, commentId: id });
     if (previousStatusId) {
       const { statusId } = await tx.ticket.findUniqueOrThrow({
         where: { id: ticketId },
@@ -183,10 +201,15 @@ export async function updateComment(actor: Actor, id: string, input: unknown): P
     await tx.$executeRaw`SELECT 1 FROM comment WHERE id = ${id} FOR UPDATE`;
     const current = await tx.comment.findUnique({
       where: { id, deletedAt: null },
-      select: { body: true, mentions: { select: { userId: true, user: { select: { id: true, name: true } } } } },
+      select: {
+        body: true,
+        mentions: { select: { userId: true, user: { select: { id: true, name: true } } } },
+        files: { where: { deletedAt: null }, select: { id: true } },
+      },
     });
     if (!current) throw missing("comment", id);
     const { body, mentions: asked } = parsed.data;
+    if (!body && current.files.length === 0) return { ok: false, code: "INVALID_COMMENT" };
 
     // Someone already mentioned stays allowed; only a new one is checked.
     const offered = asked.length ? await mentionable(tx, actor.id, role, ticket, id) : [];

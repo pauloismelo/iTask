@@ -14,6 +14,8 @@ type Props = {
   body: string;
   canEdit: boolean;
   canDelete: boolean;
+  /** With files the text may be left empty. */
+  hasFiles: boolean;
   /** Who the text mentions, and who else may be. */
   mentioned: Person[];
   people: Person[];
@@ -23,7 +25,7 @@ type Props = {
 
 /** A comment's text, with what this person may do to it. */
 export function CommentText(props: Props) {
-  const { commentId, body, canEdit, canDelete, mentioned, people, children } = props;
+  const { commentId, body, canEdit, canDelete, hasFiles, mentioned, people, children } = props;
   const t = useTranslations("Comments");
   const errors = useTranslations("TicketErrors");
   const [draft, setDraft] = useState<string>();
@@ -86,7 +88,7 @@ export function CommentText(props: Props) {
           }}
           rows={3}
           maxLength={COMMENT_MAX}
-          required
+          required={!hasFiles}
           autoFocus
           readOnly={pending}
           className="w-full min-w-0 rounded-lg border border-input bg-background px-2 py-2 text-sm"

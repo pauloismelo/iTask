@@ -1,0 +1,17 @@
+import { fileSize } from "@/lib/file";
+
+/** Links to download. A plain link, so nothing is asked for until it is clicked. */
+export function FileList({ files }: { files: { id: string; name: string; size: number }[] }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {files.map((file) => (
+        <li key={file.id} className="flex items-baseline gap-2">
+          <a href={`/api/files/${file.id}`} className="min-w-0 break-all underline underline-offset-4">
+            {file.name}
+          </a>
+          <span className="shrink-0 text-muted-foreground">{fileSize(file.size)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

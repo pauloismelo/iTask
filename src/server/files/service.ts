@@ -112,6 +112,34 @@ export async function checkUpload(actor: Actor, id: string): Promise<Checked> {
   return done;
 }
 
+/** Checks each of these before they are attached; the first that fails is the answer. */
+export async function checkUploads(actor: Actor, ids: string[]) {
+  for (const id of ids) {
+    const result = await checkUpload(actor, id);
+    if (!result.ok) return result;
+  }
+  return null;
+}
+
+// A deleted comment takes its files with it, also from an Administrator who can still read them.
+const onTicketStill = {
+  readyAt: { not: null },
+  deletedAt: null,
+  OR: [{ commentId: null }, { comment: { deletedAt: null } }],
+};
+
+/** The files of a ticket or subitem that this person can see. */
+export async function listFiles(actor: Actor, ticketId: string) {
+  return withActor(actor, async (tx) => {
+    if (!(await tx.ticket.count({ where: { id: ticketId, ...live } }))) throw missing("ticket", ticketId);
+    return tx.file.findMany({
+      where: { ticketId, ...onTicketStill },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: { id: true, name: true, size: true, commentId: true },
+    });
+  });
+}
+
 /**
  * Attaches checked uploads to a ticket, or to one of the person's comments on it, in the
  * transaction that writes those. The database refuses anything else.
@@ -151,7 +179,7 @@ export async function attachFiles(
 export async function downloadFile(actor: Actor, id: string) {
   const file = await withActor(actor, async (tx) => {
     const found = await tx.file.findUnique({
-      where: { id, readyAt: { not: null }, deletedAt: null, ticket: live },
+      where: { id, ticket: live, ...onTicketStill },
       select: { name: true, storageKey: true, workspaceId: true },
     });
     if (!found) throw missing("file", id);

@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { asActor } from "@/server/actions";
+import { askActor, asActor } from "@/server/actions";
+import { requestUpload } from "@/server/files/service";
 import { createComment, deleteComment, updateComment } from "@/server/tickets/comments";
 import { createTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
@@ -9,7 +10,7 @@ import { deleteTicket } from "@/server/tickets/trash";
 import { setValue } from "@/server/tickets/values";
 import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tickets/work";
 
-type TicketInput = { title: string; description: string; priority: string; groupId?: string };
+type TicketInput = { title: string; description: string; priority: string; groupId?: string; files: string[] };
 type TicketChange = { title?: string; description?: string; priority?: string; statusId?: string };
 
 export async function createTicketAction(boardId: string, input: TicketInput) {
@@ -40,7 +41,7 @@ export async function setValueAction(
   return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value));
 }
 
-export async function createCommentAction(ticketId: string, input: { body: string; internal: boolean; mentions: string[] }) {
+export async function createCommentAction(ticketId: string, input: { body: string; internal: boolean; mentions: string[]; files: string[] }) {
   return asActor((actor) => createComment(actor, String(ticketId), input));
 }
 
@@ -50,6 +51,13 @@ export async function updateCommentAction(commentId: string, input: { body: stri
 
 export async function deleteCommentAction(commentId: string) {
   return asActor((actor) => deleteComment(actor, String(commentId)));
+}
+
+export async function requestUploadAction(
+  to: { boardId: string; ticketId?: string },
+  file: { name: string; size: number },
+) {
+  return askActor((actor) => requestUpload(actor, to, file));
 }
 
 export async function createSubitemAction(parentId: string, input: { title: string }) {

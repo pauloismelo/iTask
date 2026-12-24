@@ -32,3 +32,11 @@ export function extensionOf(name: string): FileExtension | undefined {
   const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
   return name.includes(".") && Object.hasOwn(FILE_TYPES, extension) ? (extension as FileExtension) : undefined;
 }
+
+/** "25 MB": as people read it, in steps of 1,024. */
+export function fileSize(bytes: number) {
+  const round = (n: number) => Math.round(n * 10) / 10;
+  if (bytes < 1024) return `${bytes} B`;
+  const kilobytes = round(bytes / 1024);
+  return kilobytes < 1024 ? `${kilobytes} KB` : `${round(bytes / 1024 / 1024)} MB`;
+}

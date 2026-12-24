@@ -5,11 +5,13 @@ import type { listComments } from "@/server/tickets/comments";
 import type { Mentionable } from "@/server/tickets/mentions";
 import { CommentText } from "./comment-actions";
 import { CommentForm } from "./comment-form";
+import { FileList } from "./file-list";
 
 /** Whether this person may write here: not in an archived company, nor a User on a Closed ticket. */
 export type Commenting = "staff" | "user" | "closed" | "archived";
 
 type Props = {
+  boardId: string;
   ticketId: string;
   comments: Awaited<ReturnType<typeof listComments>>;
   commenting: Commenting;
@@ -45,7 +47,8 @@ function Body({ text, names }: { text: string; names: string[] }) {
   );
 }
 
-export async function Comments({ ticketId, comments, commenting, when, viewer, people }: Props) {
+export async function Comments(props: Props) {
+  const { boardId, ticketId, comments, commenting, when, viewer, people } = props;
   const t = await getTranslations("Comments");
   const writes = commenting === "staff" || commenting === "user";
 
@@ -76,20 +79,24 @@ export async function Comments({ ticketId, comments, commenting, when, viewer, p
                 body={comment.body}
                 canEdit={writes && comment.author.id === viewer.id}
                 canDelete={viewer.admin && commenting !== "archived"}
+                hasFiles={comment.files.length > 0}
                 mentioned={comment.mentions}
                 people={comment.internal ? people.filter((person) => person.staff) : people}
               >
-              <p className="break-words whitespace-pre-wrap">
-                <Body text={comment.body} names={comment.mentions.map((person) => person.name)} />
-              </p>
+              {comment.body && (
+                <p className="break-words whitespace-pre-wrap">
+                  <Body text={comment.body} names={comment.mentions.map((person) => person.name)} />
+                </p>
+              )}
               </CommentText>
+              {comment.files.length > 0 && <FileList files={comment.files} />}
             </li>
           ))}
         </ul>
       )}
       {commenting === "closed" && <p className="text-muted-foreground">{t("closed")}</p>}
       {writes && (
-        <CommentForm key={ticketId} ticketId={ticketId} staff={commenting === "staff"} people={people} />
+        <CommentForm key={ticketId} boardId={boardId} ticketId={ticketId} staff={commenting === "staff"} people={people} />
       )}
     </section>
   );

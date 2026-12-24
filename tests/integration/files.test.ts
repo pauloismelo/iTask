@@ -5,9 +5,9 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBoard } from "@/server/boards/service";
 import { type Actor, withActor } from "@/server/db";
-import { attachFiles, checkUpload, downloadFile, requestUpload } from "@/server/files/service";
-import { createComment, deleteComment } from "@/server/tickets/comments";
-import { createTicket } from "@/server/tickets/service";
+import { attachFiles, checkUpload, downloadFile, listFiles, requestUpload } from "@/server/files/service";
+import { createComment, deleteComment, listComments, updateComment } from "@/server/tickets/comments";
+import { createTicket, listTickets } from "@/server/tickets/service";
 import { updateTicket } from "@/server/tickets/work";
 
 const audit = vi.hoisted(() => ({ fails: false }));
@@ -275,5 +275,128 @@ describe("the records, whatever a service does", () => {
     }
     await expect(change(tina, { deletedAt: new Date() })).rejects.toThrow();
     await expect(withActor(admin, (tx) => tx.file.deleteMany({ where: { id: fileId } }))).rejects.toThrow();
+  });
+});
+
+describe("files in a comment", () => {
+  const listed = async (who: Actor, ticketId: string) => (await listFiles(who, ticketId)).map((f) => f.name).sort();
+  const commentCount = async (ticketId: string) =>
+    (await rows("SELECT count(*)::int AS n FROM comment WHERE ticket_id = $1", ticketId))[0].n;
+
+  it("are attached with it, with or without text, and listed with the ticket", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(ana, made);
+    const comment = await ok(createComment(ana, made.ticketId, { files: [fileId] }));
+
+    expect(await listComments(tina, made.ticketId)).toMatchObject([
+      { id: comment.id, body: "", files: [{ id: fileId, name: "report.pdf", size: PDF.length }] },
+    ]);
+    expect(await listed(tina, made.ticketId)).toEqual(["report.pdf"]);
+    expect((await entries(fileId))[0].metadata).toMatchObject({ commentId: comment.id });
+  });
+
+  it("need not have been checked beforehand: sending the comment checks them", async () => {
+    const made = await setUp();
+    const upload = await ok(made.ask(ana));
+    await send(upload.url, upload.type, PDF);
+    await expect(ok(createComment(ana, made.ticketId, { body: "see", files: [upload.id] }))).resolves.toBeTruthy();
+  });
+
+  it("stop the comment when one is not what it claims or never arrived", async () => {
+    const made = await setUp();
+    const good = await uploaded(ana, made);
+    const bad = await ok(made.ask(ana));
+    await send(bad.url, bad.type, "MZ".padEnd(PDF.length, "\0"));
+    const absent = await ok(made.ask(ana));
+
+    const create = (id: string) => createComment(ana, made.ticketId, { body: "x", files: [good, id] });
+    expect(await create(bad.id)).toEqual({ ok: false, code: "INVALID_FILE" });
+    expect(await create(absent.id)).toEqual({ ok: false, code: "NOT_UPLOADED" });
+    expect(await commentCount(made.ticketId)).toBe(0);
+    expect(await listed(ana, made.ticketId)).toEqual([]);
+  });
+
+  it("cannot be someone else's upload", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(tina, made);
+    await expect(createComment(ana, made.ticketId, { body: "x", files: [fileId] })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(await commentCount(made.ticketId)).toBe(0);
+  });
+
+  it("need text or a file, and are at most ten", async () => {
+    const made = await setUp();
+    const eleven = Array.from({ length: 11 }, () => randomUUID());
+    for (const input of [{}, { body: " ", files: [] }, { body: "x", files: eleven }]) {
+      expect(await createComment(tina, made.ticketId, input)).toEqual({ ok: false, code: "INVALID_COMMENT" });
+    }
+  });
+
+  it("let the text be emptied, but not when there is no file", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(tina, made);
+    const withFile = await ok(createComment(tina, made.ticketId, { body: "x", files: [fileId] }));
+    const bare = await ok(createComment(tina, made.ticketId, { body: "y" }));
+
+    await ok(updateComment(tina, withFile.id, { body: "" }));
+    expect(await updateComment(tina, bare.id, { body: "" })).toEqual({ ok: false, code: "INVALID_COMMENT" });
+  });
+
+  it("of an internal note or a deleted comment are not listed", async () => {
+    const made = await setUp();
+    const secret = await uploaded(tina, made, { name: "secret.pdf" });
+    const open = await uploaded(tina, made, { name: "open.pdf" });
+    await ok(createComment(tina, made.ticketId, { files: [secret], internal: true }));
+    const reply = await ok(createComment(tina, made.ticketId, { files: [open] }));
+
+    expect(await listed(tina, made.ticketId)).toEqual(["open.pdf", "secret.pdf"]);
+    expect(await listed(ana, made.ticketId)).toEqual(["open.pdf"]);
+    await ok(deleteComment(admin, reply.id));
+    // An Administrator can read them, but they are not on the ticket any more.
+    expect(await listed(admin, made.ticketId)).toEqual(["secret.pdf"]);
+    await expect(listFiles(bia, made.ticketId)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("are not attached when the entry cannot be written", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(ana, made);
+    audit.fails = true;
+    try {
+      await expect(createComment(ana, made.ticketId, { files: [fileId] })).rejects.toThrow("audit is down");
+    } finally {
+      audit.fails = false;
+    }
+    expect(await commentCount(made.ticketId)).toBe(0);
+    expect(await listed(ana, made.ticketId)).toEqual([]);
+  });
+});
+
+describe("files of a new ticket", () => {
+  const forNew = async (who: Actor, made: Awaited<ReturnType<typeof setUp>>, body = PDF) => {
+    const upload = await ok(made.ask(who, {}, { boardId: made.boardId }));
+    await send(upload.url, upload.type, body);
+    return upload.id;
+  };
+  const tickets = async (made: Awaited<ReturnType<typeof setUp>>) =>
+    (await listTickets(admin, made.ws, made.boardId)).groups.flatMap((g) => g.tickets).length;
+
+  it("are attached to it when it is created", async () => {
+    const made = await setUp();
+    const fileId = await forNew(bia, made);
+    const ticket = await ok(createTicket(bia, made.boardId, { title: "Screen", files: [fileId] }));
+
+    expect(await listFiles(bia, ticket.id)).toMatchObject([{ id: fileId, commentId: null }]);
+    expect(await listFiles(tina, ticket.id)).toHaveLength(1);
+  });
+
+  it("stop the ticket when one is not what it claims", async () => {
+    const made = await setUp();
+    const fileId = await forNew(bia, made, "MZ".padEnd(PDF.length, "\0"));
+    expect(await createTicket(bia, made.boardId, { title: "Screen", files: [fileId] })).toEqual({
+      ok: false,
+      code: "INVALID_FILE",
+    });
+    expect(await tickets(made)).toBe(1);
   });
 });
