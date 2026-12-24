@@ -391,7 +391,8 @@
     "UPLOAD_FAILED": "A file could not be sent. Try again.",
     "INVALID_FILE_NAME": "A file name is too long or has characters that are not accepted.",
     "INVALID_FILE_TYPE": "This type of file is not accepted.",
-    "FILE_TOO_LARGE": "A file must have up to 25 MB."
+    "FILE_TOO_LARGE": "A file must have up to 25 MB.",
+    "TOO_MANY_FILES": "A File column holds up to 10 files per ticket."
   },
   "Board": {
     "back": "Back to {company}",
@@ -402,7 +403,8 @@
     "NUMBER": "Number",
     "DATE": "Date",
     "PERSON": "Person",
-    "TIMELINE": "Timeline"
+    "TIMELINE": "Timeline",
+    "FILE": "File"
   },
   "Trash": {
     "title": "{company} trash",
@@ -460,6 +462,8 @@
     "removeNamed": "Remove {name}",
     "wrongType": "This type of file is not accepted: {name}",
     "wrongSize": "A file must have up to 25 MB and not be empty: {name}",
-    "tooMany": "Up to {max} files at a time."
+    "tooMany": "Up to {max} files at a time.",
+    "addTo": "Add files to {label}",
+    "sending": "Sending…"
   }
 }

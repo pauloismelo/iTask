@@ -195,6 +195,7 @@ enum ColumnType {
   DATE
   PERSON
   TIMELINE
+  FILE
 }
 
 model Folder {

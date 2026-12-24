@@ -108,7 +108,7 @@ describe("columns", () => {
     for (const input of [
       { name: " ", type: "TEXT" },
       { name: "x".repeat(61), type: "TEXT" },
-      { name: "F", type: "FILE" },
+      { name: "F", type: "FORMULA" },
     ]) {
       expect(await createColumn(admin, board.boardId, input)).toEqual({ ok: false, code: "INVALID_INPUT" });
     }

@@ -5,9 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import {
+  addColumnFilesAction,
   assignTicketAction,
   createSubitemAction,
   moveTicketAction,
+  removeColumnFileAction,
   setValueAction,
   takeTicketAction,
   updateTicketAction,
@@ -15,13 +17,19 @@ import {
 import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { type CellValue, type ColumnType, type Person, type Timeline, VALUE_TEXT_MAX } from "@/lib/column";
+import { type CellValue, type ColumnType, type Person, type StoredFile, type Timeline, VALUE_TEXT_MAX } from "@/lib/column";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
+import { FileList } from "./file-list";
+import { ACCEPT } from "./file-picker";
 import { PRIORITY_COLOR, Tag } from "./tag";
+import { uploadFiles } from "./upload";
 
 const control = "min-w-0 max-w-full rounded-lg border border-input bg-background px-2 text-sm";
 
-type Outcome = Awaited<ReturnType<typeof updateTicketAction>>;
+type Outcome =
+  | Awaited<ReturnType<typeof updateTicketAction>>
+  | Awaited<ReturnType<typeof addColumnFilesAction>>
+  | Extract<Awaited<ReturnType<typeof uploadFiles>>, { ok: false }>;
 
 /** Runs one change and keeps the message when it is refused. */
 function useChange() {
@@ -461,14 +469,81 @@ function TimelineValue({
   );
 }
 
+/** The files of a File column. Choosing files sends them, as any other value is saved on change. */
+function FileValue({
+  to,
+  columnId,
+  label,
+  files,
+}: {
+  to: { boardId: string; ticketId: string };
+  columnId: string;
+  label: string;
+  files: StoredFile[];
+}) {
+  const t = useTranslations("Files");
+  const { run, pending, message } = useChange();
+
+  function add(chosen: File[]) {
+    if (chosen.length === 0) return;
+    run(async () => {
+      const sent = await uploadFiles(to, chosen);
+      return sent.ok ? addColumnFilesAction(to.ticketId, columnId, sent.ids) : sent;
+    });
+  }
+
+  return (
+    <span className="flex min-w-0 flex-col gap-1">
+      {files.length > 0 && (
+        <FileList
+          files={files}
+          action={(file) => (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={t("removeNamed", { name: file.name })}
+              disabled={pending}
+              onClick={() => run(() => removeColumnFileAction(file.id))}
+            >
+              {t("remove")}
+            </Button>
+          )}
+        />
+      )}
+      <input
+        type="file"
+        multiple
+        accept={ACCEPT}
+        aria-label={t("addTo", { label })}
+        aria-busy={pending}
+        disabled={pending}
+        onChange={(event) => {
+          add([...(event.target.files ?? [])]);
+          event.target.value = "";
+        }}
+        className="max-w-full text-xs file:mr-2 file:rounded-lg file:border file:border-input file:bg-background file:px-2 file:py-1"
+      />
+      {pending && (
+        <span role="status" className="text-muted-foreground">
+          {t("sending")}
+        </span>
+      )}
+      {message}
+    </span>
+  );
+}
+
 /** The editor of one custom column of a ticket. */
 export function ValueEditor({
+  boardId,
   ticketId,
   column,
   label,
   value,
   people,
 }: {
+  boardId: string;
   ticketId: string;
   column: { id: string; type: ColumnType };
   label: string;
@@ -478,6 +553,10 @@ export function ValueEditor({
   const t = useTranslations("Tickets");
   const save = (next: string | Timeline) => setValueAction(ticketId, column.id, next);
 
+  if (column.type === "FILE") {
+    const files = (value as StoredFile[] | undefined) ?? [];
+    return <FileValue to={{ boardId, ticketId }} columnId={column.id} label={label} files={files} />;
+  }
   if (column.type === "TIMELINE") {
     return <TimelineValue label={label} value={value as Timeline | undefined} save={save} />;
   }

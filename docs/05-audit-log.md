@@ -51,7 +51,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `comment.created` | A comment or internal note on a ticket or subitem. Stores the text and who it mentions. A status it changes is a `ticket.updated` |
 | `comment.updated` | The author edits the text. Stores the previous and new text, and the mentions |
 | `comment.deleted`, `comment.restored` | An Administrator deletes a comment, or restores it from the trash |
-| `file.uploaded` | A checked upload is attached to a ticket or comment. Stores the name and size |
+| `file.uploaded` | A checked upload is attached to a ticket, comment or File column. Stores the name and size |
+| `file.deleted` | A Technical or Administrator removes a file from a File column. Stores the name and size |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

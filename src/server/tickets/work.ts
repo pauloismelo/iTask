@@ -15,6 +15,7 @@ export type WorkFailure =
   | "ALREADY_TAKEN"
   | "INVALID_COLUMN"
   | "INVALID_VALUE"
+  | "TOO_MANY_FILES"
   | "ARCHIVED";
 type Result = { ok: true; data: { id: string } } | { ok: false; code: WorkFailure };
 type Change = { title?: string; description?: string; priority?: (typeof PRIORITIES)[number]; statusId?: string };

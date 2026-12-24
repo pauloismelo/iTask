@@ -1,6 +1,6 @@
 // No "server-only" here: tests import this module.
 import { z } from "zod";
-import { type CellValue, type ColumnType, VALUE_TEXT_MAX } from "@/lib/column";
+import { type CellValue, type ColumnType, type StoredFile, VALUE_TEXT_MAX } from "@/lib/column";
 import { type Actor, recordAudit, type Tx } from "../db";
 import { peopleOf } from "./people";
 import { onTicket } from "./work";
@@ -39,6 +39,23 @@ export async function readValues(tx: Tx, ticket: { id?: string; boardId?: string
     if (value === null) continue;
     byTicket.set(row.ticketId, { ...byTicket.get(row.ticketId), [row.columnId]: value });
   }
+
+  // A File column's value is its files. A deleted one stays readable to an Administrator: left out.
+  const files = await tx.file.findMany({
+    where: {
+      ticketId: ticket.id,
+      column: { boardId: ticket.boardId, deletedAt: null },
+      readyAt: { not: null },
+      deletedAt: null,
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, size: true, ticketId: true, columnId: true },
+  });
+  for (const { ticketId, columnId, ...file } of files) {
+    const values = byTicket.get(ticketId!) ?? {};
+    const before = (values[columnId!] ?? []) as StoredFile[];
+    byTicket.set(ticketId!, { ...values, [columnId!]: [...before, file] });
+  }
   return byTicket;
 }
 
@@ -72,6 +89,8 @@ const inputs = {
     z.object({ start: z.literal(""), end: z.literal("") }).transform(() => null),
     z.object({ start: date, end: date }).refine(({ start, end }) => start <= end),
   ]),
+  // Files are added and removed one by one, never set as a value: see files/column.ts.
+  FILE: z.never(),
 } as const;
 
 /** What the database holds for a value that was accepted. */

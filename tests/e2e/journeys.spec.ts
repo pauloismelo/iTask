@@ -336,6 +336,7 @@ test("the Administrator adds columns, the Technical fills them and the User read
     ["Due", "Date"],
     ["Contact", "Person"],
     ["Visit", "Timeline"],
+    ["Evidence", "File"],
   ]) {
     await form.getByLabel("Column name").fill(name);
     await form.getByLabel("Type").selectOption({ label: type });
@@ -385,6 +386,18 @@ test("the Administrator adds columns, the Technical fills them and the User read
   await expect(technical.getByLabel("Cost of ticket #2")).toHaveValue("12.5");
   await expect(technical.getByLabel("End of Visit of ticket #2")).toHaveValue("2026-03-14");
 
+  // Files of a File column are sent as they are chosen, and can be removed.
+  const evidence = technical.getByLabel("Add files to Evidence of ticket #2");
+  const holder = technical.getByRole("row").filter({ hasText: "Printer has no paper" });
+  for (const name of ["photo-note.txt", "wrong.txt"]) {
+    await evidence.setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(`about ${name}`) });
+    await expect(holder.getByRole("link", { name })).toBeVisible();
+  }
+  await holder.getByRole("button", { name: "Remove wrong.txt" }).click();
+  await expect(holder.getByRole("link", { name: "wrong.txt" })).toHaveCount(0);
+  await evidence.setInputFiles({ name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("not one") });
+  await expect(holder.getByRole("alert")).toContainText("is not the type its name says");
+
   await open(user, `/w/${acmeId}`);
   await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
   const mine = user.getByRole("row").filter({ hasText: "Printer has no paper" });
@@ -392,6 +405,12 @@ test("the Administrator adds columns, the Technical fills them and the User read
     await expect(mine).toContainText(text);
   }
   await expect(user.getByRole("main").locator("table input, table select")).toHaveCount(0);
+  // The User downloads it, and cannot remove it.
+  const received = user.waitForEvent("download");
+  await mine.getByRole("link", { name: "photo-note.txt" }).click();
+  expect(readFileSync(await (await received).path(), "utf8")).toBe("about photo-note.txt");
+  await expect(mine.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await expect(mine).not.toContainText("wrong.txt");
 
   // Removing a column hides it from everyone.
   await open(admin, admin.url());

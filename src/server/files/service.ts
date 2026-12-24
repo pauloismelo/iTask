@@ -121,11 +121,15 @@ export async function checkUploads(actor: Actor, ids: string[]) {
   return null;
 }
 
-// A deleted comment takes its files with it, also from an Administrator who can still read them.
+// A deleted comment or a removed column takes its files with it, also from an Administrator who can
+// still read them.
 const onTicketStill = {
   readyAt: { not: null },
   deletedAt: null,
-  OR: [{ commentId: null }, { comment: { deletedAt: null } }],
+  AND: [
+    { OR: [{ commentId: null }, { comment: { deletedAt: null } }] },
+    { OR: [{ columnId: null }, { column: { deletedAt: null } }] },
+  ],
 };
 
 /** The files of a ticket or subitem that this person can see. */
@@ -141,14 +145,14 @@ export async function listFiles(actor: Actor, ticketId: string) {
 }
 
 /**
- * Attaches checked uploads to a ticket, or to one of the person's comments on it, in the
- * transaction that writes those. The database refuses anything else.
+ * Attaches checked uploads to a ticket, to one of the person's comments on it or to one of its File
+ * columns, in the transaction that writes those. The database refuses anything else.
  */
 export async function attachFiles(
   tx: Tx,
   actor: Actor,
   ids: string[],
-  to: { ticketId: string; commentId?: string },
+  to: { ticketId: string; commentId?: string; columnId?: string },
 ) {
   if (ids.length > FILES_MAX || new Set(ids).size !== ids.length) throw new Error("too many files");
   if (ids.length === 0) return;

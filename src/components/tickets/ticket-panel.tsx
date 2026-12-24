@@ -86,6 +86,7 @@ export async function TicketPanel(props: Props) {
           <Row key={column.id} label={column.name}>
             {canEdit ? (
               <ValueEditor
+                boardId={ticket.boardId}
                 ticketId={id}
                 column={column}
                 label={column.name}

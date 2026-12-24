@@ -41,6 +41,7 @@ The database also enforces that:
 - Whoever wrote or is mentioned in a comment you can see can be named.
 - A file is seen with its ticket, comment and column. Until attached, only whoever is uploading it sees its record.
 - Only the uploader attaches a file, to their own comment or to a ticket of the board it was sent for. What it is, and where it was attached, never change. Records are never erased.
+- Only Technicals and Administrators attach to a File column, which must be a live one, on a ticket and not a subitem. They remove its files through `app.remove_column_file`: they may not read a deleted file, so a plain update is refused. Removing the column hides its files.
 
 ## Stage 2A rules
 

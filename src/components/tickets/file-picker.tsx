@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { extensionOf, FILE_MAX_BYTES, FILE_TYPES, fileSize, FILES_MAX } from "@/lib/file";
 
-const ACCEPT = Object.keys(FILE_TYPES)
+export const ACCEPT = Object.keys(FILE_TYPES)
   .map((extension) => `.${extension}`)
   .join(",");
 

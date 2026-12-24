@@ -74,9 +74,9 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
   // The custom columns follow. Each widens the table, which then scrolls sideways.
   const custom = table.columns.map((column) => ({
     ...column,
-    width: column.type === "TIMELINE" ? "lg:w-72" : "lg:w-40",
+    width: column.type === "TIMELINE" || column.type === "FILE" ? "lg:w-72" : "lg:w-40",
   }));
-  const minimum = custom.reduce((rem, column) => rem + (column.type === "TIMELINE" ? 18 : 10), 62);
+  const minimum = custom.reduce((rem, column) => rem + (["TIMELINE", "FILE"].includes(column.type) ? 18 : 10), 62);
 
   // On a card the column's name sits beside the value; in the table the heading says it.
   const labelled = (key: string, label: string, value: ReactNode) => (
@@ -219,6 +219,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                               column.name,
                               canEdit ? (
                                 <ValueEditor
+                                  boardId={table.board.id}
                                   ticketId={ticket.id}
                                   column={column}
                                   label={t("valueOf", { column: column.name, number: ticket.number })}
