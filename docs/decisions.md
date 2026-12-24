@@ -14,6 +14,7 @@
 | Email | SMTP behind an interface | Works with any provider |
 | Production deploy | GitHub Actions runs tests, migrations, then deploys | The app never starts before its database is ready |
 | Delivery of tasks | Each task is pushed and merged into `main` before review | The live site always shows the current state |
+| Review between tasks | None required; the next task starts when the last one is live | Product decision (2026-12-24) |
 | Preview environment | None. Vercel's Git deploys are off for every branch | Product decision; a preview without its own database could reach production data |
 | Connection pooler | Isolation is checked through a local transaction-mode pooler, not through Supabase's | Without a preview, a check there would leave permanent test entries in production |
 | Sign-in forms | Call `/api/auth` from the browser, not Server Actions | Better Auth limits attempts only over HTTP |

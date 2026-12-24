@@ -28,7 +28,7 @@ Ticket and task management for a group of companies, modeled on how monday board
 3. Run `pnpm check`. The task is done only when it passes.
 4. Check the task off and commit. Push the branch, merge it into `main` and push `main`, so `main` is always up to date and live on Vercel (https://itask-omega.vercel.app).
 5. Confirm that the CI run of `main` succeeded, including its `deploy-production` job, which deploys to Vercel. Fix a failure before going on.
-6. Stop for review of the live result before starting the next task.
+6. Report what changed and what to try on the live site, then go on to the next unchecked task without waiting. Stop only when the tasks of the stage are done, a document is wrong or two disagree, a decision or a secret is needed from the product owner, or a step cannot be undone.
 
 Never merge or push to `main` while `pnpm check` fails or a task is unfinished.
 
