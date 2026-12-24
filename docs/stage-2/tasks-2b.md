@@ -7,7 +7,7 @@ Do them in order, one at a time, as in stage 1.
 - [x] **B03. Editing, deleting and restoring comments** Including the trash.
 - [x] **B04. Mentions**
 - [x] **B05. Subitem panel** With comments.
-- [ ] **B06. Storage** Files table and its security, S3 interface, a local S3-compatible server for development and CI, upload and download links, checks after upload. The product owner sets up R2 first, guided.
+- [x] **B06. Storage** Files table and its security, S3 interface, a local S3-compatible server for development and CI, upload and download links, checks after upload. The product owner sets up R2 first, guided.
 - [ ] **B07. Files in comments and new tickets** File list in the panel.
 - [ ] **B08. File column**
 - [ ] **B09. Deleting, restoring and cleanup of files** Trash and daily job.
