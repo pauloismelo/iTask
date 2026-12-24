@@ -24,6 +24,23 @@ The full definition is `stage-1/reference/schema.prisma`, plus `stage-1/referenc
 | `ticket_value` | Custom column values |
 | `ticket_counter` | Last ticket number of each company. Only the database touches it |
 
+## Stage 2B tables
+
+| Table | Holds |
+| --- | --- |
+| `comment` | Comments and internal notes on tickets and subitems |
+| `comment_mention` | Who each comment mentions |
+
+The database also enforces that:
+
+- Users never read internal notes or their mentions, and read comments only on their own tickets.
+- Only the author changes a comment's text, and only Administrators delete and restore. Comments are never erased.
+- A User's comment on a Waiting on User or Resolved ticket returns it to In Progress, and on a Closed one is refused. `previous_status_id` keeps the status it left, for the audit entry.
+- A mentioned person can see the comment. A User mentions only people already in the ticket.
+- Whoever wrote or is mentioned in a comment you can see can be named.
+
+## Stage 2A rules
+
 Composite foreign keys keep folder, board, group, status, ticket and value inside one company and one board. A subitem is always in its ticket's group and moves with it.
 
 The database enforces these even if a service forgets:

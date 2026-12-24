@@ -48,6 +48,8 @@ model User {
   requested   Ticket[]          @relation("requested")
   assigned    Ticket[]          @relation("assigned")
   values      TicketValue[]
+  comments    Comment[]
+  mentions    CommentMention[]
 
   @@map("user")
 }
@@ -310,7 +312,9 @@ model Ticket {
   requester User          @relation("requested", fields: [requesterId], references: [id], onDelete: Restrict)
   assignee  User?         @relation("assigned", fields: [assigneeId], references: [id], onDelete: Restrict)
   values    TicketValue[]
+  comments  Comment[]
 
+  @@unique([id, workspaceId])
   @@unique([workspaceId, number])
   @@unique([id, boardId, groupId])
   @@unique([id, boardId, workspaceId])
@@ -341,6 +345,42 @@ model TicketValue {
   @@index([columnId])
   @@index([personId])
   @@map("ticket_value")
+}
+
+/// A comment on a ticket or subitem. An internal one is hidden from Users.
+model Comment {
+  id               String    @id @default(uuid(7))
+  workspaceId      String    @map("workspace_id")
+  ticketId         String    @map("ticket_id")
+  authorId         String    @map("author_id")
+  body             String    @default("")
+  internal         Boolean   @default(false)
+  previousStatusId String?   @map("previous_status_id") // set by the database when a comment moved the ticket
+  editedAt         DateTime? @map("edited_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ticket   Ticket           @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  author   User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  mentions CommentMention[]
+
+  @@unique([id, workspaceId])
+  @@index([ticketId])
+  @@index([authorId])
+  @@map("comment")
+}
+
+model CommentMention {
+  commentId   String @map("comment_id")
+  userId      String @map("user_id")
+  workspaceId String @map("workspace_id")
+
+  comment Comment @relation(fields: [commentId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([commentId, userId])
+  @@index([userId])
+  @@map("comment_mention")
 }
 
 /// Last number used in each company. Only the database touches it.
