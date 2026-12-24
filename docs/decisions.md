@@ -36,6 +36,11 @@
 | User comment on a Closed ticket | Refused | Product decision |
 | Subitem comments and files | Yes, in a panel of their own | Product decision |
 | Comment text | Plain text with mentions; a User mentions only people already in the ticket, and on a subitem also those in its ticket | Product decision; Users learn no new names |
+| Live updates | The browser asks every few seconds; no push service | Nothing new to hire or secure, and a push service can replace it later |
+| Screens that update by themselves | The board table and the open panel | Product decision |
+| How a change appears | The screen updates and highlights it | Product decision |
+| Two people editing a typed field | Warn before overwriting; the server refuses too | Product decision |
+| Update checks and sessions | A check neither counts as a view nor extends the session | A forgotten open tab must not stay signed in |
 
 ## Open: not needed for stage 1
 

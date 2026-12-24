@@ -65,4 +65,4 @@ The service checks permission and gives clear errors. Row-level security in Post
 
 To leave Supabase: dump, restore, set the two role passwords, and change three connection URLs. Sign-in data moves with the database because Better Auth stores it there. CI runs on plain Postgres to keep this true.
 
-File storage (stage 2B) is Cloudflare R2, used only through its S3-compatible API. Live updates (stage 2) will send only record IDs, behind an ITask interface, and the browser will reload the record through the server.
+File storage (stage 2B) is Cloudflare R2, used only through its S3-compatible API. Live updates (stage 2C) use no outside service: the browser asks the server, behind an ITask interface, whether what the person can see has changed, and the answer carries no content. The browser then reloads through the server.
