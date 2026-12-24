@@ -11,6 +11,7 @@ import {
   takeTicketAction,
   updateTicketAction,
 } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { type CellValue, type ColumnType, type Person, type Timeline, VALUE_TEXT_MAX } from "@/lib/column";
@@ -255,6 +256,7 @@ export function TitleCell({
       {href ? (
         <Link href={href} scroll={false} className="font-medium underline-offset-4 hover:underline">
           {title}
+          <LinkPending />
         </Link>
       ) : (
         <span>{title}</span>

@@ -207,6 +207,7 @@ describe("guards", () => {
     const board = await setUp("st-rollback");
     const group = (await ok(createGroup(admin, board.boardId, { name: "Two", color: "red" }))).id;
     const held = await ticket(board, group, board.status("NEW"));
+    const spare = (await ok(createStatus(admin, board.boardId, { name: "Spare", color: "red", meaning: "NEW" }))).id;
     const before = await board.settings();
     audit.fails = true;
     for (const attempt of [
@@ -215,6 +216,9 @@ describe("guards", () => {
       () => deleteGroup(admin, group, board.groupId),
       () => createStatus(admin, board.boardId, { name: "x", color: "red", meaning: "NEW" }),
       () => moveStatus(admin, board.status("NEW"), "down"),
+      () => moveGroup(admin, group, "up"),
+      () => updateStatus(admin, spare, { name: "x", color: "red", meaning: "NEW" }),
+      () => deleteStatus(admin, spare),
     ]) {
       await expect(attempt()).rejects.toThrow("audit is down");
     }

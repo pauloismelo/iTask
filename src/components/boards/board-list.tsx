@@ -12,6 +12,7 @@ import {
 } from "@/app/(app)/w/[workspaceId]/actions";
 import { AuthForm } from "@/components/auth/auth-form";
 import { Field } from "@/components/auth/field";
+import { LinkPending } from "@/components/shell/link-pending";
 import { type FolderOption, FolderSelect } from "./folder-select";
 import { ItemControls } from "./item-controls";
 
@@ -29,6 +30,7 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
       <p className="text-sm font-medium">
         <Link href={`/w/${workspaceId}/b/${board.id}`} className="underline-offset-4 hover:underline">
           {board.name}
+          <LinkPending />
         </Link>
         {isAdmin && (
           <Link

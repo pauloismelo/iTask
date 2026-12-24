@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { NewTicketForm } from "@/components/tickets/new-ticket-form";
 import { TicketGroups } from "@/components/tickets/ticket-groups";
+import { noteOpened } from "@/server/activity/opened";
 import { loadBoard } from "./load";
 
 // The table stays in place while a ticket opens over it. A layout is not rendered again on
@@ -10,6 +11,13 @@ import { loadBoard } from "./load";
 export default async function BoardLayout({ children, params }: LayoutProps<"/w/[workspaceId]/b/[boardId]">) {
   const { workspaceId, boardId } = await params;
   const { actor, company, table, canEdit, path } = await loadBoard(workspaceId, boardId);
+  // Here and not in loadBoard: a ticket opened from the table does not open the board again.
+  await noteOpened(actor, "board.viewed", {
+    workspaceId: company.id,
+    entityType: "board",
+    entityId: table.board.id,
+    path,
+  });
   const t = await getTranslations("Board");
   const tickets = await getTranslations("Tickets");
   const settings = await getTranslations("Settings");

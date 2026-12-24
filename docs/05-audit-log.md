@@ -55,11 +55,12 @@ The refused transaction rolls back, so record `access.denied` in a **new** `with
 
 ## Views and navigation
 
-- A small client component sends the current path to `POST /api/activity` when the path changes. Do not record from page rendering: Next.js prefetches links, which would log pages nobody opened.
+- A small client component sends the current path to `POST /api/activity` when the path changes. Do not record paths from page rendering: Next.js prefetches links, which would log pages nobody opened.
 - The server takes the person from the session, checks the workspace ID is one they can access, and strips query strings and tokens from the path.
 - Write with `after()` so the response does not wait.
 - Stage 1 actions: `page.viewed`, `workspace.viewed`.
 - Someone who blocks the script can avoid being recorded here. From stage 2, opening a ticket or downloading a file is recorded by the server when it returns the data.
+- Stage 2 actions: `board.viewed`, `ticket.viewed`, written by the server from the page that returns the data. These pages have no `loading.js`, so fetching a link ahead does not render them; a journey checks it. Redrawing the page after a change is not an opening. A ticket opened by its address returns its board too, so both are recorded.
 
 ## Privacy
 

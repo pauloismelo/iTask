@@ -1,13 +1,14 @@
 // The journeys in docs/stage-1/test-plan.md. They build on each other, so they run in order.
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { emailedLink, navigation, open } from "./helpers";
+import { emailedLink, navigation, open, opened } from "./helpers";
 import { SEED_LINK_FILE } from "./settings";
 
 test.describe.configure({ mode: "serial" });
 
 const userEmail = `user-${Date.now()}@e2e.example.com`;
 const technicalEmail = `tech-${Date.now()}@e2e.example.com`;
+const otherEmail = `other-${Date.now()}@e2e.example.com`;
 const password = "correct horse battery";
 const newPassword = "another long password";
 
@@ -518,6 +519,88 @@ test("the Administrator deletes and restores a ticket, a subitem, a group and a 
   await expect(user.getByRole("link", { name: "Printer has no paper" })).toBeVisible();
 
   expect((await open(user, `/w/${acmeId}/trash`))?.status()).toBe(403);
+});
+
+test("opening a board or a ticket is recorded, and nothing else is", async () => {
+  const before = await opened(technicalEmail);
+  const since = async () => {
+    const now = await opened(technicalEmail);
+    return { board: now.board - before.board, ticket: now.ticket - before.ticket };
+  };
+
+  // A page with a link to the board does not count: the link may be fetched ahead.
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).hover();
+  await technical.waitForLoadState("networkidle");
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(technical.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  await expect.poll(since).toEqual({ board: 1, ticket: 0 });
+
+  const link = technical.getByRole("link", { name: "Server room is hot" });
+  await link.hover();
+  await link.click();
+  const panel = technical.getByRole("dialog");
+  await expect(panel).toBeVisible();
+  await expect.poll(since).toEqual({ board: 1, ticket: 1 });
+
+  // Saving redraws the page, and closing and filtering stay on the board: none of them opens anything.
+  await panel.getByLabel("Priority").selectOption({ label: "High" });
+  await saved(panel.getByLabel("Priority"));
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toHaveCount(0);
+  await technical.getByLabel("Search by title or number").fill("Server");
+  const priority = technical.getByLabel("Priority of ticket #1");
+  await priority.selectOption({ label: "Critical" });
+  await saved(priority);
+  await link.click();
+  await expect(panel).toBeVisible();
+  await expect.poll(since).toEqual({ board: 1, ticket: 2 });
+
+  // Loading the ticket's address brings the board as well.
+  const address = technical.url();
+  await open(technical, address);
+  await expect.poll(since).toEqual({ board: 2, ticket: 3 });
+});
+
+test("another User does not see the first one's ticket", async () => {
+  await open(admin, "/admin/invitations");
+  await admin.getByLabel("Email").fill(otherEmail);
+  await admin.getByLabel("Acme").check();
+  await admin.getByRole("button", { name: "Send invitation" }).click();
+  await expect(admin.getByRole("status")).toHaveText("Invitation sent.");
+
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const address = (await technical.getByRole("link", { name: "Printer has no paper" }).getAttribute("href"))!;
+
+  const other = await (await admin.context().browser()!.newContext()).newPage();
+  await acceptInvitation(other, await emailedLink(otherEmail, "You are invited to ITask"), "Olga Other");
+  await open(other, `/w/${acmeId}`);
+  await other.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(other.getByText("You have no tickets on this board yet.")).toBeVisible();
+  await expect(other.getByRole("main")).not.toContainText("Printer has no paper");
+  expect((await open(other, address))?.status()).toBe(404);
+  await expect(other.locator("body")).not.toContainText("Printer has no paper");
+  // Refused, so nothing was opened.
+  expect((await opened(otherEmail, address.split("/").pop())).ticket).toBe(0);
+  await other.context().close();
+});
+
+test("a link says that it is loading while the server answers", async () => {
+  await open(technical, `/w/${acmeId}`);
+  await technical.route(/\/b\//, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await route.continue();
+  });
+  const loading = technical.getByRole("img", { name: "Loading…" });
+
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(loading).toBeVisible();
+  await expect(technical.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  await technical.getByRole("link", { name: "Printer has no paper" }).click();
+  await expect(loading).toBeVisible();
+  await expect(technical.getByRole("dialog")).toBeVisible();
+  await technical.unroute(/\/b\//);
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {

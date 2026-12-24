@@ -211,8 +211,13 @@ describe("changing boards and folders", () => {
     const ws = await company("bs-stuck");
     const folderId = await newFolder(ws, "Folder");
     const boardId = await newBoard(ws, "Support", folderId);
+    const nextBoard = await newBoard(ws, "Next", folderId);
+    const nextFolder = await newFolder(ws, "Another");
     audit.fails = true;
     for (const attempt of [
+      () => createFolder(admin, ws, { name: "New" }),
+      () => moveFolder(admin, nextFolder, "up"),
+      () => moveBoard(admin, nextBoard, "up"),
       () => updateBoard(admin, boardId, { name: "Other", folderId: null }),
       () => deleteBoard(admin, boardId),
       () => renameFolder(admin, folderId, { name: "Other" }),
@@ -222,7 +227,10 @@ describe("changing boards and folders", () => {
     }
     audit.fails = false;
     expect(await board(boardId)).toMatchObject({ name: "Support", folder_id: folderId, deleted_at: null });
-    expect(await folder(folderId)).toMatchObject({ name: "Folder" });
+    expect(await folder(folderId)).toMatchObject({ name: "Folder", position: 0 });
+    expect(await folder(nextFolder)).toMatchObject({ position: 1 });
+    expect(await board(nextBoard)).toMatchObject({ position: 1 });
+    expect((await listBoards(admin, ws)).folders).toHaveLength(2);
   });
 
   it("changes nothing in an archived company", async () => {

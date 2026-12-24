@@ -1,5 +1,24 @@
+import "dotenv/config";
 import { expect, type Page } from "@playwright/test";
-import { BASE_URL, MAILPIT_URL } from "./settings";
+import { Client } from "pg";
+import { BASE_URL, DATABASE, MAILPIT_URL } from "./settings";
+
+/** How many boards and tickets this person was recorded as opening. */
+export async function opened(email: string, ticketId?: string) {
+  const url = new URL(process.env.MIGRATION_DATABASE_URL!);
+  url.pathname = `/${DATABASE}`;
+  const client = new Client({ connectionString: url.toString() });
+  await client.connect();
+  const { rows } = await client.query<{ board: number; ticket: number }>(
+    `SELECT count(*) FILTER (WHERE a.action = 'board.viewed')::int AS board,
+            count(*) FILTER (WHERE a.action = 'ticket.viewed')::int AS ticket
+     FROM activity_event a JOIN "user" u ON u.id = a.actor_id
+     WHERE u.email = $1 AND ($2::text IS NULL OR a.entity_id = $2)`,
+    [email, ticketId ?? null],
+  );
+  await client.end();
+  return rows[0];
+}
 
 /** Waits for the scripts too: a form sent before them does nothing. */
 export async function open(page: Page, address: string) {

@@ -133,7 +133,9 @@ describe("columns", () => {
   it("change nothing when the audit entry fails, or the company is archived", async () => {
     const board = await setUp("co-rollback");
     const column = await board.column("TEXT", "Keep");
+    const second = await board.column("TEXT", "Second");
     const changes = [
+      () => moveColumn(admin, second, "up"),
       () => createColumn(admin, board.boardId, { name: "New", type: "TEXT" }),
       () => updateColumn(admin, column, { name: "Other" }),
       () => deleteColumn(admin, column),
@@ -141,7 +143,7 @@ describe("columns", () => {
     audit.fails = true;
     for (const change of changes) await expect(change()).rejects.toThrow("audit is down");
     audit.fails = false;
-    expect((await board.columns()).map((c) => c.name)).toEqual(["Keep"]);
+    expect((await board.columns()).map((c) => c.name)).toEqual(["Keep", "Second"]);
 
     await owner.query("UPDATE workspace SET archived_at = now() WHERE id = $1", [board.ws]);
     for (const change of changes) expect(await change()).toEqual({ ok: false, code: "ARCHIVED" });

@@ -5,9 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Client } from "pg";
 import { assertLocalDatabase } from "../../scripts/local-database";
-import { ADMIN_EMAIL, BASE_URL, SEED_LINK_FILE } from "./settings";
-
-const DATABASE = "itask_e2e";
+import { ADMIN_EMAIL, BASE_URL, DATABASE, SEED_LINK_FILE } from "./settings";
 
 function inDatabase(url: string | undefined) {
   const result = new URL(assertLocalDatabase(url));

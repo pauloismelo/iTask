@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/activity/route";
-import { recordView } from "@/server/activity/service";
+import { recordOpened, recordView } from "@/server/activity/service";
 
 const session = vi.hoisted(() => ({ userId: "" }));
 vi.mock("@/server/auth", () => ({
@@ -146,6 +146,43 @@ describe("recordView", () => {
     await expect(recordView({ id: "", meta: {} }, "/")).resolves.toBeUndefined();
 
     expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+});
+
+describe("opening a board or a ticket", () => {
+  it("is written with the record that was opened", async () => {
+    const actor = { id: session.userId, meta: { ip: "203.0.113.20", userAgent: "test-browser" } };
+    await recordOpened(actor, "ticket.viewed", {
+      workspaceId: mine,
+      entityType: "ticket",
+      entityId: "t-1",
+      path: `/w/${mine}/b/b-1/t/t-1`,
+    });
+    const { rows } = await owner.query(
+      "SELECT action, workspace_id, entity_type, entity_id, path, ip, user_agent FROM activity_event WHERE actor_id = $1",
+      [actor.id],
+    );
+    expect(rows).toEqual([
+      {
+        action: "ticket.viewed",
+        workspace_id: mine,
+        entity_type: "ticket",
+        entity_id: "t-1",
+        path: `/w/${mine}/b/b-1/t/t-1`,
+        ip: "203.0.113.20",
+        user_agent: "test-browser",
+      },
+    ]);
+  });
+
+  it("never fails the page when it cannot be written", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const view = { workspaceId: mine, entityType: "board", entityId: "b-1", path: "/w" } as const;
+    await expect(
+      recordOpened({ id: "nobody", meta: {} }, "board.viewed", { ...view, entityId: "\0" }),
+    ).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalled();
     log.mockRestore();
   });
 });

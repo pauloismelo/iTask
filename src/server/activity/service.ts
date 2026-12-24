@@ -26,3 +26,23 @@ export async function recordView(actor: Actor, path: string) {
     console.error("Could not record a view", error);
   }
 }
+
+export type Opened = {
+  workspaceId: string;
+  entityType: "board" | "ticket";
+  entityId: string;
+  path: string;
+};
+
+/** A board or a ticket whose data the server returned. */
+export async function recordOpened(actor: Actor, action: "board.viewed" | "ticket.viewed", opened: Opened) {
+  try {
+    await withActor(actor, (tx) =>
+      tx.activityEvent.createMany({
+        data: [{ ...opened, actorId: actor.id, action, ip: actor.meta.ip, userAgent: actor.meta.userAgent }],
+      }),
+    );
+  } catch (error) {
+    console.error("Could not record a view", error);
+  }
+}
