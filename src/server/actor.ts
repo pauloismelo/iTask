@@ -22,10 +22,13 @@ export function requestMeta(requestHeaders: Headers): RequestMeta {
   };
 }
 
-/** The signed-in person. The session only says who: role and status are read from the database each time. */
-export async function requireActor() {
+/**
+ * The signed-in person. The session only says who: role and status are read from the database each time.
+ * Ordinary use pushes the session's expiry forward; `keepExpiry` is for requests the person did not make.
+ */
+export async function requireActor({ keepExpiry = false } = {}) {
   const requestHeaders = await headers();
-  const session = await auth.api.getSession({ headers: requestHeaders });
+  const session = await auth.api.getSession({ headers: requestHeaders, query: { disableRefresh: keepExpiry } });
   if (!session) throw new NotSignedInError();
 
   const actor: Actor = { id: session.user.id, meta: requestMeta(requestHeaders) };
