@@ -40,7 +40,8 @@ The database also enforces that:
 - A mentioned person can see the comment. A User mentions only people already in the ticket.
 - Whoever wrote or is mentioned in a comment you can see can be named.
 - A file is seen with its ticket, comment and column. Until attached, only whoever is uploading it sees its record.
-- Only the uploader attaches a file, to their own comment or to a ticket of the board it was sent for. What it is, and where it was attached, never change. Records are never erased.
+- Only the uploader attaches a file, to their own comment or to a ticket of the board it was sent for. What it is, and where it was attached, never change. Records of attached files are never erased.
+- An upload nobody attached is removed by the daily job after 24 hours, bytes first, through `app.expired_uploads` and `app.purge_uploads`. After 23 hours it can no longer be attached.
 - Only Technicals and Administrators attach to a File column, which must be a live one, on a ticket and not a subitem. They remove its files through `app.remove_column_file`: they may not read a deleted file, so a plain update is refused. Removing the column hides its files.
 
 ## Stage 2A rules

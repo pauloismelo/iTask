@@ -521,7 +521,9 @@ test("the Administrator deletes and restores a ticket, a subitem, a group and a 
   };
   const confirmNext = () => admin.once("dialog", (dialog) => dialog.accept());
 
+  // The file the Technical took out of a column is there, and goes back.
   await toTrash();
+  await restore("wrong.txt");
   await expect(admin.getByText("Nothing was deleted.")).toBeVisible();
 
   await toBoard(admin);
@@ -813,6 +815,23 @@ test("a User opens a ticket with a file, and files follow who may see them", asy
   await open(user, address);
   await expect(mine.getByRole("region", { name: "Files" })).toContainText("manual.pdf");
   await expect(mine).not.toContainText("diagnosis.pdf");
+
+  // The Administrator deletes a file, which leaves every list, and restores it from the trash.
+  await open(admin, address);
+  const list = admin.getByRole("dialog").getByRole("region", { name: "Files" });
+  admin.once("dialog", (dialog) => dialog.accept());
+  await list.getByRole("button", { name: "Delete manual.pdf" }).click();
+  await expect(list).not.toContainText("manual.pdf");
+  await user.reload();
+  await expect(mine.getByRole("region", { name: "Files" })).toContainText("invoice.pdf");
+  await expect(mine).not.toContainText("manual.pdf");
+  await expect(mine.getByRole("button", { name: /^Delete/ })).toHaveCount(0);
+  await open(admin, `/w/${acmeId}/trash`);
+  const restore = admin.getByRole("button", { name: "Restore manual.pdf" });
+  await restore.click();
+  await expect(restore).toHaveCount(0);
+  await user.reload();
+  await expect(mine.getByRole("region", { name: "Files" })).toContainText("manual.pdf");
 
   // Without signing in there is no file.
   const stranger = await user.context().browser()!.newContext();

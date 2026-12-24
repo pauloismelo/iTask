@@ -45,10 +45,31 @@ export async function listTrash(actor: Actor, workspaceId: string) {
         ticket: { select: { number: true } },
       },
     });
+    // Not those of a deleted comment, which come back with it, nor of a removed column.
+    const files = await tx.file.findMany({
+      where: {
+        workspaceId,
+        deletedAt: { not: null },
+        readyAt: { not: null },
+        ticket: live,
+        AND: [
+          { OR: [{ commentId: null }, { comment: { deletedAt: null } }] },
+          { OR: [{ columnId: null }, { column: { deletedAt: null } }] },
+        ],
+      },
+      orderBy: [...newest],
+      select: {
+        id: true,
+        name: true,
+        deletedAt: true,
+        uploader: { select: { name: true } },
+        ticket: { select: { number: true } },
+      },
+    });
     const { timeZone } = await tx.workspace.findUniqueOrThrow({
       where: { id: workspaceId },
       select: { timeZone: true },
     });
-    return { timeZone, boards, groups, tickets, comments };
+    return { timeZone, boards, groups, tickets, comments, files };
   });
 }

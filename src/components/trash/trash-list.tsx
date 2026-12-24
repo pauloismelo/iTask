@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import {
   restoreBoardAction,
   restoreCommentAction,
+  restoreFileAction,
   restoreGroupAction,
   restoreTicketAction,
 } from "@/app/(app)/w/[workspaceId]/trash/actions";
@@ -15,8 +16,9 @@ const RESTORE = {
   group: restoreGroupAction,
   ticket: restoreTicketAction,
   comment: restoreCommentAction,
+  file: restoreFileAction,
 } as const;
-const HEADING = { board: "boards", group: "groups", ticket: "tickets", comment: "comments" } as const;
+const HEADING = { board: "boards", group: "groups", ticket: "tickets", comment: "comments", file: "files" } as const;
 
 type Kind = keyof typeof RESTORE;
 type Section = { kind: Kind; items: { id: string; name: string; note: string }[] };

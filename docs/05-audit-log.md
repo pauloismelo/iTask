@@ -35,7 +35,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `member.added`, `member.removed` | Company access changed |
 | `user.role_changed`, `user.deactivated`, `user.reactivated` | Administrator action |
 | `access.denied` | A 403, or a 404 on a record requested by ID |
-| `system.maintenance_ran` | Daily job finished |
+| `system.maintenance_ran` | Daily job finished. Stores how many views and unattached uploads it removed |
 | `folder.created`, `folder.updated`, `folder.deleted` | Administrator action. Deleting lists the boards it released |
 | `board.created`, `board.updated`, `board.deleted` | Administrator action. Creating lists the group and statuses that came with the board |
 | `group.created`, `group.updated`, `group.deleted` | Administrator action. Deleting lists the tickets it moved |
@@ -52,7 +52,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `comment.updated` | The author edits the text. Stores the previous and new text, and the mentions |
 | `comment.deleted`, `comment.restored` | An Administrator deletes a comment, or restores it from the trash |
 | `file.uploaded` | A checked upload is attached to a ticket, comment or File column. Stores the name and size |
-| `file.deleted` | A Technical or Administrator removes a file from a File column. Stores the name and size |
+| `file.deleted`, `file.restored` | A Technical or Administrator removes a file from a File column, or an Administrator deletes any file or restores it from the trash. Stores the name and size |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

@@ -420,7 +420,8 @@
     "restoreNamed": "Restore {name}",
     "comments": "Comments",
     "internal": "Internal note",
-    "filesOnly": "Comment with files only"
+    "filesOnly": "Comment with files only",
+    "files": "Files"
   },
   "TrashErrors": {
     "NAME_TAKEN": "Another board has this name now. Rename it first.",
@@ -430,7 +431,10 @@
     "ARCHIVED": "This company is archived, so nothing in it can change.",
     "FORBIDDEN": "You do not have access to do this.",
     "SIGNED_OUT": "Your session ended. Sign in again.",
-    "UNAVAILABLE": "Something went wrong. Try again."
+    "UNAVAILABLE": "Something went wrong. Try again.",
+    "COMMENT_DELETED": "Restore its comment first.",
+    "COLUMN_DELETED": "Its column was removed, so the file cannot be restored.",
+    "TOO_MANY_FILES": "The column already holds 10 files. Remove one first."
   },
   "Comments": {
     "heading": "Comments",
@@ -464,6 +468,9 @@
     "wrongSize": "A file must have up to 25 MB and not be empty: {name}",
     "tooMany": "Up to {max} files at a time.",
     "addTo": "Add files to {label}",
-    "sending": "Sending…"
+    "sending": "Sending…",
+    "delete": "Delete",
+    "deleteNamed": "Delete {name}",
+    "confirmDelete": "Delete {name}? You can restore it from the trash."
   }
 }

@@ -123,7 +123,7 @@ export async function checkUploads(actor: Actor, ids: string[]) {
 
 // A deleted comment or a removed column takes its files with it, also from an Administrator who can
 // still read them.
-const onTicketStill = {
+export const onTicketStill = {
   readyAt: { not: null },
   deletedAt: null,
   AND: [

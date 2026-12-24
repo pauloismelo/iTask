@@ -76,7 +76,7 @@ export async function SubitemPanel(props: Props) {
           />
         </Row>
       </dl>
-      <FilesSection files={props.files} />
+      <FilesSection files={props.files} canDelete={canDelete} />
       <Comments
         boardId={subitem.boardId}
         ticketId={id}

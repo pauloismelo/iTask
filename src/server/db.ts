@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { type Prisma, PrismaClient } from "@/generated/prisma/client";
 import type { AuditAction } from "./audit-actions";
 import { AccessDeniedError, type DeniedTarget } from "./errors";
+import { storage } from "./storage";
 
 // Stands in when a URL is missing, so pages can still be imported and built. Using it says what is missing.
 function missingClient(name: string): PrismaClient {
@@ -73,27 +74,49 @@ async function recordDenial(actor: Actor, { code, ...target }: DeniedTarget) {
   }
 }
 
+/** Removes the bytes and then the record of uploads nobody attached. A failure is tried again tomorrow. */
+async function removeExpiredUploads() {
+  const expired = await appDb.$queryRaw<{ id: string; storage_key: string }[]>`SELECT * FROM app.expired_uploads()`;
+  const gone: string[] = [];
+  for (let at = 0; at < expired.length; at += 10) {
+    await Promise.all(
+      expired.slice(at, at + 10).map(async ({ id, storage_key }) => {
+        try {
+          // Wherever it got to: as it arrived, or moved to be checked.
+          await storage.remove(`uploads/${storage_key}`);
+          await storage.remove(`files/${storage_key}`);
+          gone.push(id);
+        } catch (error) {
+          console.error("Could not remove an expired upload", error);
+        }
+      }),
+    );
+  }
+  const [row] = await appDb.$queryRaw<{ removed: bigint }[]>`SELECT app.purge_uploads(${gone}::text[]) AS removed`;
+  return { removedUploads: Number(row.removed), failedUploads: expired.length - gone.length };
+}
+
 /**
  * Scheduled maintenance, called only by the protected cron route. No person is
- * involved, so row-level security shows it nothing; it can only run these two
+ * involved, so row-level security shows it nothing; it can only run a few
  * database functions.
  */
 export async function runMaintenance() {
   await appDb.$executeRaw`SELECT app.ensure_partitions()`;
   const [row] = await appDb.$queryRaw<{ removed: bigint }[]>`
     SELECT app.purge_expired_activity() AS removed`;
-  const purgedViews = Number(row.removed);
+  const done = { purgedViews: Number(row.removed), ...(await removeExpiredUploads()) };
   await authDb.auditEvent.createMany({
     data: [
       {
         actorType: "SYSTEM",
         action: "system.maintenance_ran",
         entityType: "system",
-        metadata: { purgedViews },
+        metadata: done,
       },
     ],
   });
-  return { purgedViews };
+  return done;
 }
 
 export type AuditInput = {

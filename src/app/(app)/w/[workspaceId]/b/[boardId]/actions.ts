@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { askActor, asActor } from "@/server/actions";
 import { addColumnFiles, removeColumnFile } from "@/server/files/column";
 import { requestUpload } from "@/server/files/service";
+import { deleteFile } from "@/server/files/trash";
 import { createComment, deleteComment, updateComment } from "@/server/tickets/comments";
 import { createTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
@@ -67,6 +68,10 @@ export async function addColumnFilesAction(ticketId: string, columnId: string, f
 
 export async function removeColumnFileAction(fileId: string) {
   return asActor((actor) => removeColumnFile(actor, String(fileId)));
+}
+
+export async function deleteFileAction(fileId: string) {
+  return asActor((actor) => deleteFile(actor, String(fileId)));
 }
 
 export async function createSubitemAction(parentId: string, input: { title: string }) {

@@ -176,7 +176,7 @@ export async function TicketPanel(props: Props) {
         )}
         {canEdit && <AddSubitem parentId={id} />}
       </section>
-      <FilesSection files={props.files} />
+      <FilesSection files={props.files} canDelete={canDelete} />
       <Comments
         boardId={ticket.boardId}
         ticketId={id}
