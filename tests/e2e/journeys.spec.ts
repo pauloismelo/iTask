@@ -448,6 +448,78 @@ test("the Technical breaks a ticket into subitems, which the User only reads", a
   await expect(read.getByRole("button", { name: /Rename|Take|Add/ })).toHaveCount(0);
 });
 
+test("the Administrator deletes and restores a ticket, a subitem, a group and a board", async () => {
+  const toBoard = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  };
+  const toTrash = async () => {
+    await open(admin, `/w/${acmeId}`);
+    await admin.getByRole("main").getByRole("link", { name: "Trash" }).click();
+    await expect(admin.getByRole("heading", { name: "Acme trash" })).toBeVisible();
+  };
+  const restore = async (name: string) => {
+    await admin.getByRole("button", { name: `Restore ${name}` }).click();
+    await expect(admin.getByRole("button", { name: `Restore ${name}` })).toHaveCount(0);
+  };
+  const confirmNext = () => admin.once("dialog", (dialog) => dialog.accept());
+
+  await toTrash();
+  await expect(admin.getByText("Nothing was deleted.")).toBeVisible();
+
+  await toBoard(admin);
+  await admin.getByRole("link", { name: "Printer has no paper" }).click();
+  const panel = admin.getByRole("dialog");
+  confirmNext();
+  await panel.getByRole("button", { name: "Delete ticket #5" }).click();
+  await expect(panel.getByRole("listitem").filter({ hasText: "Check the tray" })).toHaveCount(0);
+  confirmNext();
+  await panel.getByRole("button", { name: "Delete ticket #2" }).click();
+  // Back on the board, without it.
+  await expect(panel).toHaveCount(0);
+  await expect(admin).not.toHaveURL(/\/t\//);
+  await expect(admin.getByRole("heading", { name: "Page not found" })).toHaveCount(0);
+  await expect(admin.getByRole("link", { name: "Printer has no paper" })).toHaveCount(0);
+
+  await toBoard(user);
+  await expect(user.getByRole("main")).not.toContainText("Printer has no paper");
+
+  await toTrash();
+  // The subitem would come back with its ticket, so only the ticket is listed.
+  await expect(admin.getByRole("button", { name: /Restore #5/ })).toHaveCount(0);
+  await restore("#2 Printer has no paper");
+  await restore("#5 Check the tray");
+  await toBoard(user);
+  await user.getByRole("button", { name: "2 subitems of ticket #2" }).click();
+  await expect(user.getByRole("row").filter({ hasText: "Check the tray" })).toBeVisible();
+
+  // A group, whose tickets move to another first.
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await admin.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  const urgent = admin.getByRole("listitem").filter({ hasText: "Urgent" });
+  await urgent.getByRole("button", { name: "Delete" }).click();
+  await urgent.getByLabel("Move its tickets to").selectOption({ label: "Group 1" });
+  await urgent.getByRole("button", { name: "Delete" }).last().click();
+  await expect(urgent).toHaveCount(0);
+  await toTrash();
+  await restore("Urgent");
+
+  // A board, from the company page.
+  await open(admin, `/w/${acmeId}`);
+  const board = admin.getByRole("main").getByRole("listitem").filter({ hasText: "Support" });
+  confirmNext();
+  await board.getByRole("button", { name: "Delete" }).click();
+  await expect(board).toHaveCount(0);
+  await toTrash();
+  await restore("Support");
+  await toBoard(user);
+  await expect(user.getByRole("link", { name: "Printer has no paper" })).toBeVisible();
+
+  expect((await open(user, `/w/${acmeId}/trash`))?.status()).toBe(403);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

@@ -10,5 +10,13 @@ export default async function TicketPage({ params }: PageProps<"/w/[workspaceId]
   // Subitems get their place in the panel of their ticket.
   if (ticket.boardId !== table.board.id || ticket.parentId) notFound();
 
-  return <TicketPanel table={table} ticket={ticket} path={path} canEdit={canEdit} />;
+  return (
+    <TicketPanel
+      table={table}
+      ticket={ticket}
+      path={path}
+      canEdit={canEdit}
+      canDelete={canEdit && actor.role === "ADMIN"}
+    />
+  );
 }

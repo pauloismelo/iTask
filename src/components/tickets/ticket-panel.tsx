@@ -11,6 +11,7 @@ import {
   TitleCell,
   ValueEditor,
 } from "./controls";
+import { DeleteButton } from "./delete-button";
 import { PanelFrame } from "./panel-frame";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { ValueText } from "./value-text";
@@ -20,6 +21,8 @@ type Props = {
   ticket: Awaited<ReturnType<typeof getTicket>>;
   path: string;
   canEdit: boolean;
+  /** Administrators only. */
+  canDelete: boolean;
 };
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -31,7 +34,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export async function TicketPanel({ table, ticket, path, canEdit }: Props) {
+export async function TicketPanel({ table, ticket, path, canEdit, canDelete }: Props) {
   const [t, priorities, format] = await Promise.all([
     getTranslations("Tickets"),
     getTranslations("Priorities"),
@@ -125,6 +128,7 @@ export async function TicketPanel({ table, ticket, path, canEdit }: Props) {
                     <div className="min-w-0 flex-1">
                       <TitleCell ticketId={item.id} number={item.number} title={item.title} canEdit={canEdit} />
                     </div>
+                    {canDelete && <DeleteButton ticketId={item.id} number={item.number} />}
                   </div>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {canEdit ? (
@@ -163,6 +167,15 @@ export async function TicketPanel({ table, ticket, path, canEdit }: Props) {
         )}
         {canEdit && <AddSubitem parentId={id} />}
       </section>
+      {canDelete && (
+        <div className="border-t pt-4">
+          <DeleteButton
+            ticketId={id}
+            number={number}
+            board={{ workspaceId: ticket.workspaceId, boardId: ticket.boardId }}
+          />
+        </div>
+      )}
     </PanelFrame>
   );
 }

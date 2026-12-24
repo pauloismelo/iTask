@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { BoardList } from "@/components/boards/board-list";
@@ -22,7 +23,14 @@ export default async function CompanyPage({ params }: PageProps<"/w/[workspaceId
 
   return (
     <>
-      <h1 className="text-2xl font-semibold break-words">{company.name}</h1>
+      <div className="flex flex-wrap items-baseline gap-4">
+        <h1 className="text-2xl font-semibold break-words">{company.name}</h1>
+        {actor.role === "ADMIN" && (
+          <Link href={`/w/${company.id}/trash`} className="text-sm underline underline-offset-4">
+            {t("trash")}
+          </Link>
+        )}
+      </div>
       {company.archived && <p className="text-sm text-muted-foreground">{t("archived")}</p>}
       {canManage && <CreateForms workspaceId={company.id} folders={folders} />}
       <BoardList

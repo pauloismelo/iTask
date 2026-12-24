@@ -71,6 +71,8 @@ The table has collapsible groups with a color bar, and cells edited in place. On
 - Only Administrators assign tickets or change an existing assignee.
 - Technicals and Administrators close and reopen tickets by changing the status.
 - Administrators delete and restore tickets. Deleted content is hidden, never erased.
+- The trash lists what can be restored on its own: what would return with its board or ticket is not listed. A restored group comes back empty, because its tickets were moved. A board comes back only while no other board has its name.
+- A subitem is deleted and restored like a ticket, under a ticket that is not deleted.
 - If the assignee loses access or is deactivated, the ticket keeps the name until an Administrator reassigns it.
 
 ### Search and filters

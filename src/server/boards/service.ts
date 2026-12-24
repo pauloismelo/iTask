@@ -25,11 +25,13 @@ async function lockFolder(tx: Tx, id: string) {
 }
 
 // The unique index decides, so two requests at the same moment cannot both win.
-async function reportingTakenName(work: () => Promise<Result>): Promise<Result> {
+async function reportingTakenName<T>(work: () => Promise<T>) {
   try {
     return await work();
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "P2002") return { ok: false, code: "NAME_TAKEN" };
+    if (error instanceof Error && "code" in error && error.code === "P2002") {
+      return { ok: false, code: "NAME_TAKEN" } as const;
+    }
     throw error;
   }
 }
@@ -264,6 +266,31 @@ export async function deleteBoard(actor: Actor, id: string): Promise<Result> {
     });
     return { ok: true, data: { id } };
   });
+}
+
+/** With everything in it. Its name must be free again. */
+export async function restoreBoard(actor: Actor, id: string) {
+  return reportingTakenName(() =>
+    withActor(actor, async (tx) => {
+      await assertAdmin(tx, actor, "board");
+      const found = await tx.board.findUnique({ where: { id }, select: { workspaceId: true } });
+      if (!found) throw missing("board", id);
+      if (!(await lockCompany(tx, found.workspaceId))) return archived;
+      const board = await tx.board.findUniqueOrThrow({ where: { id } });
+      if (!board.deletedAt) return { ok: true, data: { id } } as const;
+
+      const position = await nextBoardPosition(tx, board.workspaceId, board.folderId);
+      await tx.board.update({ where: { id }, data: { deletedAt: null, position } });
+      await recordAudit(tx, actor, {
+        action: "board.restored",
+        entityType: "board",
+        entityId: id,
+        workspaceId: board.workspaceId,
+        after: { name: board.name },
+      });
+      return { ok: true, data: { id } } as const;
+    }),
+  );
 }
 
 /** The folders and boards of a company. Row-level security decides who sees them. */

@@ -147,6 +147,32 @@ export async function deleteGroup(actor: Actor, id: string, targetId?: string): 
   });
 }
 
+/** Empty, and after the others: its tickets were moved when it was deleted. */
+export async function restoreGroup(actor: Actor, id: string) {
+  return withActor(actor, async (tx) => {
+    await assertAdmin(tx, actor, "group");
+    const found = await tx.boardGroup.findUnique({ where: { id }, select: { boardId: true } });
+    if (!found) throw missing("group", id);
+    const { open } = await lockBoard(tx, found.boardId);
+    if (!open) return archived;
+    const group = await tx.boardGroup.findUniqueOrThrow({ where: { id } });
+    if (!group.deletedAt) return done(id);
+
+    const { _max } = await tx.boardGroup.aggregate({ where: { boardId: group.boardId }, _max: { position: true } });
+    const position = (_max.position ?? -1) + 1;
+    await tx.boardGroup.update({ where: { id }, data: { deletedAt: null, position } });
+    await recordAudit(tx, actor, {
+      action: "group.restored",
+      entityType: "group",
+      entityId: id,
+      workspaceId: group.workspaceId,
+      after: { name: group.name },
+      metadata: { boardId: group.boardId },
+    });
+    return done(id);
+  });
+}
+
 export async function createStatus(actor: Actor, boardId: string, input: unknown): Promise<Result> {
   return withActor(actor, async (tx) => {
     await assertAdmin(tx, actor, "status");

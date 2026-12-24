@@ -208,7 +208,8 @@
     "archived": "archived"
   },
   "Company": {
-    "archived": "This company is archived. Users and Technicals cannot see it."
+    "archived": "This company is archived. Users and Technicals cannot see it.",
+    "trash": "Trash"
   },
   "Forbidden": {
     "title": "You do not have access to this page",
@@ -357,7 +358,11 @@
     "noSubitems": "No subitems.",
     "newSubitem": "New subitem",
     "addSubitem": "Add subitem",
-    "subitemsOf": "{count, plural, one {# subitem} other {# subitems}} of ticket #{number}"
+    "subitemsOf": "{count, plural, one {# subitem} other {# subitems}} of ticket #{number}",
+    "delete": "Delete",
+    "deleteNamed": "Delete ticket #{number}",
+    "confirmDelete": "Delete ticket #{number}? Its subitems go with it. It can be restored from the trash.",
+    "confirmDeleteSubitem": "Delete subitem #{number}? It can be restored from the trash."
   },
   "Priorities": {
     "CRITICAL": "Critical",
@@ -388,5 +393,28 @@
     "DATE": "Date",
     "PERSON": "Person",
     "TIMELINE": "Timeline"
+  },
+  "Trash": {
+    "title": "{company} trash",
+    "back": "Back to {company}",
+    "readOnly": "This company is archived, so nothing in it can be restored.",
+    "empty": "Nothing was deleted.",
+    "boards": "Boards",
+    "groups": "Groups",
+    "tickets": "Tickets",
+    "subitem": "Subitem",
+    "deletedOn": "Deleted {date}",
+    "restore": "Restore",
+    "restoreNamed": "Restore {name}"
+  },
+  "TrashErrors": {
+    "NAME_TAKEN": "Another board has this name now. Rename it first.",
+    "BOARD_DELETED": "Restore the board first.",
+    "GROUP_DELETED": "Restore its group first.",
+    "PARENT_DELETED": "Restore its ticket first.",
+    "ARCHIVED": "This company is archived, so nothing in it can change.",
+    "FORBIDDEN": "You do not have access to do this.",
+    "SIGNED_OUT": "Your session ended. Sign in again.",
+    "UNAVAILABLE": "Something went wrong. Try again."
   }
 }

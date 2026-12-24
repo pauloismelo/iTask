@@ -26,9 +26,11 @@ export const AUDIT_ACTIONS = [
   "board.created",
   "board.updated",
   "board.deleted",
+  "board.restored",
   "group.created",
   "group.updated",
   "group.deleted",
+  "group.restored",
   "status.created",
   "status.updated",
   "status.deleted",
@@ -40,6 +42,8 @@ export const AUDIT_ACTIONS = [
   "ticket.moved",
   "ticket.taken",
   "ticket.assigned",
+  "ticket.deleted",
+  "ticket.restored",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

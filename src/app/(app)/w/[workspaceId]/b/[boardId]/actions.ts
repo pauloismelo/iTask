@@ -1,8 +1,10 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { asActor } from "@/server/actions";
 import { createTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
+import { deleteTicket } from "@/server/tickets/trash";
 import { setValue } from "@/server/tickets/values";
 import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tickets/work";
 
@@ -39,4 +41,20 @@ export async function setValueAction(
 
 export async function createSubitemAction(parentId: string, input: { title: string }) {
   return asActor((actor) => createSubitem(actor, String(parentId), input));
+}
+
+type From = { workspaceId: string; boardId: string; query: string };
+
+/**
+ * Deleting the ticket on screen goes to its board, keeping the search and filters. Refreshing
+ * instead would ask for a ticket that is no longer there.
+ */
+export async function deleteTicketAction(ticketId: string, from?: From) {
+  const result = await asActor((actor) => deleteTicket(actor, String(ticketId)));
+  if (result.ok && from) {
+    const query = new URLSearchParams(String(from.query)).toString();
+    const path = `/w/${encodeURIComponent(from.workspaceId)}/b/${encodeURIComponent(from.boardId)}`;
+    redirect(query ? `${path}?${query}` : path);
+  }
+  return result;
 }
