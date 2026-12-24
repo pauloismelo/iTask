@@ -40,11 +40,11 @@ export async function setValueAction(
   return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value));
 }
 
-export async function createCommentAction(ticketId: string, input: { body: string; internal: boolean }) {
+export async function createCommentAction(ticketId: string, input: { body: string; internal: boolean; mentions: string[] }) {
   return asActor((actor) => createComment(actor, String(ticketId), input));
 }
 
-export async function updateCommentAction(commentId: string, input: { body: string }) {
+export async function updateCommentAction(commentId: string, input: { body: string; mentions: string[] }) {
   return asActor((actor) => updateComment(actor, String(commentId), input));
 }
 

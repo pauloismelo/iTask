@@ -9,13 +9,14 @@ import {
   createComment,
   deleteComment,
   listComments,
+  listMentionable,
   restoreComment,
   updateComment,
 } from "@/server/tickets/comments";
 import { createTicket, getTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
 import { deleteTicket, restoreTicket } from "@/server/tickets/trash";
-import { updateTicket } from "@/server/tickets/work";
+import { assignTicket, updateTicket } from "@/server/tickets/work";
 
 const audit = vi.hoisted(() => ({ fails: false }));
 vi.mock("@/server/db", async (importOriginal) => {
@@ -375,5 +376,97 @@ describe("deleting and restoring", () => {
     await ok(deleteComment(admin, commentId));
     await failing(() => restoreComment(admin, commentId));
     expect(await texts(tina, ticketId)).toEqual([]);
+  });
+});
+
+describe("mentions", () => {
+  const offered = async (who: Actor, ticketId: string) => (await listMentionable(who, ticketId)).map((p) => p.id);
+  const mentioned = async (who: Actor, ticketId: string) =>
+    (await listComments(who, ticketId)).map((c) => c.mentions.map((p) => p.id));
+  // In these tests a person's name is their ID.
+  const at = (who: Actor) => `@${who.id}`;
+
+  it("offers staff everyone who can see the ticket, and marks who may read an internal note", async () => {
+    const { ticketId } = await setUp();
+    const people = await listMentionable(tina, ticketId);
+    expect(people).toContainEqual({ id: ana.id, name: ana.id, staff: false });
+    expect(people).toContainEqual({ id: admin.id, name: admin.id, staff: true });
+    const ids = people.map((p) => p.id);
+    for (const who of [tina, bia, outsider]) expect(ids).not.toContain(who.id);
+  });
+
+  it("offers a User only the people already there, and on a subitem those of its ticket", async () => {
+    const { ticketId } = await setUp();
+    expect(await offered(ana, ticketId)).toEqual([]);
+    await ok(assignTicket(admin, ticketId, tina.id));
+    await ok(createComment(admin, ticketId, { body: "secret", internal: true }));
+    expect(await offered(ana, ticketId)).toEqual([tina.id]);
+
+    const sub = (await ok(createSubitem(tina, ticketId, { title: "Toner" }))).id;
+    expect(await offered(ana, sub)).toEqual([tina.id]);
+    await ok(createComment(admin, sub, { body: "on it" }));
+    expect((await offered(ana, sub)).sort()).toEqual([admin.id, tina.id].sort());
+    expect(await offered(ana, ticketId)).toEqual([tina.id]);
+  });
+
+  it("offers nothing where nothing can be written", async () => {
+    const { ticketId, setStatus } = await setUp();
+    await setStatus("CLOSED");
+    expect(await offered(ana, ticketId)).toEqual([]);
+    await expect(offered(bia, ticketId)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("keeps the people whose names are in the text, and records them", async () => {
+    const { ticketId } = await setUp();
+    const body = `${at(ana)} can you check?`;
+    const made = await ok(createComment(tina, ticketId, { body, mentions: [ana.id, ana.id, admin.id] }));
+
+    expect(await mentioned(ana, ticketId)).toEqual([[ana.id]]);
+    expect(await entries(made.id)).toMatchObject([{ after: { body, internal: false, mentions: [ana.id] } }]);
+  });
+
+  it.each([
+    ["a User naming someone not there", ana, admin, false],
+    ["staff naming a User in an internal note", tina, ana, true],
+    ["a person of another company", tina, outsider, false],
+    ["another User of the company", admin, bia, false],
+  ])("refuses %s", async (_, who, whom, internal) => {
+    const { ticketId } = await setUp();
+    const input = { body: at(whom), mentions: [whom.id], internal };
+    expect(await createComment(who, ticketId, input)).toEqual({ ok: false, code: "INVALID_MENTION" });
+    expect(await count(ticketId)).toBe(0);
+  });
+
+  it("follows the text when the author edits it", async () => {
+    const { ticketId } = await setUp();
+    const first = { body: at(ana), mentions: [ana.id] };
+    const { id: commentId } = await ok(createComment(tina, ticketId, first));
+    await ok(updateComment(tina, commentId, { body: at(admin), mentions: [admin.id] }));
+
+    expect(await mentioned(tina, ticketId)).toEqual([[admin.id]]);
+    expect((await entries(commentId)).at(-1)).toMatchObject({
+      before: { body: first.body, mentions: [ana.id] },
+      after: { body: at(admin), mentions: [admin.id] },
+    });
+    expect(await updateComment(tina, commentId, { body: at(bia), mentions: [bia.id] })).toEqual({
+      ok: false,
+      code: "INVALID_MENTION",
+    });
+  });
+
+  it("lets a User keep a mention only their own comment holds", async () => {
+    const { ticketId } = await setUp();
+    const reply = await ok(createComment(tina, ticketId, { body: "hello" }));
+    const mine = await ok(createComment(ana, ticketId, { body: at(tina), mentions: [tina.id] }));
+    await ok(deleteComment(admin, reply.id));
+
+    await ok(updateComment(ana, mine.id, { body: `${at(tina)} again`, mentions: [tina.id] }));
+    expect(await mentioned(ana, ticketId)).toEqual([[tina.id]]);
+  });
+
+  it("writes no mention when the entry cannot be written", async () => {
+    const { ticketId } = await setUp();
+    await failing(() => createComment(tina, ticketId, { body: at(ana), mentions: [ana.id] }));
+    expect(await count(ticketId)).toBe(0);
   });
 });

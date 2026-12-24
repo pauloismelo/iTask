@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import type { listComments } from "@/server/tickets/comments";
+import type { listComments, listMentionable } from "@/server/tickets/comments";
 import type { getTicket, listTickets } from "@/server/tickets/service";
 import { type Commenting, Comments } from "./comments";
 import {
@@ -24,6 +24,7 @@ type Props = {
   comments: Awaited<ReturnType<typeof listComments>>;
   commenting: Commenting;
   viewer: { id: string; admin: boolean };
+  people: Awaited<ReturnType<typeof listMentionable>>;
   path: string;
   canEdit: boolean;
   /** Administrators only. */
@@ -178,6 +179,7 @@ export async function TicketPanel(props: Props) {
         comments={comments}
         commenting={commenting}
         viewer={props.viewer}
+        people={props.people}
         when={when}
       />
       {canDelete && (

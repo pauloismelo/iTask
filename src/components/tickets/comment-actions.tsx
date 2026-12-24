@@ -6,24 +6,31 @@ import { deleteCommentAction, updateCommentAction } from "@/app/(app)/w/[workspa
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { COMMENT_MAX } from "@/lib/comment";
+import { hasMention } from "@/lib/mentions";
+import { MentionArea, type Person } from "./mention-area";
 
 type Props = {
   commentId: string;
   body: string;
   canEdit: boolean;
   canDelete: boolean;
+  /** Who the text mentions, and who else may be. */
+  mentioned: Person[];
+  people: Person[];
   /** The text as it is read. */
   children: ReactNode;
 };
 
 /** A comment's text, with what this person may do to it. */
-export function CommentText({ commentId, body, canEdit, canDelete, children }: Props) {
+export function CommentText(props: Props) {
+  const { commentId, body, canEdit, canDelete, mentioned, people, children } = props;
   const t = useTranslations("Comments");
   const errors = useTranslations("TicketErrors");
   const [draft, setDraft] = useState<string>();
   // Set once the field has been open, so closing it gives the focus back to the button.
   const [returning, setReturning] = useState(false);
   const [error, setError] = useState<string>();
+  const [picked, setPicked] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const id = useId();
 
@@ -52,17 +59,25 @@ export function CommentText({ commentId, body, canEdit, canDelete, children }: P
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          run(() => updateCommentAction(commentId, { body: draft }), close);
+          // Those mentioned before or chosen now, if still written there.
+          const kept = mentioned.map((person) => person.id);
+          const all = [...mentioned, ...people.filter((person) => !kept.includes(person.id))];
+          const mentions = all
+            .filter((p) => (kept.includes(p.id) || picked.includes(p.id)) && hasMention(draft, p.name))
+            .map((p) => p.id);
+          run(() => updateCommentAction(commentId, { body: draft, mentions }), close);
         }}
         className="flex flex-col items-start gap-2"
       >
         <Label htmlFor={id} className="sr-only">
           {t("text")}
         </Label>
-        <textarea
+        <MentionArea
           id={id}
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={setDraft}
+          people={people}
+          onPick={(person) => setPicked((ids) => [...ids, person])}
           onKeyDown={(event) => {
             // Leaves the editing, not the panel.
             if (event.key !== "Escape") return;

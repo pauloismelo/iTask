@@ -383,7 +383,8 @@
     "INVALID_COLUMN": "This column was removed.",
     "INVALID_VALUE": "Enter a valid value. A timeline needs both dates, the end not before the start.",
     "INVALID_COMMENT": "Write a comment of up to 10,000 characters.",
-    "CLOSED": "This ticket is closed. Open a new ticket to continue."
+    "CLOSED": "This ticket is closed. Open a new ticket to continue.",
+    "INVALID_MENTION": "You cannot mention that person here."
   },
   "Board": {
     "back": "Back to {company}",
@@ -440,6 +441,7 @@
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "edited": "edited"
+    "edited": "edited",
+    "mention": "Mention someone"
   }
 }

@@ -1,22 +1,34 @@
 // No "server-only" here: tests import this module.
 import { z } from "zod";
 import { COMMENT_MAX } from "@/lib/comment";
+import { hasMention } from "@/lib/mentions";
 import { archived, lockCompany, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor } from "../db";
 import { AccessDeniedError } from "../errors";
 import { assertAdmin } from "../permissions";
+import { type Mentionable, mentionable } from "./mentions";
 import { live } from "./work";
 
-export type CommentFailure = "INVALID_COMMENT" | "CLOSED" | "ARCHIVED";
+export type CommentFailure = "INVALID_COMMENT" | "INVALID_MENTION" | "CLOSED" | "ARCHIVED";
 export type CommentRestoreFailure = "BOARD_DELETED" | "PARENT_DELETED" | "ARCHIVED";
 type Result = { ok: true; data: { id: string } } | { ok: false; code: CommentFailure };
 
 const schema = z.strictObject({
   body: z.string().trim().min(1).max(COMMENT_MAX),
   internal: z.boolean().default(false),
+  mentions: z.array(z.string().max(100)).max(50).default([]),
 });
-const editSchema = schema.pick({ body: true }).strict();
+const editSchema = schema.pick({ body: true, mentions: true }).strict();
 const closed = { ok: false, code: "CLOSED" } as const;
+const invalidMention = { ok: false, code: "INVALID_MENTION" } as const;
+
+/** Those asked for whose name is in the text; nothing if one of them may not be named. */
+function named(body: string, asked: string[], people: { id: string; name: string }[]) {
+  const names = new Map(people.map((person) => [person.id, person.name]));
+  const ids = [...new Set(asked)];
+  if (ids.some((id) => !names.has(id))) return undefined;
+  return ids.filter((id) => hasMention(body, names.get(id)!)).sort();
+}
 
 /** A ticket or subitem the person can see. Missing and forbidden look the same. */
 async function visibleTicket(tx: Tx, id: string) {
@@ -24,11 +36,15 @@ async function visibleTicket(tx: Tx, id: string) {
   const ticket = await tx.ticket.findUnique({
     where: { id, ...live },
     select: {
+      id: true,
+      parentId: true,
+      requesterId: true,
+      assigneeId: true,
       workspaceId: true,
       boardId: true,
       number: true,
       status,
-      parent: { select: { status } },
+      parent: { select: { status, requesterId: true, assigneeId: true } },
       board: { select: { workspace: { select: { archivedAt: true } } } },
     },
   });
@@ -40,7 +56,7 @@ async function visibleTicket(tx: Tx, id: string) {
 export async function listComments(actor: Actor, ticketId: string) {
   return withActor(actor, async (tx) => {
     await visibleTicket(tx, ticketId);
-    return tx.comment.findMany({
+    const comments = await tx.comment.findMany({
       // An Administrator can read the deleted ones, for the trash.
       where: { ticketId, deletedAt: null },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -51,8 +67,21 @@ export async function listComments(actor: Actor, ticketId: string) {
         createdAt: true,
         editedAt: true,
         author: { select: { id: true, name: true } },
+        mentions: { select: { user: { select: { id: true, name: true } } } },
       },
     });
+    return comments.map((c) => ({ ...c, mentions: c.mentions.map((m) => m.user) }));
+  });
+}
+
+/** Who the person may mention here. Nobody where they cannot write. */
+export async function listMentionable(actor: Actor, ticketId: string): Promise<Mentionable[]> {
+  return withActor(actor, async (tx) => {
+    const ticket = await visibleTicket(tx, ticketId);
+    const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
+    const meanings = [ticket.status.meaning, ticket.parent?.status.meaning];
+    if (ticket.board.workspace.archivedAt || (role === "USER" && meanings.includes("CLOSED"))) return [];
+    return mentionable(tx, actor.id, role, ticket);
   });
 }
 
@@ -61,7 +90,7 @@ export async function createComment(actor: Actor, ticketId: string, input: unkno
     const ticket = await visibleTicket(tx, ticketId);
     const parsed = schema.safeParse(input);
     if (!parsed.success) return { ok: false, code: "INVALID_COMMENT" };
-    const { body, internal } = parsed.data;
+    const { body, internal, mentions: asked } = parsed.data;
     const { workspaceId, boardId, number } = ticket;
     const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
     if (role === "USER" && internal) {
@@ -70,18 +99,26 @@ export async function createComment(actor: Actor, ticketId: string, input: unkno
     if (ticket.board.workspace.archivedAt) return archived;
     const meanings = [ticket.status.meaning, ticket.parent?.status.meaning];
     if (role === "USER" && meanings.includes("CLOSED")) return closed;
+    const offered = asked.length ? await mentionable(tx, actor.id, role, ticket) : [];
+    const mentions = named(body, asked, internal ? offered.filter((person) => person.staff) : offered);
+    if (!mentions) return invalidMention;
 
     // The database may move the ticket, and says from where.
     const { id, previousStatusId } = await tx.comment.create({
       data: { workspaceId, ticketId, authorId: actor.id, body, internal },
       select: { id: true, previousStatusId: true },
     });
+    if (mentions.length) {
+      await tx.commentMention.createMany({
+        data: mentions.map((userId) => ({ commentId: id, userId, workspaceId })),
+      });
+    }
     await recordAudit(tx, actor, {
       action: "comment.created",
       entityType: "comment",
       entityId: id,
       workspaceId,
-      after: { body, internal },
+      after: { body, internal, ...(mentions.length && { mentions }) },
       metadata: { ticketId, boardId, number },
     });
     if (previousStatusId) {
@@ -144,19 +181,37 @@ export async function updateComment(actor: Actor, id: string, input: unknown): P
 
     // Locked and read again, so the entry holds the text that is really replaced.
     await tx.$executeRaw`SELECT 1 FROM comment WHERE id = ${id} FOR UPDATE`;
-    const before = await tx.comment.findUnique({ where: { id, deletedAt: null }, select: { body: true } });
-    if (!before) throw missing("comment", id);
-    const { body } = parsed.data;
-    if (body === before.body) return { ok: true, data: { id } };
+    const current = await tx.comment.findUnique({
+      where: { id, deletedAt: null },
+      select: { body: true, mentions: { select: { userId: true, user: { select: { id: true, name: true } } } } },
+    });
+    if (!current) throw missing("comment", id);
+    const { body, mentions: asked } = parsed.data;
+
+    // Someone already mentioned stays allowed; only a new one is checked.
+    const offered = asked.length ? await mentionable(tx, actor.id, role, ticket, id) : [];
+    const allowed = comment.internal ? offered.filter((person) => person.staff) : offered;
+    const mentions = named(body, asked, [...allowed, ...current.mentions.map((m) => m.user)]);
+    if (!mentions) return invalidMention;
+    const held = current.mentions.map((m) => m.userId).sort();
+    const added = mentions.filter((userId) => !held.includes(userId));
+    const removed = held.filter((userId) => !mentions.includes(userId));
+    if (body === current.body && !added.length && !removed.length) return { ok: true, data: { id } };
 
     await tx.comment.update({ where: { id }, data: { body, editedAt: new Date() } });
+    if (removed.length) await tx.commentMention.deleteMany({ where: { commentId: id, userId: { in: removed } } });
+    if (added.length) {
+      const { workspaceId } = comment;
+      await tx.commentMention.createMany({ data: added.map((userId) => ({ commentId: id, userId, workspaceId })) });
+    }
+    const anyMention = held.length + mentions.length > 0;
     await recordAudit(tx, actor, {
       action: "comment.updated",
       entityType: "comment",
       entityId: id,
       workspaceId: comment.workspaceId,
-      before,
-      after: { body },
+      before: { body: current.body, ...(anyMention && { mentions: held }) },
+      after: { body, ...(anyMention && { mentions }) },
       metadata,
     });
     return { ok: true, data: { id } };

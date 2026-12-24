@@ -632,6 +632,19 @@ test("the Technical and the User talk in the ticket, and internal notes stay ins
   await panel.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(comment).toHaveValue("");
   await expect(panel.getByRole("link", { name: "https://example.com/help" })).toBeVisible();
+  // A mention, by keyboard. Escape closes the list and not the panel.
+  await comment.pressSequentially("@um");
+  await expect(panel.getByRole("listbox").getByRole("option")).toHaveText(["Uma User"]);
+  await comment.press("Escape");
+  await expect(panel.getByRole("listbox")).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await comment.fill("");
+  await comment.pressSequentially("@um");
+  await comment.press("Enter");
+  await expect(comment).toHaveValue("@Uma User ");
+  await comment.pressSequentially("please check.");
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(panel.locator("mark")).toHaveText("@Uma User");
   await panel.getByLabel("Status", { exact: true }).selectOption({ label: "Waiting on User" });
   await saved(panel.getByLabel("Status", { exact: true }));
 
@@ -641,9 +654,13 @@ test("the Technical and the User talk in the ticket, and internal notes stay ins
   await expect(mine).toContainText("Tess Technical");
   await expect(mine).not.toContainText("cable is probably");
   await expect(mine).toContainText("Waiting on User");
-  await mine.getByLabel("New comment").fill("The one at the front desk.");
+  // The User is offered only who is already in the ticket.
+  await mine.getByLabel("New comment").pressSequentially("The one at the front desk, @");
+  await expect(mine.getByRole("listbox").getByRole("option")).toHaveText(["Tess Technical"]);
+  await mine.getByRole("option", { name: "Tess Technical" }).click();
   await mine.getByRole("button", { name: "Comment", exact: true }).click();
-  await expect(mine).toContainText("The one at the front desk.");
+  await expect(mine).toContainText("The one at the front desk, @Tess Technical");
+  await expect(mine.locator("mark").filter({ hasText: "Tess" })).toHaveText("@Tess Technical");
   await expect(mine).toContainText("In Progress");
 
   // The author corrects the reply, by keyboard; Escape leaves the editing and not the panel.

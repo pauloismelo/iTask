@@ -1,6 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { splitLinks } from "@/lib/links";
+import { splitMentions } from "@/lib/mentions";
 import type { listComments } from "@/server/tickets/comments";
+import type { Mentionable } from "@/server/tickets/mentions";
 import { CommentText } from "./comment-actions";
 import { CommentForm } from "./comment-form";
 
@@ -13,9 +15,37 @@ type Props = {
   commenting: Commenting;
   when: (date: Date) => string;
   viewer: { id: string; admin: boolean };
+  people: Mentionable[];
 };
 
-export async function Comments({ ticketId, comments, commenting, when, viewer }: Props) {
+/** The text with its web addresses linked and its mentions marked. */
+function Body({ text, names }: { text: string; names: string[] }) {
+  return splitLinks(text).map((part, index) =>
+    part.href ? (
+      <a
+        key={index}
+        href={part.href}
+        target="_blank"
+        rel="noopener noreferrer nofollow"
+        className="underline underline-offset-4"
+      >
+        {part.text}
+      </a>
+    ) : (
+      splitMentions(part.text, names).map((piece, at) =>
+        piece.mention ? (
+          <mark key={`${index}-${at}`} className="rounded bg-sky-100 px-0.5 font-medium text-foreground dark:bg-sky-950">
+            {piece.text}
+          </mark>
+        ) : (
+          piece.text
+        ),
+      )
+    ),
+  );
+}
+
+export async function Comments({ ticketId, comments, commenting, when, viewer, people }: Props) {
   const t = await getTranslations("Comments");
   const writes = commenting === "staff" || commenting === "user";
 
@@ -41,28 +71,16 @@ export async function Comments({ ticketId, comments, commenting, when, viewer }:
               </div>
               <CommentText
                 // A new text from the server replaces what the component held.
-                key={comment.body}
+                key={`${comment.body}-${comment.editedAt?.getTime()}`}
                 commentId={comment.id}
                 body={comment.body}
                 canEdit={writes && comment.author.id === viewer.id}
                 canDelete={viewer.admin && commenting !== "archived"}
+                mentioned={comment.mentions}
+                people={comment.internal ? people.filter((person) => person.staff) : people}
               >
               <p className="break-words whitespace-pre-wrap">
-                {splitLinks(comment.body).map((part, index) =>
-                  part.href ? (
-                    <a
-                      key={index}
-                      href={part.href}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow"
-                      className="underline underline-offset-4"
-                    >
-                      {part.text}
-                    </a>
-                  ) : (
-                    part.text
-                  ),
-                )}
+                <Body text={comment.body} names={comment.mentions.map((person) => person.name)} />
               </p>
               </CommentText>
             </li>
@@ -71,7 +89,7 @@ export async function Comments({ ticketId, comments, commenting, when, viewer }:
       )}
       {commenting === "closed" && <p className="text-muted-foreground">{t("closed")}</p>}
       {writes && (
-        <CommentForm key={ticketId} ticketId={ticketId} staff={commenting === "staff"} />
+        <CommentForm key={ticketId} ticketId={ticketId} staff={commenting === "staff"} people={people} />
       )}
     </section>
   );

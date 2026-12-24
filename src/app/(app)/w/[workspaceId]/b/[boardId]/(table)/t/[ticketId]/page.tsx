@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { TicketPanel } from "@/components/tickets/ticket-panel";
 import { noteOpened } from "@/server/activity/opened";
-import { listComments } from "@/server/tickets/comments";
+import { listComments, listMentionable } from "@/server/tickets/comments";
 import { getTicket } from "@/server/tickets/service";
 import { loadBoard, refusedAsNotFound } from "../../load";
 
@@ -19,6 +19,7 @@ export default async function TicketPage({ params }: PageProps<"/w/[workspaceId]
   });
 
   const comments = await listComments(actor, ticket.id).catch(refusedAsNotFound);
+  const people = await listMentionable(actor, ticket.id).catch(refusedAsNotFound);
   const closed = table.statuses.find((s) => s.id === ticket.statusId)?.meaning === "CLOSED";
   // The service checks again: this only decides what is shown.
   const commenting = table.board.archived ? "archived" : actor.role !== "USER" ? "staff" : closed ? "closed" : "user";
@@ -29,6 +30,7 @@ export default async function TicketPage({ params }: PageProps<"/w/[workspaceId]
       ticket={ticket}
       comments={comments}
       commenting={commenting}
+      people={people}
       viewer={{ id: actor.id, admin: actor.role === "ADMIN" }}
       path={path}
       canEdit={canEdit}
