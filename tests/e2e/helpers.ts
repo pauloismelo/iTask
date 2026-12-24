@@ -50,7 +50,8 @@ export async function emailedLink(to: string, subject: string) {
     .poll(async () => {
       id = (await json(`${MAILPIT_URL}/api/v1/search?query=${query}`)).messages[0]?.ID ?? "";
       return id;
-    })
+      // Reset emails go out after the answer, and the server gives the mail server ten seconds.
+    }, { timeout: 15_000 })
     .not.toBe("");
   const { Text } = await json(`${MAILPIT_URL}/api/v1/message/${id}`);
   const link = (Text as string).split(/\s+/).find((word) => word.startsWith(BASE_URL));

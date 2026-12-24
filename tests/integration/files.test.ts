@@ -8,6 +8,7 @@ import { type Actor, withActor } from "@/server/db";
 import { attachFiles, checkUpload, downloadFile, listFiles, requestUpload } from "@/server/files/service";
 import { createComment, deleteComment, listComments, updateComment } from "@/server/tickets/comments";
 import { createTicket, listTickets } from "@/server/tickets/service";
+import { createSubitem } from "@/server/tickets/subitems";
 import { updateTicket } from "@/server/tickets/work";
 
 const audit = vi.hoisted(() => ({ fails: false }));
@@ -259,6 +260,59 @@ describe("attaching and downloading", () => {
       audit.fails = false;
     }
     await expect(downloadFile(ana, fileId)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+});
+
+describe("what the spec promises about files", () => {
+  it("shows another User nothing of an attached file, even asking the database", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(ana, made);
+    await attach(ana, [fileId], { ticketId: made.ticketId });
+    expect(await seen(ana, fileId)).toBe(1);
+    for (const who of [bia, outsider]) expect(await seen(who, fileId)).toBe(0);
+  });
+
+  it("lists a subitem's files on the subitem, not on its ticket", async () => {
+    const made = await setUp();
+    const sub = (await ok(createSubitem(tina, made.ticketId, { title: "Toner" }))).id;
+    const upload = await ok(made.ask(ana, {}, { boardId: made.boardId, ticketId: sub }));
+    await send(upload.url, upload.type, PDF);
+    await ok(createComment(ana, sub, { files: [upload.id] }));
+
+    expect(await listFiles(ana, sub)).toMatchObject([{ id: upload.id }]);
+    expect(await listFiles(ana, made.ticketId)).toEqual([]);
+    await expect(listFiles(bia, sub)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(downloadFile(bia, upload.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("still downloads in an archived company, which only Administrators see", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(ana, made);
+    await attach(ana, [fileId], { ticketId: made.ticketId });
+    await owner.query("UPDATE workspace SET archived_at = now() WHERE id = $1", [made.ws]);
+    await expect(downloadFile(admin, fileId)).resolves.toBeTruthy();
+    for (const who of [ana, tina]) await expect(downloadFile(who, fileId)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("never writes a signed link into the audit or activity logs", async () => {
+    const made = await setUp();
+    const fileId = await uploaded(ana, made);
+    await attach(ana, [fileId], { ticketId: made.ticketId });
+    await downloadFile(ana, fileId);
+    for (const table of ["audit_event", "activity_event"]) {
+      const written = await rows(`SELECT e::text AS row FROM ${table} e WHERE workspace_id = $1`, made.ws);
+      expect(written.length).toBeGreaterThan(0);
+      expect(written.filter(({ row }) => /X-Amz|https?:\/\//.test(row))).toEqual([]);
+    }
+  });
+
+  it("allows at most 10 files on a new ticket", async () => {
+    const made = await setUp();
+    const files = Array.from({ length: 11 }, () => randomUUID());
+    expect(await createTicket(bia, made.boardId, { title: "Screen", files })).toEqual({
+      ok: false,
+      code: "INVALID_INPUT",
+    });
   });
 });
 

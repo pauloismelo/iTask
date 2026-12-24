@@ -812,9 +812,14 @@ test("a User opens a ticket with a file, and files follow who may see them", asy
   await panel.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(panel.getByRole("alert")).toContainText("is not the type its name says");
 
+  const noteFile = panel.getByRole("region", { name: "Files" }).getByRole("link", { name: "diagnosis.pdf" });
+  const noteAddress = (await noteFile.getAttribute("href"))!;
+
   await open(user, address);
   await expect(mine.getByRole("region", { name: "Files" })).toContainText("manual.pdf");
   await expect(mine).not.toContainText("diagnosis.pdf");
+  // Nor by asking for the internal note's file by its address.
+  expect((await user.request.get(new URL(noteAddress, user.url()).href, { maxRedirects: 0 })).status()).toBe(404);
 
   // The Administrator deletes a file, which leaves every list, and restores it from the trash.
   await open(admin, address);
