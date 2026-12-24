@@ -47,7 +47,9 @@ export async function requireActor({ keepExpiry = false } = {}) {
 /** For pages: sends anyone who is not signed in to sign-in. Layout and page share one lookup per request. */
 export const requirePageActor = cache(async () => {
   try {
-    return await requireActor();
+    // A page is also drawn again on its own, after other people's changes. Use of the session is
+    // counted where the person acts: in actions, and in the report of each page they open.
+    return await requireActor({ keepExpiry: true });
   } catch (error) {
     if (error instanceof NotSignedInError) redirect("/sign-in");
     throw error;

@@ -2,7 +2,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { NotSignedInError, requireActor, requireAdmin } from "@/server/actor";
+import { NotSignedInError, requireActor, requireAdmin, requirePageActor } from "@/server/actor";
 import { auth } from "@/server/auth";
 import { type Actor, withActor } from "@/server/db";
 import { AccessDeniedError } from "@/server/errors";
@@ -90,6 +90,23 @@ describe("requireActor", () => {
 
     await expect(requireActor()).rejects.toThrow(NotSignedInError);
     await expect(requireAdmin()).rejects.toThrow(NotSignedInError);
+  });
+});
+
+describe("the session's expiry", () => {
+  const expiry = async (userId: string) =>
+    (await owner.query("SELECT max(expires_at) AS at FROM session WHERE user_id = $1", [userId])).rows[0].at as Date;
+
+  it("is pushed forward by what the person does, not by drawing a page", async () => {
+    await owner.query("UPDATE session SET expires_at = now() + interval '1 day' WHERE user_id = $1", [user.userId]);
+    const before = await expiry(user.userId);
+    sendRequestAs(user.cookie);
+
+    await requirePageActor();
+    expect(await expiry(user.userId)).toEqual(before);
+
+    await requireActor();
+    expect((await expiry(user.userId)).getTime()).toBeGreaterThan(before.getTime());
   });
 });
 

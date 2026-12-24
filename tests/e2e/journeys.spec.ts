@@ -844,6 +844,63 @@ test("a User opens a ticket with a file, and files follow who may see them", asy
   await stranger.close();
 });
 
+test("an open board follows what others change, without reloading", async () => {
+  // Several rounds of waiting for the next check.
+  test.setTimeout(120_000);
+  const toBoard = async (page: Page, name = "Support") => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  };
+  // The screens ask every ten seconds.
+  const soon = { timeout: 30_000 };
+
+  await toBoard(technical);
+  await toBoard(user);
+  // What the Technical is doing stays through the updates.
+  await technical.getByRole("searchbox").fill("Live");
+  await expect(technical.getByRole("status").filter({ hasText: "No tickets match" })).toBeVisible();
+  const before = await opened(technicalEmail);
+
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Live ticket");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  const row = (page: Page) => page.getByRole("row").filter({ hasText: "Live ticket" });
+  await expect(row(user)).toBeVisible();
+  await expect(row(technical)).toBeVisible(soon);
+  await expect(technical.getByRole("searchbox")).toHaveValue("Live");
+  await expect(technical.getByRole("searchbox")).toBeFocused();
+
+  const status = row(technical).getByRole("combobox", { name: /^Status of/ });
+  await status.selectOption({ label: "Resolved" });
+  await saved(status);
+  await expect(row(user)).toContainText("Resolved", soon);
+  // Drawing the board again is not opening it.
+  expect(await opened(technicalEmail)).toEqual(before);
+
+  // A board deleted under someone's eyes.
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByLabel("Board name").fill("Short lived");
+  await admin.getByRole("button", { name: "Create board" }).click();
+  const listed = admin.getByRole("main").getByRole("listitem").filter({ hasText: "Short lived" });
+  await expect(listed).toBeVisible();
+  await toBoard(user, "Short lived");
+  admin.once("dialog", (dialog) => dialog.accept());
+  await listed.getByRole("button", { name: "Delete" }).click();
+  await expect(listed).toHaveCount(0);
+  await expect(user.getByRole("main").getByRole("alert")).toHaveText("This board is no longer available.", soon);
+
+  // A session that ended: the next check goes to sign-in.
+  const elsewhere = await (await user.context().browser()!.newContext()).newPage();
+  await open(elsewhere, "/sign-in");
+  await signIn(elsewhere, password);
+  await expect(elsewhere.getByRole("heading", { name: "Welcome, Uma User" })).toBeVisible();
+  await toBoard(elsewhere);
+  await elsewhere.context().clearCookies();
+  await elsewhere.waitForURL("**/sign-in**", soon);
+  await elsewhere.context().close();
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

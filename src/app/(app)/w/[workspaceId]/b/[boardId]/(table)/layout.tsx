@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { BoardUpdates } from "@/components/boards/board-updates";
 import { NewTicketForm } from "@/components/tickets/new-ticket-form";
 import { TicketGroups } from "@/components/tickets/ticket-groups";
 import { noteOpened } from "@/server/activity/opened";
@@ -10,7 +11,7 @@ import { loadBoard } from "./load";
 // No Suspense around the checks: nothing may be streamed before them, or a refusal would answer 200.
 export default async function BoardLayout({ children, params }: LayoutProps<"/w/[workspaceId]/b/[boardId]">) {
   const { workspaceId, boardId } = await params;
-  const { actor, company, table, canEdit, path } = await loadBoard(workspaceId, boardId);
+  const { actor, company, table, stamp, canEdit, path } = await loadBoard(workspaceId, boardId);
   // Here and not in loadBoard: a ticket opened from the table does not open the board again.
   await noteOpened(actor, "board.viewed", {
     workspaceId: company.id,
@@ -24,7 +25,7 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
   const isStaff = actor.role !== "USER";
 
   return (
-    <>
+    <BoardUpdates key={table.board.id} boardId={table.board.id} stamp={stamp}>
       <Link href={`/w/${company.id}`} className="text-sm underline underline-offset-4">
         {t("back", { company: company.name })}
       </Link>
@@ -49,6 +50,6 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
         <TicketGroups table={table} path={path} canEdit={canEdit} me={actor.id} />
       )}
       {children}
-    </>
+    </BoardUpdates>
   );
 }

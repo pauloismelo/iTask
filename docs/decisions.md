@@ -42,6 +42,7 @@
 | How a change appears | The screen updates and highlights it | Product decision |
 | Two people editing a typed field | Warn before overwriting; the server refuses too | Product decision |
 | Update checks and sessions | A check neither counts as a view nor extends the session | A forgotten open tab must not stay signed in |
+| What extends a session | Opening a page (reported by the browser) and actions; drawing a page does not | A screen is also drawn again on its own, after other people's changes |
 
 ## Open: not needed for stage 1
 

@@ -396,7 +396,10 @@
   },
   "Board": {
     "back": "Back to {company}",
-    "readOnly": "This company is archived, so nothing in it can change."
+    "readOnly": "This company is archived, so nothing in it can change.",
+    "paused": "Updates paused",
+    "gone": "This board is no longer available.",
+    "home": "Go to the home page"
   },
   "ColumnTypes": {
     "TEXT": "Text",

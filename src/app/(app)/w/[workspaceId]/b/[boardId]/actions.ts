@@ -1,7 +1,9 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { askActor, asActor } from "@/server/actions";
+import { requireActor } from "@/server/actor";
 import { addColumnFiles, removeColumnFile } from "@/server/files/column";
 import { requestUpload } from "@/server/files/service";
 import { deleteFile } from "@/server/files/trash";
@@ -14,6 +16,16 @@ import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tic
 
 type TicketInput = { title: string; description: string; priority: string; groupId?: string; files: string[] };
 type TicketChange = { title?: string; description?: string; priority?: string; statusId?: string };
+
+/**
+ * Draws the screen again after someone else's change. The person did not ask for it, so it does not
+ * keep them signed in; and as an action, it is not recorded as opening anything. It fails when the
+ * session has ended, and the next check sends them to sign in.
+ */
+export async function reloadAction() {
+  await requireActor({ keepExpiry: true });
+  refresh();
+}
 
 export async function createTicketAction(boardId: string, input: TicketInput) {
   return asActor((actor) => createTicket(actor, String(boardId), input));

@@ -357,9 +357,12 @@ function TypedValue({
   // What the field last held that was saved, or sent to be.
   const sent = useRef(value);
 
+  // A field that is focused but untouched follows too, or leaving it would save the old value back.
   useEffect(() => {
+    const input = field.current!;
+    const untouched = input.value === sent.current && !input.validity.badInput;
     sent.current = value;
-    if (field.current && document.activeElement !== field.current) field.current.value = value;
+    if (untouched || document.activeElement !== input) input.value = value;
   }, [value]);
 
   function commit() {
@@ -422,9 +425,11 @@ function TimelineValue({
   const inputs = () => [...fields.current!.querySelectorAll("input")];
 
   useEffect(() => {
-    sent.current = `${start}/${end}`;
-    if (fields.current!.contains(document.activeElement)) return;
     const [first, last] = inputs();
+    const untouched =
+      `${first.value}/${last.value}` === sent.current && !first.validity.badInput && !last.validity.badInput;
+    sent.current = `${start}/${end}`;
+    if (!untouched && fields.current!.contains(document.activeElement)) return;
     first.value = start;
     last.value = end;
   }, [start, end]);
