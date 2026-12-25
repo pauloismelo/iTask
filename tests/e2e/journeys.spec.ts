@@ -1358,6 +1358,85 @@ test("a Technical changes dates on the Calendar, and the User sees the new day",
   await expect(ticket(technical, 5)).toHaveCount(0);
 });
 
+test("the Calendar follows others, and interrupts neither a drag nor a date being typed", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const toMarch = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+    await open(page, `${new URL(page.url()).pathname}?view=calendar&month=2026-03`);
+    await expect(page.getByRole("heading", { name: "March 2026" })).toBeVisible();
+  };
+  const ticket = (page: Page, date: number) =>
+    page
+      .getByRole("listitem", { name: new RegExp(`March ${date}, 2026`) })
+      .getByRole("listitem")
+      .filter({ hasText: "Printer has no paper" });
+  const news = (page: Page) =>
+    page.getByRole("region", { name: "No date" }).getByRole("listitem").filter({ hasText: "Calendar news" });
+  const setDue = async (date: string) => {
+    await admin.getByRole("button", { name: "Dates of ticket #2" }).click();
+    const field = admin.getByLabel("Due of ticket #2");
+    await field.fill(date);
+    await field.press("Enter");
+    await saved(field);
+    await field.press("Escape");
+  };
+  await toMarch(technical);
+  await toMarch(admin);
+
+  // A ticket that someone else creates appears, highlighted.
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Calendar news");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await expect(news(technical)).toBeVisible(soon);
+  await expect(news(technical)).toHaveAttribute("data-fresh", "true");
+
+  // A date being typed stays as it is, with the keyboard, while another ticket moves.
+  await news(technical)
+    .getByRole("button", { name: /^Dates of/ })
+    .click();
+  const typing = technical.getByLabel(/^Due of ticket/);
+  await typing.fill("2026-03-27");
+  await setDue("2026-03-04");
+  await expect(ticket(technical, 4)).toBeVisible(soon);
+  await expect(ticket(technical, 4)).toHaveAttribute("data-fresh", "true");
+  await expect(ticket(admin, 4)).not.toHaveAttribute("data-fresh");
+  await expect(typing).toBeFocused();
+  await expect(typing).toHaveValue("2026-03-27");
+  await expect(news(technical)).toBeVisible();
+  await typing.press("Escape");
+  await expect(typing).toHaveValue("");
+
+  // Deleted by someone else, it goes, and its date field with it.
+  await expect(news(admin)).toBeVisible(soon);
+  await news(admin).getByRole("link").click();
+  admin.once("dialog", (dialog) => dialog.accept());
+  await admin
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Delete ticket/ })
+    .click();
+  await expect(technical.getByRole("listitem").filter({ hasText: "Calendar news" })).toHaveCount(0, soon);
+  await expect(typing).toHaveCount(0);
+
+  if (test.info().project.name === "phone") return;
+  // While a ticket is carried the month holds still; let go, it shows what arrived.
+  await toMarch(admin);
+  const dataTransfer = await technical.evaluateHandle(() => new DataTransfer());
+  const announced = technical.getByRole("status").filter({ hasText: "Updated with other people" });
+  await expect(announced).toHaveCount(0);
+  await ticket(technical, 4).dispatchEvent("dragstart", { dataTransfer });
+  await setDue("2026-03-06");
+  await expect(announced).toBeVisible(soon);
+  await expect(ticket(technical, 4)).toBeVisible();
+  await expect(ticket(technical, 6)).toHaveCount(0);
+  await ticket(technical, 4).dispatchEvent("dragend", { dataTransfer });
+  await expect(ticket(technical, 6)).toBeVisible();
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

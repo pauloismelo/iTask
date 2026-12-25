@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type DateTimeFormatOptions, useFormatter, useTranslations } from "next-intl";
-import { useId, useOptimistic, useState, useTransition } from "react";
+import { useCallback, useId, useOptimistic, useState, useTransition } from "react";
 import { setValueAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
 import { covers, moved, monthDays, shiftMonth, todayIn } from "@/lib/calendar";
@@ -65,6 +66,11 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   // What was seen is also what the change is checked against.
   const [drag, setDrag] = useState<{ id: string; from?: string; table: Table }>();
   const table = drag?.table ?? latest;
+  const fresh = useFresh(
+    latest.groups
+      .flatMap((group) => group.tickets)
+      .map((ticket) => ({ id: ticket.id, version: JSON.stringify(ticket) })),
+  );
   const t = useTranslations("Calendar");
   const format = useFormatter();
   const columnId = useId();
@@ -75,6 +81,9 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   const [over, setOver] = useState<string>();
   // The ticket whose date fields are open.
   const [editing, setEditing] = useState<string>();
+  // The same function at each drawing: a new one would be called again, and take the keyboard from
+  // the date being typed.
+  const focusOnOpen = useCallback((element: HTMLElement | null) => element?.focus(), []);
   const drags = useCanDrag() && canEdit;
 
   const columns = table.columns.filter((column) => column.type === "DATE" || column.type === "TIMELINE");
@@ -135,7 +144,8 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
           setDrag(undefined);
           setOver(undefined);
         }}
-        className={`flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1 text-foreground ${drags ? "cursor-grab" : ""}`}
+        data-fresh={fresh.has(ticket.id) || undefined}
+        className={`flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1 text-foreground ${drags ? "cursor-grab" : ""} ${FRESH}`}
       >
         <Tag color={status.color}>
           <span className="sr-only">{status.name}</span>
@@ -212,7 +222,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
           key={`${edited.id}-${column.id}`}
           aria-label={t("datesOf", { number: edited.number })}
           tabIndex={-1}
-          ref={(element) => element?.focus()}
+          ref={focusOnOpen}
           onKeyDown={(event) => event.key === "Escape" && close()}
           className="flex flex-col items-start gap-2 rounded-lg border p-3"
         >
