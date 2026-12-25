@@ -327,6 +327,21 @@
     "removeDate": "Remove date",
     "close": "Close"
   },
+  "Timeline": {
+    "column": "Dates from",
+    "scale": "Scale",
+    "weeks": "Weeks",
+    "months": "Months",
+    "previous": "Previous period",
+    "next": "Next period",
+    "today": "Today",
+    "noColumn": "This board has no Date or Timeline column, so there is nothing to draw on a timeline.",
+    "addColumn": "Add one in the board's settings",
+    "noDate": "No date",
+    "rows": "Tickets by date, scroll sideways",
+    "outside": "Not shown: {before} before this period, {after} after it.",
+    "bar": "{status}: {start} to {end}"
+  },
   "Tickets": {
     "subitemCount": "{count, plural, one {# subitem} other {# subitems}}",
     "columnsOfStatus": "Tickets by status, scroll sideways",
@@ -427,7 +442,8 @@
     "views": "View",
     "table": "Table",
     "kanban": "Kanban",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "timeline": "Timeline"
   },
   "ColumnTypes": {
     "TEXT": "Text",

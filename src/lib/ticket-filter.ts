@@ -7,11 +7,17 @@ export type Filters = {
   priority: string[];
   assignee: string[];
   /** How the board is shown: the table unless said otherwise. Not a filter, but it travels with them. */
-  view?: "kanban" | "calendar";
+  view?: "kanban" | "calendar" | "timeline";
   /** The Calendar's month, as YYYY-MM, and the column that places its tickets. */
   month?: string;
   column?: string;
+  /** The Timeline's scale, weeks unless said, and the day its period starts. */
+  scale?: "months";
+  from?: string;
 };
+
+/** What says how the board is looked at, not which tickets: clearing the filters leaves it. */
+export const VIEW_KEYS = ["view", "month", "column", "scale", "from"] as const;
 
 export const NO_FILTERS: Filters = { q: "", status: [], priority: [], assignee: [] };
 /** Values of the assignee filter that are not a person's ID. */
@@ -20,11 +26,19 @@ export const UNASSIGNED = "none";
 
 const LISTS = ["status", "priority", "assignee"] as const;
 
+// A day that exists: 30 February would otherwise roll over into March.
+const isDay = (text: string | null) => {
+  const time = Date.parse(`${text}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === text;
+};
+
 export function readFilters(params: URLSearchParams, statuses: { id: string }[]): Filters {
   const view = params.get("view");
   const month = params.get("month") ?? "";
   return {
-    view: view === "kanban" || view === "calendar" ? view : undefined,
+    view: view === "kanban" || view === "calendar" || view === "timeline" ? view : undefined,
+    scale: params.get("scale") === "months" ? "months" : undefined,
+    from: isDay(params.get("from")) ? params.get("from")! : undefined,
     month: /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
     column: params.get("column") ?? undefined,
     q: params.get("q") ?? "",
@@ -36,7 +50,7 @@ export function readFilters(params: URLSearchParams, statuses: { id: string }[])
 
 export function writeFilters(filters: Filters) {
   const params = new URLSearchParams();
-  for (const name of ["view", "month", "column"] as const) {
+  for (const name of VIEW_KEYS) {
     if (filters[name]) params.set(name, filters[name]);
   }
   if (filters.q) params.set("q", filters.q);

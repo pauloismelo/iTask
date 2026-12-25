@@ -1466,6 +1466,76 @@ test("a busy day shows three tickets, and the rest when asked", async () => {
   expect(await admin.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("the board as a Timeline, which a User only reads", async () => {
+  test.setTimeout(150_000);
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(user.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  const before = await opened(userEmail);
+  await user.getByRole("button", { name: "Timeline" }).click();
+  // The first Timeline column, in weeks, around today.
+  await expect(user.getByLabel("Dates from").locator("option:checked")).toHaveText("Visit");
+  await expect(user.getByRole("button", { name: "Weeks" })).toHaveAttribute("aria-pressed", "true");
+  const period = user.getByRole("heading", { level: 2 }).first();
+  const start = await period.textContent();
+  await user.getByRole("button", { name: "Next period" }).click();
+  await expect(user).toHaveURL(/from=\d{4}-\d{2}-\d{2}/);
+  await expect(period).not.toHaveText(start!);
+  await user.getByRole("button", { name: "Today" }).click();
+  await expect(period).toHaveText(start!);
+  await user.getByRole("button", { name: "Months" }).click();
+  await expect(user).toHaveURL(/scale=months/);
+  expect(await opened(userEmail)).toEqual(before);
+
+  const board = new URL(user.url()).pathname;
+  await open(user, `${board}?view=timeline&from=2026-03-02`);
+  await expect(period).toHaveText("Mar 2, 2026 – Apr 12, 2026");
+  const rows = user.getByRole("region", { name: "Tickets by date, scroll sideways" });
+  const row = rows.getByRole("listitem").filter({ hasText: "Printer has no paper" });
+  const bar = row.getByRole("img");
+  await expect(bar).toBeVisible();
+  // As wide as its days: the dates are said, and the width agrees with them.
+  const said = (await bar.getAttribute("aria-label"))!.match(/Mar (\d+), 2026 to Mar (\d+), 2026$/)!;
+  const oneDay = (await rows.getByTestId("day").first().boundingBox())!.width;
+  expect((await bar.boundingBox())!.width / oneDay).toBeCloseTo(Number(said[2]) - Number(said[1]) + 1, 0);
+  // Under its group; only their own; those without a date apart; nothing to change.
+  await expect(rows.getByRole("button", { expanded: true }).first()).toBeVisible();
+  await expect(user.getByRole("main")).not.toContainText("Server room is hot");
+  await expect(user.getByRole("region", { name: "No date" })).toContainText("Mouse does not move");
+  await expect(user.getByRole("main").locator('input[type="date"]')).toHaveCount(0);
+  await expect(user.getByRole("main").getByRole("button", { name: /^Dates of/ })).toHaveCount(0);
+
+  // The page never gets wider than the screen, and the names stay in sight while the days scroll.
+  expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  const link = row.getByRole("link");
+  const left = (await link.boundingBox())!.x;
+  await rows.evaluate((element) => (element.scrollLeft = 300));
+  expect((await link.boundingBox())!.x).toBeCloseTo(left, 0);
+
+  // Another period has no row for it, and says so.
+  await open(user, `${board}?view=timeline&from=2026-06-01`);
+  await expect(rows.getByRole("listitem").filter({ hasText: "Printer has no paper" })).toHaveCount(0);
+  await expect(user.getByText(/Not shown: \d+ before this period, \d+ after it\./)).toBeVisible();
+
+  await open(user, `${board}?view=timeline&scale=months&from=2026-01-01&column=`);
+  await user.getByLabel("Dates from").selectOption({ label: "Due" });
+  await expect(period).toHaveText("Jan 1, 2026 – Dec 31, 2026");
+  await expect(row.getByRole("img")).toHaveAccessibleName(/: (\w+ \d+, 2026) to \1$/);
+  await user.reload();
+  await expect(user.getByLabel("Dates from").locator("option:checked")).toHaveText("Due");
+  await expect(user.getByRole("button", { name: "Months" })).toHaveAttribute("aria-pressed", "true");
+
+  // A group closes; the panel opens over the Timeline and returns to it.
+  const group = await rows.locator("section").filter({ hasText: "Printer has no paper" }).getAttribute("aria-label");
+  await row.getByRole("link").click();
+  await expect(user.getByRole("dialog")).toBeVisible();
+  await user.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(user.getByRole("dialog")).toHaveCount(0);
+  await expect(period).toHaveText("Jan 1, 2026 – Dec 31, 2026");
+  await rows.getByRole("region", { name: group!, exact: true }).getByRole("button").click();
+  await expect(row).toHaveCount(0);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

@@ -5,7 +5,16 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { PRIORITIES } from "@/lib/ticket";
-import { type Filters, isFiltering, ME, NO_FILTERS, readFilters, UNASSIGNED, writeFilters } from "@/lib/ticket-filter";
+import {
+  type Filters,
+  isFiltering,
+  ME,
+  NO_FILTERS,
+  VIEW_KEYS,
+  readFilters,
+  UNASSIGNED,
+  writeFilters,
+} from "@/lib/ticket-filter";
 
 type Option = { id: string; name: string };
 
@@ -120,7 +129,10 @@ export function FilterBar({
           variant="ghost"
           size="sm"
           onClick={() => {
-            change(({ view, month, column }) => ({ ...NO_FILTERS, view, month, column }));
+            change((current) => ({
+              ...NO_FILTERS,
+              ...Object.fromEntries(VIEW_KEYS.map((key) => [key, current[key]])),
+            }));
             // The effect above leaves a focused field alone.
             if (search.current) search.current.value = "";
             search.current?.focus();
