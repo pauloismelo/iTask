@@ -1097,7 +1097,17 @@ test("the board as a Kanban, which a User only reads", async () => {
   await expect(card).toBeVisible();
   await expect(user).toHaveURL(/view=kanban/);
 
+  // A filter carries over as the search does.
+  await user.getByRole("searchbox").fill("");
+  await user.getByRole("button", { name: "Priority" }).click();
+  await user.getByRole("menuitemcheckbox", { name: "Low" }).click();
+  await user.keyboard.press("Escape");
+  await expect(columns.getByRole("listitem")).toHaveCount(0);
   await user.getByRole("button", { name: "Table" }).click();
+  await expect(user).toHaveURL(/priority=LOW/);
+  await user.getByRole("button", { name: "Clear" }).click();
+  await user.getByRole("searchbox").fill("Printer");
+
   await expect(user.getByRole("table").first()).toBeVisible();
   await expect(user.getByRole("searchbox")).toHaveValue("Printer");
   await expect(user).not.toHaveURL(/view=/);
@@ -1151,6 +1161,15 @@ test("a Technical changes tickets from their cards, and the User sees them move"
   await expect(fresh).toBeVisible(soon);
   await fresh.getByRole("button", { name: /^Take ticket/ }).click();
   await expect(fresh).toContainText("Tess Technical");
+  // An Administrator assigns from the card.
+  await toKanban(admin);
+  const assignee = admin
+    .getByRole("listitem")
+    .filter({ hasText: "Card to take" })
+    .getByRole("combobox", { name: /^Assignee of/ });
+  await assignee.selectOption({ label: "Ada Admin" });
+  await saved(assignee);
+  await expect(fresh.getByText("Ada Admin", { exact: true })).toBeVisible(soon);
   // The User's cards offer nothing to change, and cannot be dragged.
   await expect(user.getByRole("main").getByRole("combobox")).toHaveCount(0);
   await expect(user.getByRole("main").getByRole("listitem").filter({ hasText: "Card to take" })).toHaveAttribute(
