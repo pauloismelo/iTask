@@ -1646,6 +1646,89 @@ test("a Technical changes dates on the Timeline, and the User sees the new bar",
   await expect(bar(technical)).toHaveAttribute("draggable", "false");
 });
 
+test("the Timeline follows others, and interrupts neither a drag nor a date being typed", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const toMarch = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+    await open(page, `${new URL(page.url()).pathname}?view=timeline&from=2026-03-02`);
+    await expect(page.getByRole("heading", { name: /Mar 2, 2026/ })).toBeVisible();
+  };
+  const row = (page: Page) =>
+    page
+      .getByRole("region", { name: "Tickets by date, scroll sideways" })
+      .getByRole("listitem")
+      .filter({ hasText: "Printer has no paper" });
+  const bar = (page: Page) => row(page).getByRole("img");
+  const dates = (from: number, to: number) => new RegExp(`Mar ${from}, 2026 to Mar ${to}, 2026$`);
+  const news = (page: Page) =>
+    page.getByRole("region", { name: "No date" }).getByRole("listitem").filter({ hasText: "Timeline news" });
+  const setDates = async (from: number, to: number) => {
+    await admin.getByRole("button", { name: "Dates of ticket #2" }).click();
+    const fields = admin.getByRole("region", { name: "Dates of ticket #2" });
+    await fields.getByLabel("Start of Visit of ticket #2").fill(`2026-03-${String(from).padStart(2, "0")}`);
+    const end = fields.getByLabel("End of Visit of ticket #2");
+    await end.fill(`2026-03-${String(to).padStart(2, "0")}`);
+    await end.press("Enter");
+    await expect(bar(admin)).toHaveAccessibleName(dates(from, to));
+    await fields.getByRole("button", { name: "Close" }).click();
+  };
+  await toMarch(technical);
+  await toMarch(admin);
+
+  // A ticket that someone else creates appears, highlighted.
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Timeline news");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await expect(news(technical)).toBeVisible(soon);
+  await expect(news(technical)).toHaveAttribute("data-fresh", "true");
+
+  // Dates being typed stay as they are, with the keyboard, while another ticket moves.
+  await news(technical)
+    .getByRole("button", { name: /^Dates of/ })
+    .click();
+  const start = technical.getByLabel(/^Start of Visit of ticket/);
+  const end = technical.getByLabel(/^End of Visit of ticket/);
+  await start.fill("2026-03-26");
+  await end.fill("2026-03-27");
+  await setDates(9, 11);
+  await expect(bar(technical)).toHaveAccessibleName(dates(9, 11), soon);
+  await expect(row(technical)).toHaveAttribute("data-fresh", "true");
+  await expect(row(admin)).not.toHaveAttribute("data-fresh");
+  await expect(end).toBeFocused();
+  await expect(start).toHaveValue("2026-03-26");
+  await expect(end).toHaveValue("2026-03-27");
+  await expect(news(technical)).toBeVisible();
+
+  // Deleted by someone else, it goes, and its date fields with it.
+  await expect(news(admin)).toBeVisible(soon);
+  await news(admin).getByRole("link").click();
+  admin.once("dialog", (dialog) => dialog.accept());
+  await admin
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Delete ticket/ })
+    .click();
+  await expect(technical.getByRole("listitem").filter({ hasText: "Timeline news" })).toHaveCount(0, soon);
+  await expect(start).toHaveCount(0);
+
+  if (test.info().project.name === "phone") return;
+  // While a bar is carried the Timeline holds still; let go, it shows what arrived.
+  await toMarch(admin);
+  const dataTransfer = await technical.evaluateHandle(() => new DataTransfer());
+  const announced = technical.getByRole("status").filter({ hasText: "Updated with other people" });
+  await expect(announced).toHaveCount(0);
+  await bar(technical).dispatchEvent("dragstart", { dataTransfer });
+  await setDates(16, 18);
+  await expect(announced).toBeVisible(soon);
+  await expect(bar(technical)).toHaveAccessibleName(dates(9, 11));
+  await bar(technical).dispatchEvent("dragend", { dataTransfer });
+  await expect(bar(technical)).toHaveAccessibleName(dates(16, 18));
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

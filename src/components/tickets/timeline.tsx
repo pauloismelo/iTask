@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type DateTimeFormatOptions, useFormatter, useTranslations } from "next-intl";
 import { type CSSProperties, type DragEvent, useId, useState } from "react";
+import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
 import { SWATCH } from "@/lib/board-colors";
@@ -43,6 +44,11 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
   // pointer. What was seen is also what the change is checked against.
   const [drag, setDrag] = useState<Drag>();
   const table = drag?.table ?? latest;
+  const fresh = useFresh(
+    latest.groups
+      .flatMap((group) => group.tickets)
+      .map((ticket) => ({ id: ticket.id, version: JSON.stringify(ticket) })),
+  );
   const [editing, setEditing] = useState<string>();
   const canDrag = useCanDrag() && canEdit;
   const t = useTranslations("Timeline");
@@ -307,8 +313,16 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
                       const placed = place(preview, period);
                       const bar = typeof placed === "string" ? (at as Exclude<typeof at, string>) : placed;
                       return (
-                        <li key={ticket.id} className="flex border-t">
-                          <span className={`${NAMES} flex items-center gap-1 py-1`}>
+                        <li
+                          key={ticket.id}
+                          data-fresh={fresh.has(ticket.id) || undefined}
+                          className={`flex border-t ${FRESH}`}
+                        >
+                          {/* The names have a background of their own, so they are colored too. */}
+                          <span
+                            data-fresh={fresh.has(ticket.id) || undefined}
+                            className={`${NAMES} flex items-center gap-1 py-1 ${FRESH}`}
+                          >
                             {name(ticket)}
                             {button(ticket)}
                           </span>
@@ -368,7 +382,8 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
                 draggable={drags}
                 onDragStart={(event) => carry(event, ticket)}
                 onDragEnd={() => setDrag(undefined)}
-                className={`flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1 ${drags ? "cursor-grab" : ""}`}
+                data-fresh={fresh.has(ticket.id) || undefined}
+                className={`flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1 ${drags ? "cursor-grab" : ""} ${FRESH}`}
               >
                 <Tag color={statuses.get(ticket.statusId)!.color}>
                   <span className="sr-only">{statuses.get(ticket.statusId)!.name}</span>
