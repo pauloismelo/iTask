@@ -1,10 +1,10 @@
 # Stage 3B verification
 
-Date: 2026-12-25. Task E04, waiting for the live check.
+Date: 2026-12-25. Task E04, closed.
 
 ## Live check
 
-Pending: the product owner has not yet checked the live site.
+On 2026-12-25 the product owner tested the live site and reported it as tested, without listing results step by step. No problem was reported.
 
 ## Automated
 
@@ -12,7 +12,7 @@ Pending: the product owner has not yet checked the live site.
 | --- | --- |
 | `pnpm check` | 624 tests pass |
 | `pnpm test:e2e` | 27 journeys pass on desktop and on phone, on a local build |
-| CI and deploy of `main` for E01 to E03 | Succeeded |
+| CI and deploy of `main` for E01 to E04 | Succeeded |
 
 Screenshots of the Calendar from the journeys, desktop and phone, were looked at: the month, a busy day, No date and the date fields. The page is no wider than the screen.
 
