@@ -1484,6 +1484,8 @@ test("the board as a Timeline, which a User only reads", async () => {
   await expect(user.getByRole("button", { name: "Weeks" })).toHaveAttribute("aria-pressed", "true");
   const period = user.getByRole("heading", { level: 2 }).first();
   const start = await period.textContent();
+  // Today is marked even where no ticket has a bar.
+  await expect(user.getByTestId("today").first()).toBeAttached();
   await user.getByRole("button", { name: "Next period" }).click();
   await expect(user).toHaveURL(/from=\d{4}-\d{2}-\d{2}/);
   await expect(period).not.toHaveText(start!);
@@ -1491,6 +1493,7 @@ test("the board as a Timeline, which a User only reads", async () => {
   await expect(period).toHaveText(start!);
   await user.getByRole("button", { name: "Months" }).click();
   await expect(user).toHaveURL(/scale=months/);
+  await expect(user.getByTestId("today").first()).toBeAttached();
   expect(await opened(userEmail)).toEqual(before);
 
   const board = new URL(user.url()).pathname;

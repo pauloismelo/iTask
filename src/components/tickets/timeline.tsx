@@ -118,7 +118,12 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
   };
   const todayAt = daysBetween(period.first, today);
   const todayLine = todayAt >= 0 && todayAt < period.days && (
-    <span aria-hidden className="absolute inset-y-0 w-px bg-red-500" style={{ left: rem(todayAt + 0.5) }} />
+    <span
+      aria-hidden
+      data-testid="today"
+      className="absolute inset-y-0 w-px bg-red-500"
+      style={{ left: rem(todayAt + 0.5) }}
+    />
   );
 
   /** The day under the pointer, or none over the names. */
@@ -255,7 +260,9 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
         >
           <div aria-hidden className="flex border-b text-muted-foreground">
             <span className={NAMES} />
-            <span id={`${id}-days`} className="flex" style={{ width: rem(period.days) }}>
+            <span id={`${id}-days`} className="relative flex" style={{ width: rem(period.days) }}>
+              {/* Here too: a period may have no rows to draw the line on. */}
+              {todayLine}
               {headings.map((day, at) => (
                 <span
                   key={day}
@@ -338,7 +345,7 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
                               draggable={drags}
                               onDragStart={(event) => carry(event, ticket)}
                               onDragEnd={() => setDrag(undefined)}
-                              className={`absolute inset-y-1.5 z-10 flex justify-between ${SWATCH[status.color as keyof typeof SWATCH]} ${
+                              className={`absolute inset-y-1.5 z-10 flex min-w-1.5 justify-between ${SWATCH[status.color as keyof typeof SWATCH]} ${
                                 bar.cutStart ? "" : "rounded-l-md"
                               } ${bar.cutEnd ? "" : "rounded-r-md"} ${drags ? "cursor-grab" : ""}`}
                               style={{ left: rem(bar.offset), width: rem(bar.length) }}
