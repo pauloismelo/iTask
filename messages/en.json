@@ -321,7 +321,11 @@
     "noColumn": "This board has no Date or Timeline column, so there is nothing to place on a calendar.",
     "addColumn": "Add one in the board's settings",
     "noDate": "No date",
-    "more": "{count} more"
+    "more": "{count} more",
+    "datesOf": "Dates of ticket #{number}",
+    "fieldOf": "{column} of ticket #{number}",
+    "removeDate": "Remove date",
+    "close": "Close"
   },
   "Tickets": {
     "subitemCount": "{count, plural, one {# subitem} other {# subitems}}",

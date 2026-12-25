@@ -1,6 +1,6 @@
 // Dates have no time: no time zone of a person or a server may move one.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { covers, monthDays, shiftMonth, todayIn } from "@/lib/calendar";
+import { covers, moved, monthDays, shiftMonth, todayIn } from "@/lib/calendar";
 import { readFilters, writeFilters } from "@/lib/ticket-filter";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -52,6 +52,31 @@ describe("the days a value covers", () => {
     expect(covers(undefined, "2026-03-10")).toBe(false);
   });
 });
+
+describe.each(["UTC", "America/Sao_Paulo", "Pacific/Kiritimati"])(
+  "a dragged ticket, with the machine in %s",
+  (zone) => {
+    it("takes the day it is dropped on", () => {
+      vi.stubEnv("TZ", zone);
+
+      expect(moved("DATE", "2026-03-10", "2026-03-10", "2027-01-01")).toBe("2027-01-01");
+    });
+
+    it("moves a timeline whole, by as many days as it was carried", () => {
+      vi.stubEnv("TZ", zone);
+      const value = { start: "2026-03-12", end: "2026-03-14" };
+
+      // Carried by its middle day.
+      expect(moved("TIMELINE", value, "2026-03-13", "2027-01-01")).toEqual({ start: "2026-12-31", end: "2027-01-02" });
+      expect(moved("TIMELINE", value, "2026-03-12", "2026-02-27")).toEqual({ start: "2026-02-27", end: "2026-03-01" });
+    });
+
+    it("gets that date when it had none", () => {
+      expect(moved("DATE", undefined, undefined, "2026-03-10")).toBe("2026-03-10");
+      expect(moved("TIMELINE", undefined, undefined, "2026-03-10")).toEqual({ start: "2026-03-10", end: "2026-03-10" });
+    });
+  },
+);
 
 describe("the month and column in the address", () => {
   const read = (query: string) => readFilters(new URLSearchParams(query), []);

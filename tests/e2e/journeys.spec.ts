@@ -1246,6 +1246,7 @@ test("the board as a Calendar, which a User only reads", async () => {
   await expect(user.getByRole("region", { name: "No date" })).toContainText("Card to take");
   await expect(user.getByRole("main").getByRole("combobox")).toHaveCount(1);
   await expect(user.getByRole("main").locator('input[type="date"]')).toHaveCount(0);
+  await expect(user.getByRole("main").getByRole("button", { name: /^Dates of/ })).toHaveCount(0);
   // On a phone the days with nothing are left out.
   if (test.info().project.name === "phone") await expect(day("Monday, March 16, 2026")).toBeHidden();
   else await expect(day("Monday, March 16, 2026")).toBeVisible();
@@ -1265,6 +1266,96 @@ test("the board as a Calendar, which a User only reads", async () => {
   await user.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await expect(user.getByRole("dialog")).toHaveCount(0);
   await expect(user.getByRole("heading", { name: "March 2026" })).toBeVisible();
+});
+
+test("a Technical changes dates on the Calendar, and the User sees the new day", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const phone = test.info().project.name === "phone";
+  const toMarch = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+    await open(page, `${new URL(page.url()).pathname}?view=calendar&month=2026-03`);
+    await expect(page.getByRole("heading", { name: "March 2026" })).toBeVisible();
+  };
+  const ticket = (page: Page, date: number) =>
+    page
+      .getByRole("listitem", { name: new RegExp(`March ${date}, 2026`) })
+      .getByRole("listitem")
+      .filter({ hasText: "Printer has no paper" });
+  await toMarch(technical);
+  await toMarch(user);
+
+  // By the date field, which also works by keyboard and on a phone.
+  const button = technical.getByRole("button", { name: "Dates of ticket #2" });
+  await button.press("Enter");
+  const fields = technical.getByRole("region", { name: "Dates of ticket #2" });
+  await expect(fields).toBeFocused();
+  const due = fields.getByLabel("Due of ticket #2");
+  await due.fill("2026-03-18");
+  await due.press("Enter");
+  await expect(ticket(technical, 18)).toBeVisible();
+  await expect(ticket(user, 18)).toBeVisible(soon);
+  await expect(ticket(user, 10)).toHaveCount(0);
+  await due.press("Escape");
+  await expect(fields).toHaveCount(0);
+  await expect(button).toBeFocused();
+
+  // Removed, it is listed without a date.
+  await button.click();
+  await fields.getByRole("button", { name: "Remove date" }).click();
+  const undated = technical.getByRole("region", { name: "No date" }).getByRole("listitem");
+  await expect(undated.filter({ hasText: "Printer has no paper" })).toBeVisible();
+  await expect(due).toHaveValue("");
+  await due.fill("2026-03-10");
+  await due.press("Enter");
+  await fields.getByRole("button", { name: "Close" }).click();
+  await expect(ticket(technical, 10)).toBeVisible();
+
+  // Dragging is for a pointer that can: on a phone a finger scrolls.
+  await expect(ticket(technical, 10)).toHaveAttribute("draggable", phone ? "false" : "true");
+  if (phone) return;
+  const day = (date: number) => technical.getByRole("listitem", { name: new RegExp(`March ${date}, 2026`) });
+  await ticket(technical, 10).dragTo(day(11));
+  await expect(ticket(technical, 11)).toBeVisible();
+  await expect(ticket(user, 11)).toBeVisible(soon);
+
+  // A timeline moves whole, by the day it was carried from.
+  await technical.getByLabel("Dates from").selectOption({ label: "Visit" });
+  await ticket(technical, 13).dragTo(day(20));
+  for (const date of [19, 20, 21]) await expect(ticket(technical, date)).toBeVisible();
+  await expect(ticket(technical, 12)).toHaveCount(0);
+
+  // From No date, it starts and ends on the day it is dropped on.
+  const card = technical.getByRole("listitem").filter({ hasText: "Card to take" });
+  await card.dragTo(day(24));
+  await expect(day(24).getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible();
+  await expect(day(25).getByRole("listitem")).toHaveCount(0);
+
+  // A change that does not get through: the ticket goes back, and says why.
+  await technical.route("**/b/**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await ticket(technical, 20).dragTo(day(27));
+  await expect(technical.getByRole("alert").filter({ hasText: "#2" })).toContainText("Something went wrong");
+  await expect(ticket(technical, 20)).toBeVisible();
+  await expect(ticket(technical, 27)).toHaveCount(0);
+  await technical.unroute("**/b/**");
+
+  // Someone else changes the date while it is being carried: theirs stays.
+  await toMarch(admin);
+  await admin.getByLabel("Dates from").selectOption({ label: "Visit" });
+  const dataTransfer = await technical.evaluateHandle(() => new DataTransfer());
+  await ticket(technical, 19).dispatchEvent("dragstart", { dataTransfer });
+  await admin.getByRole("button", { name: "Dates of ticket #2" }).first().click();
+  const end = admin.getByLabel("End of Visit of ticket #2");
+  await end.fill("2026-03-23");
+  await end.press("Enter");
+  await expect(ticket(admin, 23)).toBeVisible();
+  await day(5).dispatchEvent("dragover", { dataTransfer });
+  await day(5).dispatchEvent("drop", { dataTransfer });
+  await expect(technical.getByRole("alert").filter({ hasText: "#2" })).toContainText("Someone else changed this");
+  await expect(ticket(technical, 23)).toBeVisible(soon);
+  await expect(ticket(technical, 5)).toHaveCount(0);
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {

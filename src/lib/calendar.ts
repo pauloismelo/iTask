@@ -33,3 +33,15 @@ export function covers(value: CellValue | undefined, day: string) {
   const { start, end } = value as Timeline;
   return start <= day && day <= end;
 }
+
+/**
+ * The value of a ticket carried from one day of the month to another. A Timeline moves whole, by the
+ * days between the two. Without a date there is no day it came from, and it starts and ends here.
+ */
+export function moved(type: "DATE" | "TIMELINE", value: CellValue | undefined, from: string | undefined, to: string) {
+  if (type === "DATE") return to;
+  if (!value || !from) return { start: to, end: to };
+  const by = parse(to) - parse(from);
+  const { start, end } = value as Timeline;
+  return { start: text(parse(start) + by), end: text(parse(end) + by) };
+}

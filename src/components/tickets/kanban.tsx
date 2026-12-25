@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { updateTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
@@ -13,23 +13,10 @@ import type { listTickets } from "@/server/tickets/service";
 import { Assignee } from "./controls";
 import { BoardFilters } from "./board-filters";
 import { PRIORITY_COLOR, Tag } from "./tag";
+import { useCanDrag } from "./use-can-drag";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
 type Props = { table: Table; path: string; canEdit: boolean; me: string };
-
-const FINE = "(pointer: fine)";
-const watchPointer = (changed: () => void) => {
-  const query = window.matchMedia(FINE);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-};
-/** Whether the pointer can drag. A finger cannot: it has to scroll the columns. */
-const useCanDrag = () =>
-  useSyncExternalStore(
-    watchPointer,
-    () => window.matchMedia(FINE).matches,
-    () => false,
-  );
 
 /**
  * Changing a card's status. The card moves at once, and goes back by itself if the server does not
