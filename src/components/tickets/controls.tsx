@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
+import { type FormEvent, useId, useOptimistic, useState, useTransition } from "react";
 import {
   addColumnFilesAction,
   assignTicketAction,
@@ -17,12 +17,21 @@ import {
 import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { type CellValue, type ColumnType, type Person, type StoredFile, type Timeline, VALUE_TEXT_MAX } from "@/lib/column";
+import {
+  type CellValue,
+  type ColumnType,
+  type Person,
+  type StoredFile,
+  type Timeline,
+  VALUE_TEXT_MAX,
+} from "@/lib/column";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { FileList } from "./file-list";
 import { ACCEPT } from "./file-picker";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { uploadFiles } from "./upload";
+import { Conflict, useHeld } from "./use-held";
+import { ValueText } from "./value-text";
 
 const control = "min-w-0 max-w-full rounded-lg border border-input bg-background px-2 text-sm";
 
@@ -49,7 +58,8 @@ function useChange() {
       const result = await action().catch(() => undefined);
       if (result?.ok) return after?.();
       const message = errors(result ? result.code : "UNAVAILABLE");
-      setError(message);
+      // The field itself says that someone else changed it, and shows what to.
+      if (result?.code !== "CHANGED") setError(message);
       refused?.(message);
     });
   }
@@ -228,40 +238,13 @@ export function TitleCell({
   canEdit: boolean;
 }) {
   const t = useTranslations("Tickets");
-  const { run, pending, message } = useChange();
   const query = useSearchParams().toString();
   const [editing, setEditing] = useState(false);
   // Set once the field has been open, so closing it gives the focus back to the button.
   const [returning, setReturning] = useState(false);
 
   if (editing) {
-    return (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          const next = String(new FormData(event.currentTarget).get("title"));
-          run(
-            () => updateTicketAction(ticketId, { title: next }),
-            undefined,
-            () => setEditing(false),
-          );
-        }}
-      >
-        <input
-          name="title"
-          defaultValue={title}
-          maxLength={TITLE_MAX}
-          required
-          autoFocus
-          autoComplete="off"
-          readOnly={pending}
-          aria-label={t("titleOf", { number })}
-          onKeyDown={(event) => event.key === "Escape" && setEditing(false)}
-          className={`${control} h-8 w-full`}
-        />
-        {message}
-      </form>
-    );
+    return <TitleForm ticketId={ticketId} number={number} title={title} close={() => setEditing(false)} />;
   }
   return (
     <span className="block">
@@ -292,6 +275,71 @@ export function TitleCell({
   );
 }
 
+/** Renaming in the table. It starts from the title as it is when opened. */
+function TitleForm({
+  ticketId,
+  number,
+  title,
+  close,
+}: {
+  ticketId: string;
+  number: number;
+  title: string;
+  close: () => void;
+}) {
+  const t = useTranslations("Tickets");
+  const { run, pending, message } = useChange();
+  const held = useHeld(title);
+
+  function save(expected: string) {
+    run(
+      () => updateTicketAction(ticketId, { title: held.text, expected: { title: expected } }),
+      undefined,
+      () => {
+        held.finish(true);
+        close();
+      },
+      () => held.finish(false),
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (held.conflict || pending) return;
+        held.start();
+        save(held.seen);
+      }}
+      className="flex min-w-0 flex-col gap-1"
+    >
+      <input
+        value={held.text}
+        onChange={(event) => held.type(event.target.value)}
+        maxLength={TITLE_MAX}
+        required
+        autoFocus
+        autoComplete="off"
+        readOnly={pending}
+        aria-label={t("titleOf", { number })}
+        onKeyDown={(event) => event.key === "Escape" && close()}
+        className={`${control} h-8 w-full`}
+      />
+      {held.conflict && (
+        <Conflict
+          theirs={title}
+          onKeep={() => {
+            held.keep();
+            save(title);
+          }}
+          onUse={held.use}
+        />
+      )}
+      {message}
+    </form>
+  );
+}
+
 /** The title or description in the panel: typed freely, then saved with a button. */
 export function TextEditor({
   ticketId,
@@ -305,23 +353,27 @@ export function TextEditor({
   const t = useTranslations("Tickets");
   const { run, pending, message } = useChange();
   const id = useId();
-  // Untouched, or saved as typed, it follows the server. What is being typed stays.
-  const [held, setHeld] = useState({ from: value, text: value });
-  if (held.from !== value) {
-    const follows = held.text === held.from || held.text.trim() === value;
-    setHeld({ from: value, text: follows ? value : held.text });
-  }
-  const { text } = held;
-  const setText = (next: string) => setHeld((current) => ({ ...current, text: next }));
+  const held = useHeld(value);
   const props = {
     id,
-    value: text,
-    onChange: (event: { target: { value: string } }) => setText(event.target.value),
+    value: held.text,
+    onChange: (event: { target: { value: string } }) => held.type(event.target.value),
   };
+
+  function save(expected: string) {
+    run(
+      () => updateTicketAction(ticketId, { [field]: held.text, expected: { [field]: expected } }),
+      undefined,
+      () => held.finish(true),
+      () => held.finish(false),
+    );
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    run(() => updateTicketAction(ticketId, { [field]: text }));
+    if (held.conflict || pending) return;
+    held.start();
+    save(held.seen);
   }
 
   return (
@@ -332,8 +384,18 @@ export function TextEditor({
       ) : (
         <textarea {...props} rows={6} maxLength={DESCRIPTION_MAX} className={`${control} w-full py-2`} />
       )}
+      {held.conflict && (
+        <Conflict
+          theirs={value}
+          onKeep={() => {
+            held.keep();
+            save(value);
+          }}
+          onUse={held.use}
+        />
+      )}
       {message}
-      {text !== value && (
+      {held.text !== value && !held.conflict && (
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? t("saving") : t(field === "title" ? "saveTitle" : "saveDescription")}
         </Button>
@@ -357,61 +419,68 @@ function TypedValue({
   type: keyof typeof INPUT_TYPE;
   label: string;
   value: string;
-  save: (value: string) => Promise<Outcome>;
+  save: (value: string, expected: string) => Promise<Outcome>;
 }) {
   const { run, pending, message } = useChange();
-  const field = useRef<HTMLInputElement>(null);
-  // What the field last held that was saved, or sent to be.
-  const sent = useRef(value);
+  const held = useHeld(value);
 
-  // A field that is focused but untouched follows too, or leaving it would save the old value back.
-  useEffect(() => {
-    const input = field.current!;
-    const untouched = input.value === sent.current && !input.validity.badInput;
-    sent.current = value;
-    if (untouched || document.activeElement !== input) input.value = value;
-  }, [value]);
-
-  function commit() {
-    const input = field.current!;
-    if (input.validity.badInput || input.value === sent.current) return;
-    const next = input.value;
-    const previous = sent.current;
-    sent.current = next;
+  function send(expected: string) {
     run(
-      () => save(next),
+      () => save(held.text, expected),
       undefined,
-      undefined,
-      () => (sent.current = previous),
+      () => held.finish(true),
+      () => held.finish(false),
     );
+  }
+
+  function commit(input: HTMLInputElement) {
+    if (input.validity.badInput || held.conflict || held.text === held.seen) return;
+    held.start();
+    send(held.seen);
   }
 
   return (
     <span className="block">
       <input
-        ref={field}
         type={INPUT_TYPE[type]}
         step={type === "NUMBER" ? "any" : undefined}
         maxLength={type === "TEXT" ? VALUE_TEXT_MAX : undefined}
-        defaultValue={value}
+        value={held.text}
+        onChange={(event) => held.type(event.target.value)}
         aria-label={label}
         aria-busy={pending}
         autoComplete="off"
-        onBlur={commit}
+        onBlur={(event) => commit(event.currentTarget)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
+          if (event.key === "Enter") commit(event.currentTarget);
           // Only when there is something to undo: otherwise Escape still closes the panel.
-          if (event.key === "Escape" && event.currentTarget.value !== sent.current) {
-            event.currentTarget.value = sent.current;
+          if (event.key === "Escape" && held.text !== held.seen) {
+            held.use();
             event.stopPropagation();
           }
         }}
         className={`${control} h-8 w-full`}
       />
+      {held.conflict && (
+        <Conflict
+          theirs={value && <ValueText type={type} value={value} />}
+          onKeep={() => {
+            held.keep();
+            send(value);
+          }}
+          onUse={held.use}
+        />
+      )}
       {message}
     </span>
   );
 }
+
+/** A pair of dates as one typed text, with nothing between them when both are empty. */
+const pair = (text: string): Timeline => {
+  const [start, end] = text.split("/");
+  return { start, end };
+};
 
 /** Two dates saved together, on leaving the pair or pressing Enter. */
 function TimelineValue({
@@ -421,61 +490,64 @@ function TimelineValue({
 }: {
   label: string;
   value?: Timeline;
-  save: (value: Timeline) => Promise<Outcome>;
+  save: (value: Timeline, expected: Timeline) => Promise<Outcome>;
 }) {
   const t = useTranslations("Tickets");
   const { run, pending, message } = useChange();
-  const fields = useRef<HTMLSpanElement>(null);
-  const start = value?.start ?? "";
-  const end = value?.end ?? "";
-  const sent = useRef(`${start}/${end}`);
-  const inputs = () => [...fields.current!.querySelectorAll("input")];
+  const held = useHeld(`${value?.start ?? ""}/${value?.end ?? ""}`);
+  const shown = pair(held.text);
 
-  useEffect(() => {
-    const [first, last] = inputs();
-    const untouched =
-      `${first.value}/${last.value}` === sent.current && !first.validity.badInput && !last.validity.badInput;
-    sent.current = `${start}/${end}`;
-    if (!untouched && fields.current!.contains(document.activeElement)) return;
-    first.value = start;
-    last.value = end;
-  }, [start, end]);
-
-  function commit() {
-    const [first, last] = inputs();
-    const next = `${first.value}/${last.value}`;
-    if (first.validity.badInput || last.validity.badInput || next === sent.current) return;
-    const previous = sent.current;
-    sent.current = next;
+  function send(expected: Timeline) {
     run(
-      () => save({ start: first.value, end: last.value }),
+      () => save(shown, expected),
       undefined,
-      undefined,
-      () => (sent.current = previous),
+      () => held.finish(true),
+      () => held.finish(false),
     );
+  }
+
+  function commit(fields: HTMLElement) {
+    const halfTyped = [...fields.querySelectorAll("input")].some((input) => input.validity.badInput);
+    if (halfTyped || held.conflict || held.text === held.seen) return;
+    held.start();
+    send(pair(held.seen));
   }
 
   return (
     <span className="block">
       <span
-        ref={fields}
         role="group"
         aria-label={label}
         aria-busy={pending}
         className="flex flex-wrap gap-1"
-        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && commit()}
-        onKeyDown={(event) => event.key === "Enter" && commit()}
+        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && commit(event.currentTarget)}
+        onKeyDown={(event) => event.key === "Enter" && commit(event.currentTarget)}
       >
         {(["start", "end"] as const).map((side) => (
           <input
             key={side}
             type="date"
-            defaultValue={side === "start" ? start : end}
+            value={shown[side]}
+            onChange={(event) =>
+              held.type(
+                `${side === "start" ? event.target.value : shown.start}/${side === "end" ? event.target.value : shown.end}`,
+              )
+            }
             aria-label={t(side === "start" ? "startOf" : "endOf", { label })}
             className={`${control} h-8 flex-1`}
           />
         ))}
       </span>
+      {held.conflict && (
+        <Conflict
+          theirs={value && <ValueText type="TIMELINE" value={value} />}
+          onKeep={() => {
+            held.keep();
+            send(value ?? { start: "", end: "" });
+          }}
+          onUse={held.use}
+        />
+      )}
       {message}
     </span>
   );
@@ -563,7 +635,8 @@ export function ValueEditor({
   people: Person[];
 }) {
   const t = useTranslations("Tickets");
-  const save = (next: string | Timeline) => setValueAction(ticketId, column.id, next);
+  const save = (next: string | Timeline, expected?: string | Timeline) =>
+    setValueAction(ticketId, column.id, next, expected);
 
   if (column.type === "FILE") {
     const files = (value as StoredFile[] | undefined) ?? [];
@@ -577,7 +650,12 @@ export function ValueEditor({
     // Someone who has since left keeps their name until another is chosen.
     const known = person && !people.some((p) => p.id === person.id) ? [person, ...people] : people;
     return (
-      <Choice label={label} value={person?.id ?? ""} options={[{ id: "", name: t("nobody") }, ...known]} save={save} />
+      <Choice
+        label={label}
+        value={person?.id ?? ""}
+        options={[{ id: "", name: t("nobody") }, ...known]}
+        save={(id) => save(id)}
+      />
     );
   }
   return <TypedValue type={column.type} label={label} value={(value as string | undefined) ?? ""} save={save} />;

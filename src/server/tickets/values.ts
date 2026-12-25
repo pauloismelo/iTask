@@ -105,8 +105,11 @@ function data(type: ColumnType, value: string | { start: string; end: string }) 
 // A person is compared and recorded by ID.
 const plain = (value: CellValue | null) => (value && typeof value === "object" && "id" in value ? value.id : value);
 
-/** Sets or clears one custom column of a ticket. An empty value clears it. */
-export async function setValue(actor: Actor, ticketId: string, columnId: string, input: unknown) {
+/**
+ * Sets or clears one custom column of a ticket. An empty value clears it. A typed one comes with what
+ * was there when editing began, so a change the person has not seen is not overwritten.
+ */
+export async function setValue(actor: Actor, ticketId: string, columnId: string, input: unknown, expected?: unknown) {
   return onTicket(actor, ticketId, "staff", async (tx, ticket) => {
     // Custom columns are of tickets, not of their subitems.
     if (ticket.parentId) return { ok: false, code: "INVALID_INPUT" };
@@ -124,6 +127,11 @@ export async function setValue(actor: Actor, ticketId: string, columnId: string,
     const before = row ? plain(cell(column.type, row)) : null;
     const done = { ok: true, data: { id: ticketId } } as const;
     if (JSON.stringify(before) === JSON.stringify(value)) return done;
+    // A choice from a list applies whatever was there.
+    if (expected !== undefined && column.type !== "PERSON") {
+      const seen = inputs[column.type].safeParse(expected);
+      if (!seen.success || JSON.stringify(before) !== JSON.stringify(seen.data)) return { ok: false, code: "CHANGED" };
+    }
     if (column.type === "PERSON" && value) {
       const allowed = await peopleOf(tx, ticket.workspaceId, value as string);
       if (allowed.length === 0) return { ok: false, code: "INVALID_VALUE" };

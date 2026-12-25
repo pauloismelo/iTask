@@ -16,7 +16,8 @@ export type WorkFailure =
   | "INVALID_COLUMN"
   | "INVALID_VALUE"
   | "TOO_MANY_FILES"
-  | "ARCHIVED";
+  | "ARCHIVED"
+  | "CHANGED";
 type Result = { ok: true; data: { id: string } } | { ok: false; code: WorkFailure };
 type Change = { title?: string; description?: string; priority?: (typeof PRIORITIES)[number]; statusId?: string };
 
@@ -26,9 +27,11 @@ const schema = z
     description: z.string().trim().max(DESCRIPTION_MAX),
     priority: z.enum(PRIORITIES),
     statusId: z.string().max(100),
+    // What the person was editing from, to refuse saving over a change they have not seen.
+    expected: z.strictObject({ title: z.string().max(TITLE_MAX), description: z.string() }).partial(),
   })
   .partial()
-  .refine((change) => Object.keys(change).length > 0);
+  .refine((change) => Object.keys(change).some((key) => key !== "expected"));
 const idSchema = z.string().min(1).max(100);
 
 const stored = {
@@ -112,13 +115,21 @@ export async function updateTicket(actor: Actor, ticketId: string, input: unknow
   return onTicket(actor, ticketId, "staff", async (tx, ticket) => {
     const parsed = schema.safeParse(input);
     if (!parsed.success) return { ok: false, code: "INVALID_INPUT" };
-    const change: Change = parsed.data;
+    const { expected, ...change }: Change & { expected?: { title?: string; description?: string } } = parsed.data;
     // A subitem has no description.
     if (ticket.parentId && change.description !== undefined) return { ok: false, code: "INVALID_INPUT" };
     const { statusId } = change;
     if (statusId && !(await tx.boardStatus.count({ where: { id: statusId, boardId: ticket.boardId } }))) {
       return { ok: false, code: "INVALID_STATUS" };
     }
+    const unseen = (["title", "description"] as const).some(
+      (field) =>
+        change[field] !== undefined &&
+        expected?.[field] !== undefined &&
+        expected[field] !== ticket[field] &&
+        change[field] !== ticket[field],
+    );
+    if (unseen) return { ok: false, code: "CHANGED" };
     return save(tx, actor, ticket, "ticket.updated", change);
   });
 }

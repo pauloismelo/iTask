@@ -314,6 +314,10 @@
     "CLOSED": "Closed"
   },
   "Tickets": {
+    "theirValue": "Someone else changed this to:",
+    "theirEmpty": "(empty)",
+    "keepMine": "Keep mine",
+    "useTheirs": "Use theirs",
     "newTicket": "New ticket",
     "cancel": "Cancel",
     "title": "Title",
@@ -392,7 +396,8 @@
     "INVALID_FILE_NAME": "A file name is too long or has characters that are not accepted.",
     "INVALID_FILE_TYPE": "This type of file is not accepted.",
     "FILE_TOO_LARGE": "A file must have up to 25 MB.",
-    "TOO_MANY_FILES": "A File column holds up to 10 files per ticket."
+    "TOO_MANY_FILES": "A File column holds up to 10 files per ticket.",
+    "CHANGED": "Someone else changed this while you were editing."
   },
   "Board": {
     "back": "Back to {company}",

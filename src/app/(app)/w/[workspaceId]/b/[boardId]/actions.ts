@@ -15,7 +15,13 @@ import { setValue } from "@/server/tickets/values";
 import { assignTicket, moveTicket, takeTicket, updateTicket } from "@/server/tickets/work";
 
 type TicketInput = { title: string; description: string; priority: string; groupId?: string; files: string[] };
-type TicketChange = { title?: string; description?: string; priority?: string; statusId?: string };
+type TicketChange = {
+  title?: string;
+  description?: string;
+  priority?: string;
+  statusId?: string;
+  expected?: { title?: string; description?: string };
+};
 
 /**
  * Draws the screen again after someone else's change. The person did not ask for it, so it does not
@@ -51,8 +57,9 @@ export async function setValueAction(
   ticketId: string,
   columnId: string,
   value: string | { start: string; end: string },
+  expected?: string | { start: string; end: string },
 ) {
-  return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value));
+  return asActor((actor) => setValue(actor, String(ticketId), String(columnId), value, expected));
 }
 
 export async function createCommentAction(ticketId: string, input: { body: string; internal: boolean; mentions: string[]; files: string[] }) {

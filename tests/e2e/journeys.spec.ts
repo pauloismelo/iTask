@@ -971,6 +971,60 @@ test("an open ticket follows what others change, keeping what is being typed", a
   expect(await opened(technicalEmail)).toEqual(before);
 });
 
+test("two people type in the same field, and the second is warned", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const toBoard = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  };
+  const toTicket = async (page: Page) => {
+    await toBoard(page);
+    await page.getByRole("link", { name: "Printer has no paper" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    return page.getByRole("dialog");
+  };
+  const mine = await toTicket(technical);
+  const theirs = await toTicket(admin);
+
+  // Their change arrives while mine is half typed.
+  await mine.getByLabel("Description").fill("My account of it");
+  await theirs.getByLabel("Description").fill("Their account of it");
+  await theirs.getByRole("button", { name: "Save description" }).click();
+  await expect(mine.getByRole("alert")).toContainText("Their account of it", soon);
+  await expect(mine.getByLabel("Description")).toHaveValue("My account of it");
+  await mine.getByRole("button", { name: "Keep mine" }).click();
+  await expect(mine.getByRole("alert")).toHaveCount(0);
+  await expect(theirs.getByLabel("Description")).toHaveValue("My account of it", soon);
+
+  // And one that is saved before the next check: the server refuses, and shows theirs.
+  await mine.getByLabel("Description").fill("Mine again");
+  await theirs.getByLabel("Description").fill("Theirs again");
+  await theirs.getByRole("button", { name: "Save description" }).click();
+  await expect(theirs.getByRole("button", { name: "Save description" })).toHaveCount(0);
+  const save = mine.getByRole("button", { name: "Save description" });
+  // The update may get there first, and the warning take the button's place.
+  if (await save.isVisible()) await save.click().catch(() => {});
+  await expect(mine.getByRole("alert")).toContainText("Theirs again", soon);
+  await mine.getByRole("button", { name: "Use theirs" }).click();
+  await expect(mine.getByLabel("Description")).toHaveValue("Theirs again");
+
+  // A typed cell in the table, the same way.
+  await toBoard(technical);
+  await toBoard(admin);
+  const cost = (page: Page) => page.getByLabel("Cost of ticket #2");
+  await cost(technical).fill("99");
+  await cost(admin).fill("20");
+  await cost(admin).press("Enter");
+  await saved(cost(admin));
+  const row = technical.getByRole("row").filter({ hasText: "Printer has no paper" });
+  await expect(row.getByRole("alert")).toContainText("20", soon);
+  await expect(cost(technical)).toHaveValue("99");
+  await row.getByRole("button", { name: "Use theirs" }).click();
+  await expect(cost(technical)).toHaveValue("20");
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();
