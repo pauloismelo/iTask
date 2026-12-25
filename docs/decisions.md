@@ -53,6 +53,10 @@
 | Changing a date on the Calendar | Drag and drop, and date fields on the ticket | Product decision |
 | Timeline on the Calendar | On each of its days; dragging moves it whole | Product decision, as monday does |
 | Creating from a day | Not in 3B | Product decision |
+| Timeline scales | Weeks and months | Product decision |
+| Timeline rows | Under the board's groups | Product decision, as monday does |
+| Editing on the Timeline | Move a bar and stretch its ends, on Weeks only | Product decision; a day is too narrow on Months |
+| Timeline on a phone | The same bars, scrolling sideways, no dragging | Product decision |
 
 ## Open: not needed for stage 1
 
