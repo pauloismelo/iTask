@@ -1,6 +1,10 @@
 # Stage 2C verification
 
-Date: 2026-12-25. Task C06. **Pending: the product owner's check on the live site.**
+Date: 2026-12-25. Task C06, closed.
+
+## Live check
+
+On 2026-12-25 the product owner tested the live site and reported it as tested, without listing results step by step. No problem was reported.
 
 ## Automated
 
@@ -45,5 +49,5 @@ Estimate, not a measurement: 10 people with a tab open 8 hours on 22 days make a
 
 ## Not verified
 
-- Anything signed in on the live site, including timing there.
+- Signed in on the live site, anything beyond the product owner's check, including timing there.
 - A real phone. The phone journeys use an emulated screen.

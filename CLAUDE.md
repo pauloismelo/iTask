@@ -6,7 +6,7 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 ## Current stage
 
-**Stage 2C: live updates.** Build only what `docs/stage-2/spec-2c.md` describes. Other views, SLA and notifications belong to later stages: do not add tables, screens or placeholder code for them. Stage 1 and stages 2A and 2B are complete and must keep working.
+**Stage 2C: live updates.** Build only what `docs/stage-2/spec-2c.md` describes. Other views, SLA and notifications belong to later stages: do not add tables, screens or placeholder code for them. Stage 1 and stage 2 (2A, 2B and 2C) are complete and must keep working. The next stage needs a specification approved by the product owner before any code.
 
 ## Read before working
 

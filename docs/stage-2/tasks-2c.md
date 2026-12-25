@@ -7,4 +7,4 @@ Do them in order, one at a time, as in stage 1.
 - [x] **C03. Panel updates by itself** Ticket and subitem panels: fields, subitems, comments, mentions and files. Typed text and chosen files survive an update. Deleted ticket, subitem or comment being edited.
 - [x] **C04. Highlights and announcement** New and changed rows and comments, not one's own. Screen reader message and reduced motion.
 - [x] **C05. Editing conflicts** The server refuses saving over a value changed since editing began; the warning with **Keep mine** and **Use theirs**, also when the change arrives while typing.
-- [ ] **C06. Final verification** Two-person journeys on desktop and phone, the number of queries and the time of a check, evidence, and a check on the live site.
+- [x] **C06. Final verification** Two-person journeys on desktop and phone, the number of queries and the time of a check, evidence, and a check on the live site.
