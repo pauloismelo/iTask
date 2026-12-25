@@ -1077,6 +1077,8 @@ test("the board as a Kanban, which a User only reads", async () => {
   await expect(user.getByRole("table")).toHaveCount(0);
   const card = columns.getByRole("listitem").filter({ hasText: "Printer has no paper" });
   await expect(card).toContainText("2 subitems");
+  // The columns scroll inside the page, which never gets wider than the screen.
+  expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   // Only their own, and nothing to change on a card.
   await expect(user.getByRole("main")).not.toContainText("Server room is hot");
   await expect(columns.getByRole("combobox")).toHaveCount(0);
@@ -1099,6 +1101,62 @@ test("the board as a Kanban, which a User only reads", async () => {
   await expect(user.getByRole("table").first()).toBeVisible();
   await expect(user.getByRole("searchbox")).toHaveValue("Printer");
   await expect(user).not.toHaveURL(/view=/);
+});
+
+test("a Technical changes tickets from their cards, and the User sees them move", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const phone = test.info().project.name === "phone";
+  const toKanban = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await page.getByRole("button", { name: "Kanban" }).click();
+    await expect(page.getByRole("region", { name: "Tickets by status, scroll sideways" })).toBeVisible();
+  };
+  const column = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+  const card = (page: Page, status: string) =>
+    column(page, status).getByRole("listitem").filter({ hasText: "Printer has no paper" });
+  await toKanban(technical);
+  await toKanban(user);
+  const anywhere = technical.getByRole("listitem").filter({ hasText: "Printer has no paper" });
+  const choice = anywhere.getByRole("combobox", { name: "Status of ticket #2" });
+
+  // By the list, which also works without a pointer. The keyboard stays with the card.
+  await choice.focus();
+  await choice.selectOption({ label: "Waiting on User" });
+  await expect(card(technical, "Waiting on User")).toBeVisible();
+  await expect(choice).toBeFocused();
+  await expect(card(user, "Waiting on User")).toBeVisible(soon);
+
+  // Dragging is for a pointer that can: on a phone a finger scrolls.
+  await expect(anywhere).toHaveAttribute("draggable", phone ? "false" : "true");
+  if (!phone) {
+    await anywhere.dragTo(column(technical, "In Progress"));
+    await expect(card(technical, "In Progress")).toBeVisible();
+    await expect(card(user, "In Progress")).toBeVisible(soon);
+  }
+
+  // A change that does not get through: the card goes back, and says why.
+  const before = phone ? "Waiting on User" : "In Progress";
+  await technical.route("**/b/**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await choice.selectOption({ label: "Closed" });
+  await expect(card(technical, before).getByRole("alert")).toHaveText("Something went wrong. Try again.");
+  await technical.unroute("**/b/**");
+
+  // Taking a free ticket, from its card.
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Card to take");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  const fresh = technical.getByRole("listitem").filter({ hasText: "Card to take" });
+  await expect(fresh).toBeVisible(soon);
+  await fresh.getByRole("button", { name: /^Take ticket/ }).click();
+  await expect(fresh).toContainText("Tess Technical");
+  // The User's cards offer nothing to change, and cannot be dragged.
+  await expect(user.getByRole("main").getByRole("combobox")).toHaveCount(0);
+  await expect(user.getByRole("main").getByRole("listitem").filter({ hasText: "Card to take" })).toHaveAttribute(
+    "draggable",
+    "false",
+  );
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {
