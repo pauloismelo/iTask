@@ -57,6 +57,14 @@
 | Timeline rows | Under the board's groups | Product decision, as monday does |
 | Editing on the Timeline | Move a bar and stretch its ends, on Weeks only | Product decision; a day is too narrow on Months |
 | Timeline on a phone | The same bars, scrolling sideways, no dragging | Product decision |
+| Stage 4 delivery | Three parts: the clock, notifications, emails and alerts | Each part is used before the next |
+| Scheduled SLA check (4C) | GitHub Actions, every few minutes | Free; Vercel Hobby runs cron jobs only once a day |
+| Holidays | A list for each company | Product decision |
+| First response | The first public comment by the staff, or resolving the ticket | Product decision |
+| Who sees SLA | Technicals and Administrators | Targets are internal |
+| Business hours or 24/7 | Chosen for each priority of each company | Product decision |
+| A day of a target | One working day, or 24 hours in 24/7; hours are working hours | Product decision |
+| Tickets older than the SLA | They get none | They would start already breached |
 
 ## Open: not needed for stage 1
 
