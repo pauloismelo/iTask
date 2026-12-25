@@ -158,7 +158,10 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
           className="min-w-0 flex-1 break-words underline-offset-4 hover:underline"
         >
           <span className="text-muted-foreground">#{ticket.number}</span> {ticket.title}
-          <LinkPending />
+          {/* Takes no width, or it would wrap onto a line of its own in a narrow day. */}
+          <span className="inline-block w-0 whitespace-nowrap">
+            <LinkPending />
+          </span>
         </Link>
         {canEdit && (
           <Button

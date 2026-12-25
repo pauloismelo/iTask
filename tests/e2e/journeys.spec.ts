@@ -1437,6 +1437,35 @@ test("the Calendar follows others, and interrupts neither a drag nor a date bein
   await expect(ticket(technical, 6)).toBeVisible();
 });
 
+test("a busy day shows three tickets, and the rest when asked", async () => {
+  test.setTimeout(150_000);
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(admin.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  await open(admin, `${new URL(admin.url()).pathname}?view=calendar&month=2026-03`);
+  for (const title of ["Busy day one", "Busy day two", "Busy day three", "Busy day four with a much longer title"]) {
+    await admin.getByRole("button", { name: "New ticket" }).click();
+    await admin.getByLabel("Title", { exact: true }).fill(title);
+    await admin.getByRole("button", { name: "Create ticket" }).click();
+    const listed = admin.getByRole("region", { name: "No date" }).getByRole("listitem").filter({ hasText: title });
+    // The new ticket may open in its panel.
+    if (await admin.getByRole("dialog").isVisible()) {
+      await admin.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    }
+    await listed.getByRole("button", { name: /^Dates of/ }).click();
+    const field = admin.getByLabel(/^Due of ticket/);
+    await field.fill("2026-03-17");
+    await field.press("Enter");
+    await saved(field);
+    await field.press("Escape");
+  }
+  const day = admin.getByRole("listitem", { name: "Tuesday, March 17, 2026" });
+  await expect(day.getByRole("listitem")).toHaveCount(3);
+  await day.getByRole("button", { name: "1 more" }).click();
+  await expect(day.getByRole("listitem")).toHaveCount(4);
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();
