@@ -1,10 +1,10 @@
 # Stage 3C verification
 
-Date: 2026-12-25. Task F04, waiting for the live check.
+Date: 2026-12-25. Task F04, closed.
 
 ## Live check
 
-Pending: the product owner has not yet checked the live site.
+On 2026-12-25 the product owner tested the live site and reported it as tested, without listing results step by step. No problem was reported.
 
 ## Automated
 
@@ -12,7 +12,7 @@ Pending: the product owner has not yet checked the live site.
 | --- | --- |
 | `pnpm check` | 641 tests pass |
 | `pnpm test:e2e` | 30 journeys pass on desktop and on phone, on a local build |
-| CI and deploy of `main` for F01 to F03 | Succeeded |
+| CI and deploy of `main` for F01 to F04 | Succeeded |
 
 Screenshots of the Timeline from the journeys, desktop and phone, were looked at: both scales and the date fields. The page is no wider than the screen.
 
