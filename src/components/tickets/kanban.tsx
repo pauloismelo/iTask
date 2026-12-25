@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { updateTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
 import { inKanbanOrder } from "@/lib/kanban";
 import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
@@ -57,7 +58,16 @@ function useMove(statusOf: Map<string, string>) {
 }
 
 /** One column for each status of the board. Subitems have no cards: they are seen in the panel. */
-export function Kanban({ table, path, canEdit, me }: Props) {
+export function Kanban({ table: latest, path, canEdit, me }: Props) {
+  // While a card is dragged the board holds still, or the card could be taken from under the
+  // pointer. What arrives meanwhile is drawn when it is let go.
+  const [drag, setDrag] = useState<{ id: string; table: Table }>();
+  const table = drag?.table ?? latest;
+  const fresh = useFresh(
+    latest.groups
+      .flatMap((group) => group.tickets)
+      .map((ticket) => ({ id: ticket.id, version: JSON.stringify(ticket) })),
+  );
   const t = useTranslations("Tickets");
   const priorities = useTranslations("Priorities");
   const id = useId();
@@ -72,15 +82,13 @@ export function Kanban({ table, path, canEdit, me }: Props) {
   const people = [...holders.values()].sort((a, b) => a.name.localeCompare(b.name));
   const { statusOn, move, refused } = useMove(new Map(all.map((ticket) => [ticket.id, ticket.statusId])));
   const drags = useCanDrag() && canEdit;
-  const [dragged, setDragged] = useState<string>();
   const [over, setOver] = useState<string>();
-  // A card changing column is drawn anew, so the list that was used is given the focus back.
-  const chosen = useRef<string>(undefined);
+  // A card changing column is drawn anew, so the list that had the focus gets it back.
+  const focused = useRef<string>(undefined);
   useEffect(() => {
-    if (!chosen.current) return;
-    document.getElementById(chosen.current)?.focus();
+    const list = focused.current ? document.getElementById(focused.current) : null;
+    if (list && list !== document.activeElement) list.focus();
   });
-
   return (
     <div className="flex flex-col gap-4">
       {(all.length > 0 || isFiltering(filters)) && (
@@ -89,6 +97,12 @@ export function Kanban({ table, path, canEdit, me }: Props) {
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {isFiltering(filters) && (found.length > 0 ? t("count", { count: found.length }) : t("noMatch"))}
       </p>
+      {/* A refusal of a card that is no longer in sight is still said. */}
+      {refused && !found.some((ticket) => ticket.id === refused.id) && (
+        <p role="alert" className="text-sm text-destructive">
+          {refused.message}
+        </p>
+      )}
       {/* Focusable, so columns that do not fit can be reached by keyboard. */}
       <div
         role="region"
@@ -108,7 +122,7 @@ export function Kanban({ table, path, canEdit, me }: Props) {
               className="flex w-64 shrink-0 flex-col gap-2 rounded-lg border bg-muted/40 p-2 data-over:border-ring"
               onDragOver={(event) => {
                 // Only a card of this board may be dropped.
-                if (!dragged) return;
+                if (!drag) return;
                 event.preventDefault();
                 setOver(status.id);
               }}
@@ -117,8 +131,8 @@ export function Kanban({ table, path, canEdit, me }: Props) {
               }}
               onDrop={(event) => {
                 event.preventDefault();
-                if (dragged) move(dragged, status.id);
-                setDragged(undefined);
+                if (drag) move(drag.id, status.id);
+                setDrag(undefined);
                 setOver(undefined);
               }}
             >
@@ -129,7 +143,7 @@ export function Kanban({ table, path, canEdit, me }: Props) {
                 </Tag>
                 <span className="text-muted-foreground">
                   <span aria-hidden>{cards.length}</span>
-                  <span className="sr-only">{t("cardsIn", { status: status.name, count: cards.length })}</span>
+                  <span className="sr-only">{t("count", { count: cards.length })}</span>
                 </span>
               </h2>
               <ul className="flex flex-col gap-2">
@@ -141,14 +155,15 @@ export function Kanban({ table, path, canEdit, me }: Props) {
                       // Firefox starts no drag without data.
                       event.dataTransfer.setData("text/plain", `#${ticket.number}`);
                       event.dataTransfer.effectAllowed = "move";
-                      chosen.current = undefined;
-                      setDragged(ticket.id);
+                      focused.current = undefined;
+                      setDrag({ id: ticket.id, table: latest });
                     }}
                     onDragEnd={() => {
-                      setDragged(undefined);
+                      setDrag(undefined);
                       setOver(undefined);
                     }}
-                    className={`flex flex-col gap-1.5 rounded-lg border bg-background p-2 text-sm ${drags ? "cursor-grab" : ""}`}
+                    data-fresh={fresh.has(ticket.id) || undefined}
+                    className={`flex flex-col gap-1.5 rounded-lg border bg-background p-2 text-sm ${drags ? "cursor-grab" : ""} ${FRESH}`}
                   >
                     <span className="text-muted-foreground">#{ticket.number}</span>
                     <Link
@@ -185,13 +200,13 @@ export function Kanban({ table, path, canEdit, me }: Props) {
                         id={`${id}-move-${ticket.id}`}
                         aria-label={t("statusOf", { number: ticket.number })}
                         value={status.id}
-                        onChange={(event) => {
-                          chosen.current = event.target.id;
-                          move(ticket.id, event.target.value);
+                        onChange={(event) => move(ticket.id, event.target.value)}
+                        onFocus={(event) => {
+                          focused.current = event.target.id;
                         }}
                         onBlur={(event) => {
-                          // Left by the person, not taken away by the card moving.
-                          if (event.relatedTarget) chosen.current = undefined;
+                          // Left by the person. A card taken away to another column does not say so.
+                          if (event.target.isConnected) focused.current = undefined;
                         }}
                         className="h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm"
                       >

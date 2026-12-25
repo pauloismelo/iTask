@@ -315,7 +315,6 @@
   },
   "Tickets": {
     "subitemCount": "{count, plural, one {# subitem} other {# subitems}}",
-    "cardsIn": "{status}: {count, plural, one {# ticket} other {# tickets}}",
     "columnsOfStatus": "Tickets by status, scroll sideways",
     "theirValue": "Someone else changed this to:",
     "theirEmpty": "(empty)",

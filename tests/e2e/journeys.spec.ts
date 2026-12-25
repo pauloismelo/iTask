@@ -1159,6 +1159,49 @@ test("a Technical changes tickets from their cards, and the User sees them move"
   );
 });
 
+test("the Kanban follows others, and holds still while a card is dragged", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const toKanban = async (page: Page) => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await page.getByRole("button", { name: "Kanban" }).click();
+    await expect(page.getByRole("region", { name: "Tickets by status, scroll sideways" })).toBeVisible();
+  };
+  const column = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+  const card = (page: Page) => page.getByRole("listitem").filter({ hasText: "Card to take" });
+  await toKanban(technical);
+  await toKanban(admin);
+  const theirs = card(admin).getByRole("combobox", { name: /^Status of/ });
+  // Someone else's change moves the card and highlights it; one's own does neither mark nor announce.
+  const mine = card(technical).getByRole("combobox", { name: /^Status of/ });
+  await mine.focus();
+  await theirs.selectOption({ label: "Triage" });
+  await expect(column(technical, "Triage").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible(soon);
+  await expect(card(technical)).toHaveAttribute("data-fresh", "true");
+  await expect(card(admin)).not.toHaveAttribute("data-fresh");
+  // The keyboard stays with the card.
+  await expect(mine).toBeFocused();
+
+  if (test.info().project.name === "phone") return;
+  // Half way through a drag, someone moves the same card. The events are sent one by one, so that
+  // the drag can be held open: a whole drag by the pointer is in the journey before this one.
+  const dataTransfer = await technical.evaluateHandle(() => new DataTransfer());
+  const announced = technical.getByRole("status").filter({ hasText: "Updated with other people" });
+  // The announcement of the last change has to be gone, so the next one is news.
+  await expect(announced).toHaveCount(0);
+  await card(technical).dispatchEvent("dragstart", { dataTransfer });
+  await theirs.selectOption({ label: "Closed" });
+  await expect(announced).toBeVisible(soon);
+  await expect(column(technical, "Triage").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible();
+  // Dropped, the last choice wins.
+  await column(technical, "In Progress").dispatchEvent("dragover", { dataTransfer });
+  await column(technical, "In Progress").dispatchEvent("drop", { dataTransfer });
+  await card(technical).dispatchEvent("dragend", { dataTransfer });
+  await expect(column(technical, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible();
+  await expect(column(admin, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible(soon);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();
