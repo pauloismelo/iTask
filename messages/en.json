@@ -313,6 +313,16 @@
     "RESOLVED": "Resolved",
     "CLOSED": "Closed"
   },
+  "Calendar": {
+    "column": "Dates from",
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "noColumn": "This board has no Date or Timeline column, so there is nothing to place on a calendar.",
+    "addColumn": "Add one in the board's settings",
+    "noDate": "No date",
+    "more": "{count} more"
+  },
   "Tickets": {
     "subitemCount": "{count, plural, one {# subitem} other {# subitems}}",
     "columnsOfStatus": "Tickets by status, scroll sideways",
@@ -412,7 +422,8 @@
     "updated": "Updated with other people’s changes",
     "views": "View",
     "table": "Table",
-    "kanban": "Kanban"
+    "kanban": "Kanban",
+    "calendar": "Calendar"
   },
   "ColumnTypes": {
     "TEXT": "Text",

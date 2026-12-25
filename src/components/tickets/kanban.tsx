@@ -8,10 +8,10 @@ import { updateTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/acti
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
 import { inKanbanOrder } from "@/lib/kanban";
-import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
+import { matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
 import { Assignee } from "./controls";
-import { FilterBar } from "./filter-bar";
+import { BoardFilters } from "./board-filters";
 import { PRIORITY_COLOR, Tag } from "./tag";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
@@ -76,10 +76,6 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
   const all = table.groups.flatMap((group) => group.tickets);
   const found = all.filter((ticket) => matches(ticket, filters, me));
   const groups = new Map(table.groups.map((group) => [group.id, group.name]));
-  const holders = new Map(
-    all.flatMap((x) => (x.assignee && x.assignee.id !== me ? [[x.assignee.id, x.assignee]] : [])),
-  );
-  const people = [...holders.values()].sort((a, b) => a.name.localeCompare(b.name));
   const { statusOn, move, refused } = useMove(new Map(all.map((ticket) => [ticket.id, ticket.statusId])));
   const drags = useCanDrag() && canEdit;
   const [over, setOver] = useState<string>();
@@ -91,12 +87,7 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
   });
   return (
     <div className="flex flex-col gap-4">
-      {(all.length > 0 || isFiltering(filters)) && (
-        <FilterBar filters={filters} statuses={table.statuses} people={people} />
-      )}
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">
-        {isFiltering(filters) && (found.length > 0 ? t("count", { count: found.length }) : t("noMatch"))}
-      </p>
+      <BoardFilters table={table} filters={filters} me={me} found={found.length} />
       {/* A refusal of a card that is no longer in sight is still said. */}
       {refused && !found.some((ticket) => ticket.id === refused.id) && (
         <p role="alert" className="text-sm text-destructive">

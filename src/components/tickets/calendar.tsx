@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { type DateTimeFormatOptions, useFormatter, useTranslations } from "next-intl";
+import { useId, useState } from "react";
+import { LinkPending } from "@/components/shell/link-pending";
+import { Button } from "@/components/ui/button";
+import { covers, monthDays, shiftMonth, todayIn } from "@/lib/calendar";
+import { inKanbanOrder } from "@/lib/kanban";
+import { type Filters, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
+import type { listTickets } from "@/server/tickets/service";
+import { BoardFilters } from "./board-filters";
+import { Tag } from "./tag";
+
+type Table = Awaited<ReturnType<typeof listTickets>>;
+type Ticket = Table["groups"][number]["tickets"][number];
+type Props = { table: Table; path: string; admin: boolean; me: string };
+
+/** How many tickets a day shows before the rest are folded away. */
+const SHOWN = 3;
+
+/** A month, with each ticket on the days of the chosen Date or Timeline column. */
+export function Calendar({ table, path, admin, me }: Props) {
+  const t = useTranslations("Calendar");
+  const format = useFormatter();
+  const columnId = useId();
+  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses);
+  const query = writeFilters(filters);
+  // The days unfolded to show all their tickets.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+
+  const columns = table.columns.filter((column) => column.type === "DATE" || column.type === "TIMELINE");
+  const column = columns.find((c) => c.id === filters.column) ?? columns[0];
+  if (!column) {
+    return (
+      <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-8 text-sm">
+        <p className="text-muted-foreground">{t("noColumn")}</p>
+        {admin && (
+          <Link href={`${path}/settings`} className="underline underline-offset-4">
+            {t("addColumn")}
+          </Link>
+        )}
+      </div>
+    );
+  }
+
+  const today = todayIn(table.board.timeZone);
+  const month = filters.month ?? today.slice(0, 7);
+  const found = inKanbanOrder(
+    table.groups.flatMap((group) => group.tickets).filter((ticket) => matches(ticket, filters, me)),
+  );
+  const undated = found.filter((ticket) => ticket.values[column.id] === undefined);
+  const statuses = new Map(table.statuses.map((status) => [status.id, status]));
+  const written = (day: string, options: DateTimeFormatOptions) =>
+    format.dateTime(new Date(`${day}T00:00:00Z`), { ...options, timeZone: "UTC" });
+  const days = monthDays(month);
+
+  // Read from the address itself: the drawing may be a step behind.
+  function change(edit: Partial<Filters>) {
+    const current = readFilters(new URLSearchParams(window.location.search), table.statuses);
+    window.history.replaceState(null, "", `?${writeFilters({ ...current, ...edit })}`);
+  }
+
+  const item = (ticket: Ticket) => {
+    const status = statuses.get(ticket.statusId)!;
+    return (
+      <li key={ticket.id} className="flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1">
+        <Tag color={status.color}>
+          <span className="sr-only">{status.name}</span>
+        </Tag>
+        <Link
+          href={`${path}/t/${ticket.id}${query ? `?${query}` : ""}`}
+          scroll={false}
+          className="min-w-0 break-words underline-offset-4 hover:underline"
+        >
+          <span className="text-muted-foreground">#{ticket.number}</span> {ticket.title}
+          <LinkPending />
+        </Link>
+      </li>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4 text-sm">
+      <BoardFilters table={table} filters={filters} me={me} found={found.length} />
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={columnId}>{t("column")}</label>
+        <select
+          id={columnId}
+          value={column.id}
+          onChange={(event) => change({ column: event.target.value })}
+          className="h-8 min-w-0 rounded-lg border border-input bg-background px-2"
+        >
+          {columns.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+        <span className="flex gap-1 sm:ml-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t("previous")}
+            onClick={() => change({ month: shiftMonth(month, -1) })}
+          >
+            <span aria-hidden>‹</span>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => change({ month: undefined })}>
+            {t("today")}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={t("next")}
+            onClick={() => change({ month: shiftMonth(month, 1) })}
+          >
+            <span aria-hidden>›</span>
+          </Button>
+        </span>
+      </div>
+      <h2 aria-live="polite" className="text-lg font-semibold">
+        {written(`${month}-01`, { month: "long", year: "numeric" })}
+      </h2>
+      {/* One list for both sizes: a grid of weeks, and on a phone only the days that have tickets. */}
+      <div>
+        <div aria-hidden className="hidden grid-cols-7 text-muted-foreground md:grid">
+          {days.slice(0, 7).map((day) => (
+            <span key={day} className="p-1">
+              {written(day, { weekday: "short" })}
+            </span>
+          ))}
+        </div>
+        <ol className="flex flex-col gap-2 md:grid md:grid-cols-7 md:gap-px md:rounded-lg md:border md:bg-border">
+          {days.map((day) => {
+            const tickets = found.filter((ticket) => covers(ticket.values[column.id], day));
+            const inMonth = day.startsWith(month);
+            const shown = open.has(day) ? tickets : tickets.slice(0, SHOWN);
+            return (
+              <li
+                key={day}
+                aria-label={written(day, { dateStyle: "full" })}
+                aria-current={day === today ? "date" : undefined}
+                className={`min-w-0 flex-col gap-1 rounded-lg border p-1.5 md:flex md:min-h-24 md:rounded-none md:border-0 ${
+                  inMonth ? "bg-background" : "bg-muted text-muted-foreground"
+                } ${inMonth && tickets.length > 0 ? "flex" : "hidden"}`}
+              >
+                <span aria-hidden className="md:hidden">
+                  {written(day, { weekday: "short", month: "short", day: "numeric" })}
+                </span>
+                <span
+                  aria-hidden
+                  className={`hidden w-6 rounded-full text-center md:block ${day === today ? "bg-foreground text-background" : ""}`}
+                >
+                  {Number(day.slice(8))}
+                </span>
+                {tickets.length > 0 && <ul className="flex flex-col gap-1">{shown.map(item)}</ul>}
+                {tickets.length > shown.length && (
+                  <Button variant="ghost" size="xs" onClick={() => setOpen(new Set([...open, day]))}>
+                    {t("more", { count: tickets.length - shown.length })}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {undated.length > 0 && (
+        <section aria-label={t("noDate")} className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-2">
+          <h3 className="font-medium">
+            {t("noDate")} <span className="text-muted-foreground">{undated.length}</span>
+          </h3>
+          <ul className="flex flex-col gap-1">{undated.map(item)}</ul>
+        </section>
+      )}
+    </div>
+  );
+}

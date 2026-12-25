@@ -41,7 +41,7 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
       ) : (
         <NewTicketForm boardId={table.board.id} groups={isStaff ? table.groups : undefined} />
       )}
-      <BoardViews table={table} path={path} canEdit={canEdit} me={actor.id} />
+      <BoardViews table={table} path={path} canEdit={canEdit} admin={actor.role === "ADMIN"} me={actor.id} />
       {children}
     </BoardUpdates>
   );

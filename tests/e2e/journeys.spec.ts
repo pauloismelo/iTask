@@ -1221,6 +1221,52 @@ test("the Kanban follows others, and holds still while a card is dragged", async
   await expect(column(admin, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible(soon);
 });
 
+test("the board as a Calendar, which a User only reads", async () => {
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(user.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  const before = await opened(userEmail);
+  await user.getByRole("button", { name: "Calendar" }).click();
+  // The first date column of the board, and the current month.
+  await expect(user.getByLabel("Dates from").locator("option:checked")).toHaveText("Due");
+  await expect(user.locator('[aria-current="date"]')).toHaveCount(1);
+  await user.getByRole("button", { name: "Previous month" }).click();
+  await expect(user).toHaveURL(/month=\d{4}-\d{2}/);
+  await user.getByRole("button", { name: "Today" }).click();
+  await expect(user).not.toHaveURL(/month=/);
+  expect(await opened(userEmail)).toEqual(before);
+
+  await open(user, `${new URL(user.url()).pathname}?view=calendar&month=2026-03`);
+  await expect(user.getByRole("heading", { name: "March 2026" })).toBeVisible();
+  const day = (name: string) => user.getByRole("listitem", { name });
+  const due = day("Tuesday, March 10, 2026").getByRole("link", { name: /Printer has no paper/ });
+  await expect(due).toBeVisible();
+  // Only their own, those without a date apart, and nothing to change.
+  await expect(user.getByRole("main")).not.toContainText("Server room is hot");
+  await expect(user.getByRole("region", { name: "No date" })).toContainText("Card to take");
+  await expect(user.getByRole("main").getByRole("combobox")).toHaveCount(1);
+  await expect(user.getByRole("main").locator('input[type="date"]')).toHaveCount(0);
+  // On a phone the days with nothing are left out.
+  if (test.info().project.name === "phone") await expect(day("Monday, March 16, 2026")).toBeHidden();
+  else await expect(day("Monday, March 16, 2026")).toBeVisible();
+  expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // A timeline is on each of its days.
+  await user.getByLabel("Dates from").selectOption({ label: "Visit" });
+  for (const name of ["Thursday, March 12", "Friday, March 13", "Saturday, March 14"]) {
+    await expect(day(`${name}, 2026`).getByRole("link", { name: /Printer has no paper/ })).toBeVisible();
+  }
+  await expect(day("Sunday, March 15, 2026").getByRole("link")).toHaveCount(0);
+
+  await user.reload();
+  await expect(user.getByLabel("Dates from").locator("option:checked")).toHaveText("Visit");
+  await day("Friday, March 13, 2026").getByRole("link").click();
+  await expect(user.getByRole("dialog")).toBeVisible();
+  await user.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(user.getByRole("dialog")).toHaveCount(0);
+  await expect(user.getByRole("heading", { name: "March 2026" })).toBeVisible();
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

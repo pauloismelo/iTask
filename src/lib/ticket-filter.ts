@@ -7,7 +7,10 @@ export type Filters = {
   priority: string[];
   assignee: string[];
   /** How the board is shown: the table unless said otherwise. Not a filter, but it travels with them. */
-  view?: "kanban";
+  view?: "kanban" | "calendar";
+  /** The Calendar's month, as YYYY-MM, and the column that places its tickets. */
+  month?: string;
+  column?: string;
 };
 
 export const NO_FILTERS: Filters = { q: "", status: [], priority: [], assignee: [] };
@@ -18,8 +21,12 @@ export const UNASSIGNED = "none";
 const LISTS = ["status", "priority", "assignee"] as const;
 
 export function readFilters(params: URLSearchParams, statuses: { id: string }[]): Filters {
+  const view = params.get("view");
+  const month = params.get("month") ?? "";
   return {
-    view: params.get("view") === "kanban" ? "kanban" : undefined,
+    view: view === "kanban" || view === "calendar" ? view : undefined,
+    month: /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
+    column: params.get("column") ?? undefined,
     q: params.get("q") ?? "",
     status: params.getAll("status").filter((id) => statuses.some((status) => status.id === id)),
     priority: params.getAll("priority").filter((value) => (PRIORITIES as readonly string[]).includes(value)),
@@ -29,7 +36,9 @@ export function readFilters(params: URLSearchParams, statuses: { id: string }[])
 
 export function writeFilters(filters: Filters) {
   const params = new URLSearchParams();
-  if (filters.view) params.set("view", filters.view);
+  for (const name of ["view", "month", "column"] as const) {
+    if (filters[name]) params.set(name, filters[name]);
+  }
   if (filters.q) params.set("q", filters.q);
   for (const name of LISTS) for (const value of filters[name]) params.append(name, value);
   return params.toString();
