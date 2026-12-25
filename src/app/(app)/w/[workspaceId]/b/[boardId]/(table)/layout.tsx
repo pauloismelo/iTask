@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BoardUpdates } from "@/components/boards/board-updates";
 import { NewTicketForm } from "@/components/tickets/new-ticket-form";
-import { TicketGroups } from "@/components/tickets/ticket-groups";
+import { BoardViews } from "@/components/tickets/board-views";
 import { noteOpened } from "@/server/activity/opened";
 import { loadBoard } from "./load";
 
@@ -20,7 +20,6 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
     path,
   });
   const t = await getTranslations("Board");
-  const tickets = await getTranslations("Tickets");
   const settings = await getTranslations("Settings");
   const isStaff = actor.role !== "USER";
 
@@ -42,13 +41,7 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
       ) : (
         <NewTicketForm boardId={table.board.id} groups={isStaff ? table.groups : undefined} />
       )}
-      {table.groups.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {tickets("emptyMine")}
-        </p>
-      ) : (
-        <TicketGroups table={table} path={path} canEdit={canEdit} me={actor.id} />
-      )}
+      <BoardViews table={table} path={path} canEdit={canEdit} me={actor.id} />
       {children}
     </BoardUpdates>
   );

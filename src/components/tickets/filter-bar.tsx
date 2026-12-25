@@ -120,7 +120,7 @@ export function FilterBar({
           variant="ghost"
           size="sm"
           onClick={() => {
-            change(() => NO_FILTERS);
+            change((current) => ({ ...NO_FILTERS, view: current.view }));
             // The effect above leaves a focused field alone.
             if (search.current) search.current.value = "";
             search.current?.focus();

@@ -1061,6 +1061,46 @@ test("two people type in the same field, and the second is warned", async () => 
   await expect(technical.getByRole("row").filter({ hasText: "Check the tray" })).toBeVisible();
 });
 
+test("the board as a Kanban, which a User only reads", async () => {
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await expect(user.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+  const before = await opened(userEmail);
+  await user.getByRole("searchbox").fill("Printer");
+  await user.getByRole("button", { name: "Kanban" }).click();
+
+  const columns = user.getByRole("region", { name: "Tickets by status, scroll sideways" });
+  // Every status of the board is a column, used or not.
+  for (const name of ["New", "Triage", "In Progress", "Waiting on User", "Resolved", "Closed"]) {
+    await expect(columns.getByRole("region", { name })).toBeVisible();
+  }
+  await expect(user.getByRole("table")).toHaveCount(0);
+  const card = columns.getByRole("listitem").filter({ hasText: "Printer has no paper" });
+  await expect(card).toContainText("2 subitems");
+  // Only their own, and nothing to change on a card.
+  await expect(user.getByRole("main")).not.toContainText("Server room is hot");
+  await expect(columns.getByRole("combobox")).toHaveCount(0);
+  await expect(columns.getByRole("button")).toHaveCount(0);
+  // The search came along, and the address keeps both.
+  await expect(user.getByRole("searchbox")).toHaveValue("Printer");
+  await expect(user).toHaveURL(/view=kanban/);
+  expect(await opened(userEmail)).toEqual(before);
+
+  await user.reload();
+  await expect(card).toBeVisible();
+  await card.getByRole("link").click();
+  await expect(user.getByRole("dialog")).toBeVisible();
+  await user.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(user.getByRole("dialog")).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await expect(user).toHaveURL(/view=kanban/);
+
+  await user.getByRole("button", { name: "Table" }).click();
+  await expect(user.getByRole("table").first()).toBeVisible();
+  await expect(user.getByRole("searchbox")).toHaveValue("Printer");
+  await expect(user).not.toHaveURL(/view=/);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();
