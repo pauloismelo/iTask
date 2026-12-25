@@ -49,6 +49,10 @@
 | Views | For everyone who sees the board; a User only reads | Product decision |
 | Moving a card | Drag and drop, and a status list on the card | Product decision; the list serves keyboard and phone |
 | Dates for Calendar and Timeline | A Date or Timeline column chosen by the viewer; no due date field | Product decision |
+| Calendar period | Month only, weeks from Monday | Product decision |
+| Changing a date on the Calendar | Drag and drop, and date fields on the ticket | Product decision |
+| Timeline on the Calendar | On each of its days; dragging moves it whole | Product decision, as monday does |
+| Creating from a day | Not in 3B | Product decision |
 
 ## Open: not needed for stage 1
 
