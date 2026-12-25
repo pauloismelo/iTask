@@ -6,24 +6,25 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 ## Current stage
 
-**Stage 2C: live updates.** Build only what `docs/stage-2/spec-2c.md` describes. Other views, SLA and notifications belong to later stages: do not add tables, screens or placeholder code for them. Stage 1 and stage 2 (2A, 2B and 2C) are complete and must keep working. The next stage needs a specification approved by the product owner before any code.
+**Stage 3A: Kanban view.** Build only what `docs/stage-3/spec-3a.md` describes. Calendar, Timeline, SLA and notifications belong to later parts and stages: do not add tables, screens or placeholder code for them. Stages 1 and 2 are complete and must keep working.
 
 ## Read before working
 
 | When | Read |
 | --- | --- |
-| Always | `docs/stage-2/spec-2c.md`, `docs/stage-2/tasks-2c.md` |
+| Always | `docs/stage-3/spec-3a.md`, `docs/stage-3/tasks-3a.md` |
 | Changing anything 2A built | `docs/stage-2/spec.md` |
 | Changing anything 2B built | `docs/stage-2/spec-2b.md` |
+| Changing anything 2C built | `docs/stage-2/spec-2c.md` |
 | Touching the database | `docs/03-data-model.md` |
 | Touching access rules | `docs/04-permissions.md` |
 | Changing any data | `docs/05-audit-log.md` |
 | Choosing a library or pattern | `docs/02-architecture.md`, `docs/decisions.md` |
-| Writing tests | "Tests" in `docs/stage-2/spec-2c.md`, `docs/stage-1/test-plan.md` |
+| Writing tests | "Tests" in `docs/stage-3/spec-3a.md`, `docs/stage-1/test-plan.md` |
 
 ## How to work
 
-1. Take the first unchecked task in `docs/stage-2/tasks-2c.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `c01-change-check`).
+1. Take the first unchecked task in `docs/stage-3/tasks-3a.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `d01-kanban`).
 2. Write its tests first, then the code.
 3. Run `pnpm check`. The task is done only when it passes.
 4. Check the task off and commit. Push the branch, merge it into `main` and push `main`, so `main` is always up to date and live on Vercel (https://itask-omega.vercel.app).

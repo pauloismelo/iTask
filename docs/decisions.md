@@ -45,6 +45,10 @@
 | Row being typed in | It stays in place until left, even if moved or filtered out | Drawing it elsewhere would lose the typed text |
 | Update checks and sessions | A check neither counts as a view nor extends the session | A forgotten open tab must not stay signed in |
 | What extends a session | Opening a page (reported by the browser) and actions; drawing a page does not | A screen is also drawn again on its own, after other people's changes |
+| Stage 3 delivery | Three parts: Kanban, Calendar, Timeline | Each part is used before the next |
+| Views | For everyone who sees the board; a User only reads | Product decision |
+| Moving a card | Drag and drop, and a status list on the card | Product decision; the list serves keyboard and phone |
+| Dates for Calendar and Timeline | A Date or Timeline column chosen by the viewer; no due date field | Product decision |
 
 ## Open: not needed for stage 1
 
