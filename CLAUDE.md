@@ -6,7 +6,7 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 ## Current stage
 
-**Stage 3A: Kanban view.** Build only what `docs/stage-3/spec-3a.md` describes. Calendar, Timeline, SLA and notifications belong to later parts and stages: do not add tables, screens or placeholder code for them. Stages 1 and 2 are complete and must keep working.
+**Stage 3A: Kanban view.** Build only what `docs/stage-3/spec-3a.md` describes. Calendar, Timeline, SLA and notifications belong to later parts and stages: do not add tables, screens or placeholder code for them. Stages 1 and 2 are complete and must keep working. Stage 3A is complete too: 3B needs a specification approved by the product owner before any code.
 
 ## Read before working
 

@@ -1,6 +1,10 @@
 # Stage 3A verification
 
-Date: 2026-12-25. Task D04. **Pending: the product owner's check on the live site.**
+Date: 2026-12-25. Task D04, closed.
+
+## Live check
+
+On 2026-12-25 the product owner tested the live site and reported it as tested, without listing results step by step. No problem was reported.
 
 ## Automated
 
@@ -36,7 +40,7 @@ Screenshots of the Kanban from the journeys, desktop and phone, were looked at: 
 
 ## Not verified
 
-- Anything signed in on the live site.
+- Signed in on the live site, anything beyond the product owner's check.
 - A real phone, a touch screen with a mouse, and browsers other than Chromium.
 - The Kanban in an archived company: it uses the same rule as the table to offer no changes, but no journey opens it.
 - A board with many hundreds of cards: all are drawn at once.
