@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { FreshItem, FreshList } from "@/components/boards/fresh";
 import type { listComments, listMentionable } from "@/server/tickets/comments";
 import type { listFiles } from "@/server/files/service";
 import type { getTicket, listTickets } from "@/server/tickets/service";
@@ -116,6 +117,7 @@ export async function TicketPanel(props: Props) {
       )}
       <section className="flex flex-col gap-3">
         <h3 className="font-medium">{t("subitems")}</h3>
+        <FreshList items={ticket.subitems.map((item) => ({ id: item.id, version: JSON.stringify(item) }))}>
         {ticket.subitems.length === 0 ? (
           <p className="text-muted-foreground">{t("noSubitems")}</p>
         ) : (
@@ -123,7 +125,7 @@ export async function TicketPanel(props: Props) {
             {ticket.subitems.map((item) => {
               const itemStatus = table.statuses.find((s) => s.id === item.statusId)!;
               return (
-                <li key={item.id} className="flex flex-col gap-2 p-3">
+                <FreshItem key={item.id} id={item.id} className="flex flex-col gap-2 p-3">
                   <div className="flex gap-2 break-words">
                     <span className="text-muted-foreground">#{item.number}</span>
                     <div className="min-w-0 flex-1">
@@ -168,11 +170,12 @@ export async function TicketPanel(props: Props) {
                       canTake={canEdit}
                     />
                   </div>
-                </li>
+                </FreshItem>
               );
             })}
           </ul>
         )}
+        </FreshList>
         {canEdit && <AddSubitem parentId={id} />}
       </section>
       <FilesSection files={props.files} canDelete={canDelete} />

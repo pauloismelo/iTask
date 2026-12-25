@@ -868,6 +868,10 @@ test("an open board follows what others change, without reloading", async () => 
   const row = (page: Page) => page.getByRole("row").filter({ hasText: "Live ticket" });
   await expect(row(user)).toBeVisible();
   await expect(row(technical)).toBeVisible(soon);
+  // What arrived from someone else is highlighted and announced; one's own is not.
+  await expect(row(technical)).toHaveAttribute("data-fresh", "true");
+  await expect(technical.getByRole("status").filter({ hasText: "Updated with other people" })).toBeVisible();
+  await expect(row(user)).not.toHaveAttribute("data-fresh");
   await expect(technical.getByRole("searchbox")).toHaveValue("Live");
   await expect(technical.getByRole("searchbox")).toBeFocused();
 
@@ -875,6 +879,8 @@ test("an open board follows what others change, without reloading", async () => 
   await status.selectOption({ label: "Resolved" });
   await saved(status);
   await expect(row(user)).toContainText("Resolved", soon);
+  await expect(row(user)).toHaveAttribute("data-fresh", "true");
+  await expect(row(technical)).not.toHaveAttribute("data-fresh");
   // Drawing the board again is not opening it.
   expect(await opened(technicalEmail)).toEqual(before);
 
@@ -925,7 +931,10 @@ test("an open ticket follows what others change, keeping what is being typed", a
   await mine.getByLabel("New comment").fill("Half a sentence");
   await mine.getByLabel("Title").fill("Renaming this");
   await say(theirs, "Any news?");
-  await expect(mine.getByRole("listitem").filter({ hasText: "Any news?" })).toBeVisible(soon);
+  const asked = mine.getByRole("listitem").filter({ hasText: "Any news?" });
+  await expect(asked).toBeVisible(soon);
+  await expect(asked).toHaveAttribute("data-fresh", "true");
+  await expect(theirs.getByRole("listitem").filter({ hasText: "Any news?" })).not.toHaveAttribute("data-fresh");
   await expect(mine.getByLabel("New comment")).toHaveValue("Half a sentence");
   await expect(mine.getByLabel("Title")).toHaveValue("Renaming this");
 

@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
+import { FRESH, useFresh } from "@/components/boards/fresh";
 import { Button } from "@/components/ui/button";
 import type { BoardColor } from "@/lib/board-colors";
 import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
@@ -51,6 +52,11 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
     });
   const filtering = isFiltering(filters);
   const all = table.groups.flatMap((group) => group.tickets);
+  const fresh = useFresh(
+    all
+      .flatMap((ticket) => [{ ...ticket, subitems: undefined }, ...ticket.subitems])
+      .map((item) => ({ id: item.id, version: JSON.stringify(item) })),
+  );
   const found = table.groups.map((group) => ({
     ...group,
     tickets: group.tickets.filter((ticket) => matches(ticket, filters, me)),
@@ -145,7 +151,11 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                     const expanded = open.has(ticket.id);
                     return (
                       <Fragment key={ticket.id}>
-                        <tr role="row" className="block border-t p-3 lg:table-row lg:p-0">
+                        <tr
+                          role="row"
+                          data-fresh={fresh.has(ticket.id) || undefined}
+                          className={`block border-t p-3 lg:table-row lg:p-0 ${FRESH}`}
+                        >
                           {cell("number", `#${ticket.number}`)}
                           {cell(
                             "title",
@@ -239,7 +249,8 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                               <tr
                                 key={item.id}
                                 role="row"
-                                className="ml-4 block border-t border-l-2 bg-muted/40 p-3 lg:table-row lg:border-l-0 lg:p-0"
+                                data-fresh={fresh.has(item.id) || undefined}
+                                className={`ml-4 block border-t border-l-2 bg-muted/40 p-3 lg:table-row lg:border-l-0 lg:p-0 ${FRESH}`}
                               >
                                 {cell("number", `#${item.number}`)}
                                 {cell(

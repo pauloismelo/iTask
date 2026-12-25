@@ -401,7 +401,8 @@
     "gone": "This board is no longer available.",
     "home": "Go to the home page",
     "ticketGone": "The ticket you had open is no longer available.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "updated": "Updated with other people’s changes"
   },
   "ColumnTypes": {
     "TEXT": "Text",

@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { FreshItem, FreshList } from "@/components/boards/fresh";
 import { splitLinks } from "@/lib/links";
 import { splitMentions } from "@/lib/mentions";
 import type { listComments } from "@/server/tickets/comments";
@@ -56,13 +57,21 @@ export async function Comments(props: Props) {
     <section className="flex flex-col gap-3">
       <h3 className="font-medium">{t("heading")}</h3>
       <EditingNotice present={comments.map((comment) => comment.id)}>
+      <FreshList
+        items={comments.map((c) => ({
+          id: c.id,
+          version: JSON.stringify([c.body, c.editedAt, c.files]),
+          mine: c.author.id === viewer.id,
+        }))}
+      >
       {comments.length === 0 ? (
         <p className="text-muted-foreground">{t("none")}</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {comments.map((comment) => (
-            <li
+            <FreshItem
               key={comment.id}
+              id={comment.id}
               className={`flex flex-col gap-1 rounded-lg border p-3 ${comment.internal ? "border-amber-400 bg-amber-50 dark:bg-amber-950/30" : ""}`}
             >
               <div className="flex flex-wrap items-baseline gap-x-2">
@@ -89,10 +98,11 @@ export async function Comments(props: Props) {
               )}
               </CommentText>
               {comment.files.length > 0 && <FileList files={comment.files} />}
-            </li>
+            </FreshItem>
           ))}
         </ul>
       )}
+      </FreshList>
       </EditingNotice>
       {commenting === "closed" && <p className="text-muted-foreground">{t("closed")}</p>}
       {/* Always here: what was typed stays if the ticket closes meanwhile, and sending says why not. */}
