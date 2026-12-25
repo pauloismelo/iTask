@@ -3,21 +3,34 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type DateTimeFormatOptions, useFormatter, useTranslations } from "next-intl";
-import { type CSSProperties, useId, useState } from "react";
+import { type CSSProperties, type DragEvent, useId, useState } from "react";
 import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
 import { SWATCH } from "@/lib/board-colors";
-import { todayIn } from "@/lib/calendar";
+import type { CellValue } from "@/lib/column";
+import { moved, todayIn } from "@/lib/calendar";
 import { inKanbanOrder } from "@/lib/kanban";
 import { type Filters, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
-import { addDays, daysBetween, periodOf, place, type Scale, shiftPeriod, spanOf } from "@/lib/timeline";
+import { addDays, daysBetween, periodOf, place, type Scale, shiftPeriod, spanOf, stretched } from "@/lib/timeline";
 import type { listTickets } from "@/server/tickets/service";
 import { BoardFilters } from "./board-filters";
+import { DateButton, DatePanel } from "./date-panel";
 import { Tag } from "./tag";
+import { useCanDrag } from "./use-can-drag";
+import { noDate, useReschedule } from "./use-reschedule";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
 type Ticket = Table["groups"][number]["tickets"][number];
-type Props = { table: Table; path: string; admin: boolean; me: string };
+type Props = { table: Table; path: string; canEdit: boolean; admin: boolean; me: string };
+/** What is being carried: a whole bar, one of its ends, or a ticket that has no date yet. */
+type Drag = {
+  id: string;
+  side?: "start" | "end";
+  from?: string;
+  over?: string;
+  seen?: CellValue;
+  table: Table;
+};
 
 /** The width of a day, in rem. A month has to fit many. */
 const DAY_WIDTH: Record<Scale, number> = { weeks: 2, months: 0.2 };
@@ -25,7 +38,13 @@ const DAY_WIDTH: Record<Scale, number> = { weeks: 2, months: 0.2 };
 const NAMES = "sticky left-0 z-20 w-36 shrink-0 border-r bg-background px-2 sm:w-64";
 
 /** One row for each ticket, with a bar over the days of the chosen Date or Timeline column. */
-export function Timeline({ table, path, admin, me }: Props) {
+export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
+  // While something is carried the Timeline holds still, or it could be taken from under the
+  // pointer. What was seen is also what the change is checked against.
+  const [drag, setDrag] = useState<Drag>();
+  const table = drag?.table ?? latest;
+  const [editing, setEditing] = useState<string>();
+  const canDrag = useCanDrag() && canEdit;
   const t = useTranslations("Timeline");
   const format = useFormatter();
   const id = useId();
@@ -36,6 +55,9 @@ export function Timeline({ table, path, admin, me }: Props) {
   const columns = table.columns.filter((column) => column.type === "DATE" || column.type === "TIMELINE");
   const column =
     columns.find((c) => c.id === filters.column) ?? columns.find((c) => c.type === "TIMELINE") ?? columns[0];
+  const { valueOf: saved, reschedule, refused } = useReschedule(column?.id);
+  // The carried ticket stays as it was picked up, even if a save of its own ends meanwhile.
+  const valueOf = (ticket: Ticket) => (ticket.id === drag?.id ? drag.seen : saved(ticket));
   if (!column) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-8 text-sm">
@@ -54,14 +76,16 @@ export function Timeline({ table, path, admin, me }: Props) {
   const period = periodOf(scale, today, filters.from);
   const width = DAY_WIDTH[scale];
   const rem = (days: number) => `${days * width}rem`;
-  const found = inKanbanOrder(
-    table.groups.flatMap((group) => group.tickets).filter((ticket) => matches(ticket, filters, me)),
-  );
+  const all = table.groups.flatMap((group) => group.tickets);
+  const found = inKanbanOrder(all.filter((ticket) => matches(ticket, filters, me)));
+  const edited = canEdit ? all.find((ticket) => ticket.id === editing) : undefined;
+  // A day is too narrow in months to drop on.
+  const drags = canDrag && scale === "weeks";
   const dated = found.flatMap((ticket) => {
-    const span = spanOf(ticket.values[column.id]);
+    const span = spanOf(valueOf(ticket));
     return span ? [{ ticket, span, at: place(span, period) }] : [];
   });
-  const undated = found.filter((ticket) => !ticket.values[column.id]);
+  const undated = found.filter((ticket) => !valueOf(ticket));
   const before = dated.filter((row) => row.at === "before").length;
   const after = dated.filter((row) => row.at === "after").length;
   const statuses = new Map(table.statuses.map((status) => [status.id, status]));
@@ -91,10 +115,41 @@ export function Timeline({ table, path, admin, me }: Props) {
     <span aria-hidden className="absolute inset-y-0 w-px bg-red-500" style={{ left: rem(todayAt + 0.5) }} />
   );
 
+  /** The day under the pointer, or none over the names. */
+  function dayAt(event: DragEvent) {
+    // The days of the heading, which the rows line up with.
+    const days = document.getElementById(`${id}-days`)!;
+    const box = days.getBoundingClientRect();
+    // The names lie over the days that have scrolled past them.
+    const names = days.previousElementSibling!.getBoundingClientRect();
+    if (event.clientX < names.right) return undefined;
+    const at = Math.floor(((event.clientX - box.left) / box.width) * period.days);
+    return addDays(period.first, Math.min(Math.max(at, 0), period.days - 1));
+  }
+
+  function carry(event: DragEvent, ticket: Ticket, side?: "start" | "end") {
+    event.stopPropagation();
+    // Firefox starts no drag without data.
+    event.dataTransfer.setData("text/plain", `#${ticket.number}`);
+    event.dataTransfer.effectAllowed = "move";
+    const seen = saved(ticket);
+    setDrag({ id: ticket.id, side, from: seen ? dayAt(event) : undefined, seen, table: latest });
+  }
+
+  /** What the carried ticket's value becomes if let go on this day. */
+  function carried(ticket: Ticket, to: string) {
+    if (drag!.side) return stretched(spanOf(drag!.seen)!, drag!.side, to);
+    return moved(column!.type as "DATE" | "TIMELINE", drag!.seen, drag!.from, to);
+  }
+
+  const button = (ticket: Ticket) =>
+    canEdit && <DateButton ticket={ticket} open={editing === ticket.id} onOpen={() => setEditing(ticket.id)} />;
+
   const name = (ticket: Ticket) => (
     <Link
       href={`${path}/t/${ticket.id}${query ? `?${query}` : ""}`}
       scroll={false}
+      draggable={false}
       className="min-w-0 flex-1 break-words underline-offset-4 hover:underline"
     >
       <span className="text-muted-foreground">#{ticket.number}</span> {ticket.title}
@@ -155,16 +210,46 @@ export function Timeline({ table, path, admin, me }: Props) {
           </Button>
         </span>
       </div>
+      {edited && (
+        <DatePanel
+          boardId={table.board.id}
+          ticket={edited}
+          column={column}
+          onRemove={() => reschedule(edited, column.type, noDate(column.type))}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+      {refused && (
+        <p role="alert" className="text-destructive">
+          #{refused.number}: {refused.message}
+        </p>
+      )}
       <h2 aria-live="polite" className="text-lg font-semibold">
         {medium(period.first)} – {medium(period.last)}
       </h2>
       {before + after > 0 && <p className="text-muted-foreground">{t("outside", { before, after })}</p>}
       {/* Focusable, so days that do not fit can be reached by keyboard. */}
       <div role="region" aria-label={t("rows")} tabIndex={0} className="relative overflow-x-auto rounded-lg border">
-        <div className="w-max">
+        <div
+          className="w-max"
+          onDragOver={(event) => {
+            // Only something of this board, and only over the days.
+            const day = drag && dayAt(event);
+            if (!day) return;
+            event.preventDefault();
+            if (day !== drag.over) setDrag({ ...drag, over: day });
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            const day = dayAt(event);
+            const ticket = all.find((x) => x.id === drag?.id);
+            if (day && ticket) reschedule(ticket, column.type, carried(ticket, day), drag!.seen);
+            setDrag(undefined);
+          }}
+        >
           <div aria-hidden className="flex border-b text-muted-foreground">
             <span className={NAMES} />
-            <span className="flex" style={{ width: rem(period.days) }}>
+            <span id={`${id}-days`} className="flex" style={{ width: rem(period.days) }}>
               {headings.map((day, at) => (
                 <span
                   key={day}
@@ -217,24 +302,49 @@ export function Timeline({ table, path, admin, me }: Props) {
                   <ul>
                     {rows.map(({ ticket, span, at }) => {
                       const status = statuses.get(ticket.statusId)!;
-                      const bar = at as Exclude<typeof at, string>;
+                      // While it is carried, the bar shows where it would go.
+                      const preview = drag?.id === ticket.id && drag.over ? spanOf(carried(ticket, drag.over))! : span;
+                      const placed = place(preview, period);
+                      const bar = typeof placed === "string" ? (at as Exclude<typeof at, string>) : placed;
                       return (
                         <li key={ticket.id} className="flex border-t">
-                          <span className={`${NAMES} flex items-center gap-1 py-1`}>{name(ticket)}</span>
+                          <span className={`${NAMES} flex items-center gap-1 py-1`}>
+                            {name(ticket)}
+                            {button(ticket)}
+                          </span>
                           <span className="relative min-h-8" style={track}>
                             {todayLine}
                             <span
                               role="img"
                               aria-label={t("bar", {
                                 status: status.name,
-                                start: medium(span.start),
-                                end: medium(span.end),
+                                start: medium(preview.start),
+                                end: medium(preview.end),
                               })}
-                              className={`absolute inset-y-1.5 z-10 ${SWATCH[status.color as keyof typeof SWATCH]} ${
+                              draggable={drags}
+                              onDragStart={(event) => carry(event, ticket)}
+                              onDragEnd={() => setDrag(undefined)}
+                              className={`absolute inset-y-1.5 z-10 flex justify-between ${SWATCH[status.color as keyof typeof SWATCH]} ${
                                 bar.cutStart ? "" : "rounded-l-md"
-                              } ${bar.cutEnd ? "" : "rounded-r-md"}`}
+                              } ${bar.cutEnd ? "" : "rounded-r-md"} ${drags ? "cursor-grab" : ""}`}
                               style={{ left: rem(bar.offset), width: rem(bar.length) }}
-                            />
+                            >
+                              {/* The ends of a Timeline, where they are in sight. */}
+                              {drags &&
+                                column.type === "TIMELINE" &&
+                                (["start", "end"] as const).map((side) => (
+                                  <span
+                                    key={side}
+                                    data-testid={`${side}-handle`}
+                                    draggable
+                                    onDragStart={(event) => carry(event, ticket, side)}
+                                    onDragEnd={() => setDrag(undefined)}
+                                    className={`w-2 cursor-ew-resize bg-black/25 ${
+                                      side === "start" ? "rounded-l-md" : "rounded-r-md"
+                                    } ${(side === "start" ? bar.cutStart : bar.cutEnd) ? "invisible" : ""}`}
+                                  />
+                                ))}
+                            </span>
                           </span>
                         </li>
                       );
@@ -253,11 +363,18 @@ export function Timeline({ table, path, admin, me }: Props) {
           </h3>
           <ul className="flex flex-col gap-1">
             {undated.map((ticket) => (
-              <li key={ticket.id} className="flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1">
+              <li
+                key={ticket.id}
+                draggable={drags}
+                onDragStart={(event) => carry(event, ticket)}
+                onDragEnd={() => setDrag(undefined)}
+                className={`flex items-baseline gap-1.5 rounded border bg-background px-1.5 py-1 ${drags ? "cursor-grab" : ""}`}
+              >
                 <Tag color={statuses.get(ticket.statusId)!.color}>
                   <span className="sr-only">{statuses.get(ticket.statusId)!.name}</span>
                 </Tag>
                 {name(ticket)}
+                {button(ticket)}
               </li>
             ))}
           </ul>

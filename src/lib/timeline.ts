@@ -50,3 +50,8 @@ export function place({ start, end }: Timeline, period: Period) {
   const length = (cutEnd ? period.days : daysBetween(period.first, end) + 1) - offset;
   return { offset, length, cutStart, cutEnd };
 }
+
+/** A Timeline with one of its ends taken to another day. It cannot cross the other one. */
+export function stretched({ start, end }: Timeline, side: "start" | "end", to: string): Timeline {
+  return side === "start" ? { start: to < end ? to : end, end } : { start, end: to > start ? to : start };
+}

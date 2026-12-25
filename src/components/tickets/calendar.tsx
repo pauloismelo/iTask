@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type DateTimeFormatOptions, useFormatter, useTranslations } from "next-intl";
-import { useCallback, useId, useOptimistic, useState, useTransition } from "react";
-import { setValueAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
+import { useId, useState } from "react";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
 import { Button } from "@/components/ui/button";
@@ -14,57 +13,24 @@ import { inKanbanOrder } from "@/lib/kanban";
 import { type Filters, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
 import { BoardFilters } from "./board-filters";
-import { ValueEditor } from "./controls";
+import { DateButton, DatePanel } from "./date-panel";
 import { Tag } from "./tag";
 import { useCanDrag } from "./use-can-drag";
+import { noDate, useReschedule } from "./use-reschedule";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
 type Ticket = Table["groups"][number]["tickets"][number];
 type Column = Table["columns"][number];
 type Props = { table: Table; path: string; canEdit: boolean; admin: boolean; me: string };
-type DateValue = string | Timeline;
 
 /** How many tickets a day shows before the rest are folded away. */
 const SHOWN = 3;
-
-/** What the server takes for a ticket with no date: what was seen, and what removes one. */
-const none = (type: string): DateValue => (type === "TIMELINE" ? { start: "", end: "" } : "");
-
-/**
- * Changing a ticket's date. It moves at once, and goes back by itself if the server does not take
- * it, with the reason said.
- */
-function useReschedule(columnId: string | undefined) {
-  const errors = useTranslations("TicketErrors");
-  const [, startTransition] = useTransition();
-  const [moves, addMove] = useOptimistic<Record<string, CellValue | null>, [string, CellValue | null]>(
-    {},
-    (now, [id, value]) => ({ ...now, [id]: value }),
-  );
-  const [refused, setRefused] = useState<{ number: number; message: string }>();
-
-  function reschedule(ticket: Ticket, type: string, next: DateValue) {
-    const seen = ticket.values[columnId!] as DateValue | undefined;
-    if (JSON.stringify(seen ?? none(type)) === JSON.stringify(next)) return;
-    setRefused(undefined);
-    startTransition(async () => {
-      addMove([ticket.id, next === "" || (typeof next !== "string" && !next.start) ? null : next]);
-      const result = await setValueAction(ticket.id, columnId!, next, seen ?? none(type)).catch(() => undefined);
-      if (!result?.ok) {
-        setRefused({ number: ticket.number, message: errors(result ? result.code : "UNAVAILABLE") });
-      }
-    });
-  }
-
-  const valueOf = (ticket: Ticket) => (ticket.id in moves ? (moves[ticket.id] ?? undefined) : ticket.values[columnId!]);
-  return { valueOf, reschedule, refused };
-}
 
 /** A month, with each ticket on the days of the chosen Date or Timeline column. */
 export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   // While a ticket is dragged the month holds still, or it could be taken from under the pointer.
   // What was seen is also what the change is checked against.
-  const [drag, setDrag] = useState<{ id: string; from?: string; table: Table }>();
+  const [drag, setDrag] = useState<{ id: string; from?: string; seen?: CellValue; table: Table }>();
   const table = drag?.table ?? latest;
   const fresh = useFresh(
     latest.groups
@@ -81,14 +47,13 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   const [over, setOver] = useState<string>();
   // The ticket whose date fields are open.
   const [editing, setEditing] = useState<string>();
-  // The same function at each drawing: a new one would be called again, and take the keyboard from
-  // the date being typed.
-  const focusOnOpen = useCallback((element: HTMLElement | null) => element?.focus(), []);
   const drags = useCanDrag() && canEdit;
 
   const columns = table.columns.filter((column) => column.type === "DATE" || column.type === "TIMELINE");
   const column: Column | undefined = columns.find((c) => c.id === filters.column) ?? columns[0];
-  const { valueOf, reschedule, refused } = useReschedule(column?.id);
+  const { valueOf: saved, reschedule, refused } = useReschedule(column?.id);
+  // The carried ticket stays as it was picked up, even if a save of its own ends meanwhile.
+  const valueOf = (ticket: Ticket) => (ticket.id === drag?.id ? drag.seen : saved(ticket));
   if (!column) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-8 text-sm">
@@ -119,15 +84,6 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
     window.history.replaceState(null, "", `?${writeFilters({ ...current, ...edit })}`);
   }
 
-  const buttonOf = (ticket: Ticket) => `${columnId}-dates-${ticket.id}`;
-
-  function close() {
-    const ticket = edited;
-    setEditing(undefined);
-    // Back to the button it was opened from, wherever the ticket is now.
-    if (ticket) requestAnimationFrame(() => document.getElementById(buttonOf(ticket))?.focus());
-  }
-
   const item = (ticket: Ticket, day?: string, first = true) => {
     const status = statuses.get(ticket.statusId)!;
     return (
@@ -138,7 +94,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
           // Firefox starts no drag without data.
           event.dataTransfer.setData("text/plain", `#${ticket.number}`);
           event.dataTransfer.effectAllowed = "move";
-          setDrag({ id: ticket.id, from: day, table: latest });
+          setDrag({ id: ticket.id, from: day, seen: saved(ticket), table: latest });
         }}
         onDragEnd={() => {
           setDrag(undefined);
@@ -164,17 +120,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
           </span>
         </Link>
         {canEdit && (
-          <Button
-            // One button of a ticket is found again by the keyboard: a timeline has several.
-            id={first ? buttonOf(ticket) : undefined}
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t("datesOf", { number: ticket.number })}
-            aria-expanded={editing === ticket.id}
-            onClick={() => setEditing(ticket.id)}
-          >
-            <span aria-hidden>✎</span>
-          </Button>
+          <DateButton ticket={ticket} first={first} open={editing === ticket.id} onOpen={() => setEditing(ticket.id)} />
         )}
       </li>
     );
@@ -220,45 +166,13 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
         </span>
       </div>
       {edited && (
-        <section
-          // Drawn anew for each ticket and column, which also brings the keyboard and the page to it.
-          key={`${edited.id}-${column.id}`}
-          aria-label={t("datesOf", { number: edited.number })}
-          tabIndex={-1}
-          ref={focusOnOpen}
-          onKeyDown={(event) => event.key === "Escape" && close()}
-          className="flex flex-col items-start gap-2 rounded-lg border p-3"
-        >
-          <h3 className="font-medium break-words">
-            #{edited.number} {edited.title}
-          </h3>
-          <div className="w-full max-w-sm">
-            <ValueEditor
-              boardId={table.board.id}
-              ticketId={edited.id}
-              column={column}
-              label={t("fieldOf", { column: column.name, number: edited.number })}
-              value={edited.values[column.id]}
-              people={[]}
-            />
-          </div>
-          <span className="flex gap-2">
-            {edited.values[column.id] !== undefined && (
-              <Button
-                variant="outline"
-                size="sm"
-                // Not leaving the field first: that would save it, then find the date changed.
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => reschedule(edited, column.type, none(column.type))}
-              >
-                {t("removeDate")}
-              </Button>
-            )}
-            <Button variant="ghost" size="sm" onClick={close}>
-              {t("close")}
-            </Button>
-          </span>
-        </section>
+        <DatePanel
+          boardId={table.board.id}
+          ticket={edited}
+          column={column}
+          onRemove={() => reschedule(edited, column.type, noDate(column.type))}
+          onClose={() => setEditing(undefined)}
+        />
       )}
       {refused && (
         <p role="alert" className="text-destructive">
@@ -301,7 +215,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
                   event.preventDefault();
                   const ticket = all.find((x) => x.id === drag?.id);
                   if (drag && ticket && (column.type === "DATE" || column.type === "TIMELINE")) {
-                    reschedule(ticket, column.type, moved(column.type, ticket.values[column.id], drag.from, day));
+                    reschedule(ticket, column.type, moved(column.type, drag.seen, drag.from, day), drag.seen);
                   }
                   setDrag(undefined);
                   setOver(undefined);

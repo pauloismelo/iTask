@@ -1,6 +1,6 @@
 // Dates have no time: no time zone of a person or a server may move a bar.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { periodOf, place, shiftPeriod, spanOf } from "@/lib/timeline";
+import { periodOf, place, shiftPeriod, spanOf, stretched } from "@/lib/timeline";
 import { readFilters, writeFilters } from "@/lib/ticket-filter";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -69,6 +69,20 @@ describe("a bar", () => {
   it("is told apart when it is all before or all after", () => {
     expect(place({ start: "2026-12-01", end: "2026-12-13" }, period)).toBe("before");
     expect(place({ start: "2027-01-25", end: "2027-01-25" }, period)).toBe("after");
+  });
+});
+
+describe("stretching an end", () => {
+  const value = { start: "2026-12-30", end: "2027-01-02" };
+
+  it("changes that date only", () => {
+    expect(stretched(value, "start", "2026-12-28")).toEqual({ start: "2026-12-28", end: "2027-01-02" });
+    expect(stretched(value, "end", "2027-01-05")).toEqual({ start: "2026-12-30", end: "2027-01-05" });
+  });
+
+  it("stops at one day, never crossing the other", () => {
+    expect(stretched(value, "start", "2027-02-01")).toEqual({ start: "2027-01-02", end: "2027-01-02" });
+    expect(stretched(value, "end", "2026-01-01")).toEqual({ start: "2026-12-30", end: "2026-12-30" });
   });
 });
 

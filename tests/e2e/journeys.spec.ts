@@ -757,7 +757,9 @@ test("the Technical and the User talk in the ticket, and internal notes stay ins
   await open(user, address);
   await expect(mine).not.toContainText("Which computer");
   await open(admin, `/w/${acmeId}/trash`);
-  const restore = admin.getByRole("button", { name: "Restore Which computer is it exactly? See https://example.com/help." });
+  const restore = admin.getByRole("button", {
+    name: "Restore Which computer is it exactly? See https://example.com/help.",
+  });
   await restore.click();
   await expect(restore).toHaveCount(0);
   await open(user, address);
@@ -1217,8 +1219,12 @@ test("the Kanban follows others, and holds still while a card is dragged", async
   await column(technical, "In Progress").dispatchEvent("dragover", { dataTransfer });
   await column(technical, "In Progress").dispatchEvent("drop", { dataTransfer });
   await card(technical).dispatchEvent("dragend", { dataTransfer });
-  await expect(column(technical, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible();
-  await expect(column(admin, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible(soon);
+  await expect(
+    column(technical, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" }),
+  ).toBeVisible();
+  await expect(column(admin, "In Progress").getByRole("listitem").filter({ hasText: "Card to take" })).toBeVisible(
+    soon,
+  );
 });
 
 test("the board as a Calendar, which a User only reads", async () => {
@@ -1534,6 +1540,110 @@ test("the board as a Timeline, which a User only reads", async () => {
   await expect(period).toHaveText("Jan 1, 2026 – Dec 31, 2026");
   await rows.getByRole("region", { name: group!, exact: true }).getByRole("button").click();
   await expect(row).toHaveCount(0);
+});
+
+test("a Technical changes dates on the Timeline, and the User sees the new bar", async () => {
+  test.setTimeout(150_000);
+  const soon = { timeout: 30_000 };
+  const phone = test.info().project.name === "phone";
+  const toMarch = async (page: Page, extra = "") => {
+    await open(page, `/w/${acmeId}`);
+    await page.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Support", level: 1 })).toBeVisible();
+    await open(page, `${new URL(page.url()).pathname}?view=timeline&from=2026-03-02${extra}`);
+    // In months the period starts on the 1st.
+    await expect(page.getByRole("heading", { name: /Mar [12], 2026/ })).toBeVisible();
+  };
+  const rows = (page: Page) => page.getByRole("region", { name: "Tickets by date, scroll sideways" });
+  const barOf = (page: Page, title: string) =>
+    rows(page).getByRole("listitem").filter({ hasText: title }).getByRole("img");
+  const bar = (page: Page) => barOf(page, "Printer has no paper");
+  const dates = (from: number, to: number) => new RegExp(`Mar ${from}, 2026 to Mar ${to}, 2026$`);
+  // The day of March in the heading: the period starts on the 2nd.
+  const day = (date: number) =>
+    rows(technical)
+      .getByTestId("day")
+      .nth(date - 2);
+  await toMarch(technical);
+  await toMarch(user);
+
+  // By the date fields, which also work by keyboard and on a phone.
+  const button = technical.getByRole("button", { name: "Dates of ticket #2" });
+  await button.press("Enter");
+  const fields = technical.getByRole("region", { name: "Dates of ticket #2" });
+  await fields.getByLabel("Start of Visit of ticket #2").fill("2026-03-10");
+  await fields.getByLabel("End of Visit of ticket #2").fill("2026-03-12");
+  await fields.getByLabel("End of Visit of ticket #2").press("Enter");
+  await expect(bar(technical)).toHaveAccessibleName(dates(10, 12));
+  await expect(bar(user)).toHaveAccessibleName(dates(10, 12), soon);
+  await fields.getByRole("button", { name: "Close" }).click();
+  await expect(button).toBeFocused();
+
+  await expect(bar(technical)).toHaveAttribute("draggable", phone ? "false" : "true");
+  if (phone) return;
+
+  // Moved by its middle day, it keeps its length.
+  await bar(technical).dragTo(day(18));
+  await expect(bar(technical)).toHaveAccessibleName(dates(17, 19));
+  await expect(bar(user)).toHaveAccessibleName(dates(17, 19), soon);
+  // An end changes its date alone, and stops at the other.
+  await bar(technical).getByTestId("end-handle").dragTo(day(21));
+  await expect(bar(technical)).toHaveAccessibleName(dates(17, 21));
+  await bar(technical).getByTestId("start-handle").dragTo(day(15));
+  await expect(bar(technical)).toHaveAccessibleName(dates(15, 21));
+  await bar(technical).getByTestId("start-handle").dragTo(day(22));
+  await expect(bar(technical)).toHaveAccessibleName(dates(21, 21));
+
+  // A second change before the first is saved is one's own, not someone else's.
+  await technical.route("**/b/**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
+  await bar(technical).getByTestId("end-handle").dragTo(day(22));
+  await bar(technical).getByTestId("start-handle").dragTo(day(20));
+  await expect(bar(user)).toHaveAccessibleName(dates(20, 22), soon);
+  await expect(bar(technical)).toHaveAccessibleName(dates(20, 22));
+  await expect(technical.getByRole("alert").filter({ hasText: "#2" })).toHaveCount(0);
+  await technical.unroute("**/b/**");
+  await bar(technical).getByTestId("start-handle").dragTo(day(22));
+  await bar(technical).getByTestId("end-handle").dragTo(day(21));
+  await expect(bar(technical)).toHaveAccessibleName(dates(22, 22));
+  await bar(technical).dragTo(day(21));
+  await expect(bar(user)).toHaveAccessibleName(dates(21, 21), soon);
+
+  // From No date, it starts and ends on the day it is dropped on.
+  const undated = technical.getByRole("region", { name: "No date" }).getByRole("listitem");
+  await undated.filter({ hasText: "Mouse does not move" }).dragTo(day(12));
+  await expect(barOf(technical, "Mouse does not move")).toHaveAccessibleName(dates(12, 12));
+
+  // A change that does not get through: the bar goes back, and says why.
+  await technical.route("**/b/**", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await bar(technical).dragTo(day(10));
+  await expect(technical.getByRole("alert").filter({ hasText: "#2" })).toContainText("Something went wrong");
+  await expect(bar(technical)).toHaveAccessibleName(dates(21, 21));
+  await technical.unroute("**/b/**");
+
+  // Someone else changes the date while it is being carried: theirs stays.
+  await toMarch(admin);
+  const dataTransfer = await technical.evaluateHandle(() => new DataTransfer());
+  const middle = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    return { dataTransfer, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+  };
+  await bar(technical).dispatchEvent("dragstart", await middle(bar(technical)));
+  await admin.getByRole("button", { name: "Dates of ticket #2" }).click();
+  const end = admin.getByLabel("End of Visit of ticket #2");
+  await end.fill("2026-03-23");
+  await end.press("Enter");
+  await expect(bar(admin)).toHaveAccessibleName(dates(21, 23));
+  await day(5).dispatchEvent("dragover", await middle(day(5)));
+  await day(5).dispatchEvent("drop", await middle(day(5)));
+  await expect(technical.getByRole("alert").filter({ hasText: "#2" })).toContainText("Someone else changed this");
+  await expect(bar(technical)).toHaveAccessibleName(dates(21, 23), soon);
+
+  // In months a day is too narrow to drop on.
+  await toMarch(technical, "&scale=months");
+  await expect(bar(technical)).toHaveAttribute("draggable", "false");
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {
