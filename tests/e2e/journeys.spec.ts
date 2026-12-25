@@ -1023,6 +1023,42 @@ test("two people type in the same field, and the second is warned", async () => 
   await expect(cost(technical)).toHaveValue("99");
   await row.getByRole("button", { name: "Use theirs" }).click();
   await expect(cost(technical)).toHaveValue("20");
+
+  // A title, renamed by both.
+  const rename = async (page: Page, title: string) => {
+    await page.getByRole("button", { name: "Rename ticket #2" }).click();
+    await page.getByLabel("Title of ticket #2").fill(title);
+  };
+  await rename(technical, "Printer: my words");
+  await rename(admin, "Printer: their words");
+  await admin.getByLabel("Title of ticket #2").press("Enter");
+  await expect(admin.getByRole("link", { name: "Printer: their words" })).toBeVisible();
+  const renaming = technical.getByRole("row").filter({ has: technical.getByLabel("Title of ticket #2") });
+  await expect(renaming.getByRole("alert")).toContainText("Printer: their words", soon);
+  await expect(technical.getByLabel("Title of ticket #2")).toHaveValue("Printer: my words");
+  await renaming.getByRole("button", { name: "Keep mine" }).click();
+  await expect(admin.getByRole("link", { name: "Printer: my words" })).toBeVisible(soon);
+  await rename(admin, "Printer has no paper");
+  await admin.getByLabel("Title of ticket #2").press("Enter");
+  await expect(technical.getByRole("link", { name: "Printer has no paper" })).toBeVisible(soon);
+
+  // Someone moves the ticket to another group while a cell of it is being typed in.
+  await technical.getByRole("button", { name: "2 subitems of ticket #2" }).click();
+  await cost(technical).fill("123");
+  const table = (page: Page, group: string) => page.getByRole("table", { name: group });
+  const from = (await table(technical, "Urgent").getByLabel("Cost of ticket #2").count()) ? "Urgent" : "Group 1";
+  const to = from === "Urgent" ? "Group 1" : "Urgent";
+  await admin.getByRole("link", { name: "Printer has no paper" }).click();
+  await admin.getByRole("dialog").getByLabel("Group").selectOption({ label: to });
+  await saved(admin.getByRole("dialog").getByLabel("Group"));
+  await expect(technical.getByRole("status").filter({ hasText: "Updated with other people" })).toBeVisible(soon);
+  await expect(cost(technical)).toBeFocused();
+  await expect(cost(technical)).toHaveValue("123");
+  // Once the row is left, the ticket goes where it now belongs.
+  await technical.getByRole("heading", { name: "Support", level: 1 }).click();
+  await expect(table(technical, to).getByLabel("Cost of ticket #2")).toHaveValue("123", soon);
+  // What was open stays open.
+  await expect(technical.getByRole("row").filter({ hasText: "Check the tray" })).toBeVisible();
 });
 
 test("the User signs out, recovers the password by email and signs in again", async () => {

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { extensionOf, FILE_MAX_BYTES, FILE_NAME_MAX, FILE_TYPES, FILES_MAX } from "@/lib/file";
 import { recordDownload } from "../activity/service";
 import { archived, missing } from "../boards/shared";
-import { type Actor, recordAudit, type Tx, withActor } from "../db";
+import { type Actor, recordAudit, type Tx, withActor, SNAPSHOT } from "../db";
 import { storage } from "../storage";
 import { live } from "../tickets/work";
 import { contentMatches, HEAD_BYTES } from "./content";
@@ -141,7 +141,7 @@ export async function listFiles(actor: Actor, ticketId: string) {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: { id: true, name: true, size: true, commentId: true },
     });
-  });
+  }, SNAPSHOT);
 }
 
 /**

@@ -4,7 +4,7 @@ import { FILES_MAX } from "@/lib/file";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { liveColumns } from "../boards/columns";
 import { archived, inOrder, missing } from "../boards/shared";
-import { type Actor, recordAudit, type Tx, withActor } from "../db";
+import { type Actor, recordAudit, type Tx, withActor, SNAPSHOT } from "../db";
 import { attachFiles, type CheckFailure, checkUploads } from "../files/service";
 import { assigneesOf, peopleOf } from "./people";
 import { readSubitems } from "./subitems";
@@ -154,7 +154,7 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
           })),
       })),
     };
-  });
+  }, SNAPSHOT);
 }
 
 /** One ticket. Another person's, for a User, is the same as one that does not exist. */
@@ -168,5 +168,5 @@ export async function getTicket(actor: Actor, id: string) {
     const values = await readValues(tx, { id });
     const subitems = await readSubitems(tx, { parentId: id });
     return { ...ticket, values: values.get(id) ?? {}, subitems };
-  });
+  }, SNAPSHOT);
 }

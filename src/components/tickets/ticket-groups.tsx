@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
+import { type CSSProperties, type FocusEvent, Fragment, type ReactNode, useState } from "react";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { Button } from "@/components/ui/button";
 import type { BoardColor } from "@/lib/board-colors";
@@ -57,9 +57,24 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
       .flatMap((ticket) => [{ ...ticket, subitems: undefined }, ...ticket.subitems])
       .map((item) => ({ id: item.id, version: JSON.stringify(item) })),
   );
+  // A row being typed in stays where it is, and in sight, even if someone else moves the ticket or
+  // changes it so that the filters leave it out: drawing it elsewhere would lose what was typed.
+  const [typing, setTyping] = useState<{ id: string; groupId: string }>();
+  const kept = typing && table.groups.some((group) => group.id === typing.groupId) ? typing : undefined;
+  const hold = (id: string, groupId: string) => ({
+    onFocus: (event: FocusEvent) => {
+      if (event.target instanceof HTMLInputElement) setTyping({ id, groupId });
+    },
+    onBlur: (event: FocusEvent<HTMLElement>) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setTyping(undefined);
+    },
+  });
   const found = table.groups.map((group) => ({
     ...group,
-    tickets: group.tickets.filter((ticket) => matches(ticket, filters, me)),
+    tickets: all
+      .filter((ticket) => (ticket.id === kept?.id ? kept.groupId : ticket.groupId) === group.id)
+      .filter((ticket) => ticket.id === kept?.id || matches(ticket, filters, me))
+      .sort((a, b) => a.number - b.number),
   }));
   const shown = filtering ? found.filter((group) => group.tickets.length > 0) : found;
   const total = shown.reduce((sum, group) => sum + group.tickets.length, 0);
@@ -153,6 +168,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                       <Fragment key={ticket.id}>
                         <tr
                           role="row"
+                          {...hold(ticket.id, group.id)}
                           data-fresh={fresh.has(ticket.id) || undefined}
                           className={`block border-t p-3 lg:table-row lg:p-0 ${FRESH}`}
                         >
@@ -249,6 +265,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                               <tr
                                 key={item.id}
                                 role="row"
+                                {...hold(ticket.id, group.id)}
                                 data-fresh={fresh.has(item.id) || undefined}
                                 className={`ml-4 block border-t border-l-2 bg-muted/40 p-3 lg:table-row lg:border-l-0 lg:p-0 ${FRESH}`}
                               >

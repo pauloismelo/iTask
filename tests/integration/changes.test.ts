@@ -3,6 +3,7 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { reloadAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
 import { GET } from "@/app/api/boards/[boardId]/changes/route";
 import { requireActor } from "@/server/actor";
 import { auth } from "@/server/auth";
@@ -13,6 +14,7 @@ import { createComment, deleteComment, updateComment } from "@/server/tickets/co
 import { createTicket } from "@/server/tickets/service";
 
 const request = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/cache", () => ({ refresh: () => {} }));
 vi.mock("next/headers", () => ({
   headers: async () => request.headers,
   cookies: async () => ({ set() {} }),
@@ -196,6 +198,29 @@ describe("what moves the answer", () => {
     const afterGroup = await stamps();
     expect(afterGroup.slice(0, 3).every((value, i) => value !== previous[i])).toBe(true);
     previous = afterGroup;
+    const said = await comment(tina, t, { body: "hello" });
+    await moved("another comment", false);
+    await updateComment(tina, said, { body: `hello @ch-admin-${run}`, mentions: [admin.id] });
+    await moved("comment edited, with a mention", false);
+    await deleteComment(admin, said);
+    await moved("comment deleted", false);
+    await sql("UPDATE comment SET deleted_at = NULL WHERE id = $1", [said]);
+    await moved("comment restored", false);
+    await sql("UPDATE ticket SET deleted_at = NULL WHERE id = $1", [sub]);
+    await moved("subitem restored", false);
+    const files = randomUUID();
+    await sql(
+      "INSERT INTO board_column (id, workspace_id, board_id, name, type, position) VALUES ($1, $2, $3, 'f', 'FILE', 1)",
+      [files, A, b],
+    );
+    await moved("File column");
+    await sql(
+      `INSERT INTO file (id, workspace_id, board_id, ticket_id, column_id, uploader_id, name, size, content_type,
+         storage_key, checked_at, ready_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'b.txt', 1, 'text/plain', $1, now(), now())`,
+      [randomUUID(), A, b, t, files, tina.id],
+    );
+    await moved("file in a column", false);
     await sql("UPDATE board SET name = 'renamed' WHERE id = $1", [b]);
     await moved("board");
     await sql("UPDATE workspace SET name = name || ' Inc' WHERE id = $1", [A]);
@@ -226,6 +251,23 @@ describe("who gets an answer", () => {
     expect(await stamp(admin, boardOf(B))).toBeNull();
     await owner.query("UPDATE board SET deleted_at = NULL WHERE id = $1", [boardOf(B)]);
     expect(await stamp(boris, boardOf(B))).not.toBeNull();
+  });
+});
+
+describe("when access goes away", () => {
+  it("leaves only Administrators with an archived company", async () => {
+    await owner.query("UPDATE workspace SET archived_at = now() WHERE id = $1", [A]);
+
+    expect(await stamp(admin)).not.toBeNull();
+    for (const who of [tina, ana]) expect(await stamp(who)).toBeNull();
+    await owner.query("UPDATE workspace SET archived_at = NULL WHERE id = $1", [A]);
+  });
+
+  it("gives nothing once access to the company is removed", async () => {
+    await owner.query("DELETE FROM workspace_member WHERE workspace_id = $1 AND user_id = $2", [A, bia.id]);
+
+    expect(await stamp(bia)).toBeNull();
+    await owner.query("INSERT INTO workspace_member (workspace_id, user_id) VALUES ($1, $2)", [A, bia.id]);
   });
 });
 
@@ -312,5 +354,21 @@ describe("the route", () => {
     request.headers = new Headers({ cookie });
     await requireActor();
     expect((await expiry()).getTime()).toBeGreaterThan(before.getTime());
+  });
+
+  it("does not extend it either when the screen is drawn again", async () => {
+    await ageSession();
+    const before = await expiry();
+    request.headers = new Headers({ cookie });
+
+    await reloadAction();
+
+    expect(await expiry()).toEqual(before);
+  });
+
+  it("answers 401 to a deactivated person", async () => {
+    await owner.query('UPDATE "user" SET deactivated_at = now() WHERE id = $1', [userId]);
+
+    expect((await ask(boardOf(A))).status).toBe(401);
   });
 });

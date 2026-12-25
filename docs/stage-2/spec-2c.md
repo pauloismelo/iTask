@@ -32,7 +32,7 @@ Other screens (company page, board settings, trash, administration) update when 
 - The screen updates by itself. A new or changed ticket row or comment is highlighted for a few seconds. One's own changes are not highlighted.
 - A short message, also read by screen readers, says that the screen was updated. Highlights do not move or flash for people who ask for reduced motion.
 - Nothing the person is doing is lost: typed text, chosen files, an open form or menu, focus, scroll position, search, filters and expanded subitems.
-- New and changed tickets follow the current search and filters.
+- New and changed tickets follow the current search and filters. The one exception: a table row being typed in stays where it is, and in sight, until it is left.
 
 ## Editing the same thing
 

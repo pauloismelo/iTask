@@ -46,20 +46,28 @@ export type Actor = { id: string; meta: RequestMeta };
  * An AccessDeniedError thrown by `work` rolls everything back and is then
  * recorded in a transaction of its own.
  */
-export async function withActor<T>(actor: Actor, work: (tx: Tx) => Promise<T>): Promise<T> {
+export async function withActor<T>(actor: Actor, work: (tx: Tx) => Promise<T>, options?: Options): Promise<T> {
   try {
-    return await actorTransaction(actor, work);
+    return await actorTransaction(actor, work, options);
   } catch (error) {
     if (error instanceof AccessDeniedError) await recordDenial(actor, error.target);
     throw error;
   }
 }
 
-function actorTransaction<T>(actor: Actor, work: (tx: Tx) => Promise<T>): Promise<T> {
+/**
+ * For reading what a screen shows: all of it as of one instant. A record and what it points to are
+ * asked for one after the other, and without this a removal between the two leaves a hole. Not for
+ * writing, where it would turn a wait for someone else into a failure.
+ */
+export const SNAPSHOT = { isolationLevel: "RepeatableRead" } as const;
+type Options = typeof SNAPSHOT;
+
+function actorTransaction<T>(actor: Actor, work: (tx: Tx) => Promise<T>, options?: Options): Promise<T> {
   return appDb.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT set_config('app.user_id', ${actor.id}, true)`;
     return work(tx);
-  });
+  }, options);
 }
 
 // Nothing changed, so a failure here is logged and the person is still refused.

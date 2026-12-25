@@ -4,7 +4,7 @@ import { COMMENT_MAX } from "@/lib/comment";
 import { FILES_MAX } from "@/lib/file";
 import { hasMention } from "@/lib/mentions";
 import { archived, lockCompany, missing } from "../boards/shared";
-import { type Actor, recordAudit, type Tx, withActor } from "../db";
+import { type Actor, recordAudit, type Tx, withActor, SNAPSHOT } from "../db";
 import { AccessDeniedError } from "../errors";
 import { attachFiles, type CheckFailure, checkUploads } from "../files/service";
 import { assertAdmin } from "../permissions";
@@ -84,7 +84,7 @@ export async function listComments(actor: Actor, ticketId: string) {
       },
     });
     return comments.map((c) => ({ ...c, mentions: c.mentions.map((m) => m.user) }));
-  });
+  }, SNAPSHOT);
 }
 
 /** Who the person may mention here. Nobody where they cannot write. */
@@ -95,7 +95,7 @@ export async function listMentionable(actor: Actor, ticketId: string): Promise<M
     const meanings = [ticket.status.meaning, ticket.parent?.status.meaning];
     if (ticket.board.workspace.archivedAt || (role === "USER" && meanings.includes("CLOSED"))) return [];
     return mentionable(tx, actor.id, role, ticket);
-  });
+  }, SNAPSHOT);
 }
 
 export async function createComment(actor: Actor, ticketId: string, input: unknown): Promise<Result> {
