@@ -1,7 +1,9 @@
 /** What a person is told, as the screen needs it. */
 export type NotificationItem = {
   id: string;
-  kind: "STATUS" | "NEW_TICKET" | "COMMENT" | "ASSIGNED" | "MENTION";
+  kind: "STATUS" | "NEW_TICKET" | "COMMENT" | "ASSIGNED" | "MENTION" | "SLA_RISK" | "SLA_BREACH";
+  /** Which SLA clock an alert is about: "response" or "resolution". */
+  clock: string | null;
   actor: string | null;
   status: string | null;
   number: number;

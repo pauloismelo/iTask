@@ -1,7 +1,7 @@
 // The journeys in docs/stage-1/test-plan.md. They build on each other, so they run in order.
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { emailedLink, navigation, open, opened, sendDue } from "./helpers";
+import { emailedLink, missTargets, navigation, open, opened, sendDue } from "./helpers";
 import { SEED_LINK_FILE } from "./settings";
 
 test.describe.configure({ mode: "serial" });
@@ -1933,6 +1933,25 @@ test("what stays unread is emailed, with a link to the ticket", async () => {
   await open(technical, await emailedLink(technicalEmail, "Mail me"));
   await expect(technical.getByRole("dialog")).toContainText("Mail me");
   await technical.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+});
+
+test("the staff is warned of a missed target, in the bell and by email", async () => {
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Late one");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await expect(user.getByRole("link", { name: "Late one" })).toBeVisible();
+
+  await missTargets("Late one");
+
+  await open(technical, await emailedLink(technicalEmail, "Late one"));
+  await technical.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await open(technical, "/notifications");
+  await expect(technical.getByRole("main").getByRole("link", { name: /SLA missed.*Late one/ }).first()).toBeVisible();
+  // The User hears nothing of it.
+  await open(user, "/notifications");
+  await expect(user.getByRole("main")).not.toContainText(/SLA (missed|at risk)/);
 });
 
 test("a person turns notification emails off and on", async () => {

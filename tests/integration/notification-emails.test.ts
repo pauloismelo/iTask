@@ -33,7 +33,8 @@ let boardId: string;
 let sent: Email[];
 let failing = false;
 
-/** What this run sends to our people. Other files' notifications are too young to go. */
+/** What concerns this file's company. Its people also hear of other files' tickets, as Administrators do. */
+const ours = (email: Email) => email.to.includes(run) && email.subject.includes(ws);
 async function send() {
   sent = [];
   await sendNotificationEmails({
@@ -42,7 +43,7 @@ async function send() {
       sent.push(email);
     },
   });
-  return sent.filter((email) => email.to.includes(run)).sort((a, b) => a.to.localeCompare(b.to));
+  return sent.filter(ours).sort((a, b) => a.to.localeCompare(b.to));
 }
 
 const age = (ticket: string, minutes = 11) =>
@@ -138,6 +139,26 @@ describe("notification emails", () => {
     expect(await send()).toEqual([]);
   });
 
+  it("go at once for an SLA alert, also to who turned notification emails off", async () => {
+    const ticket = await open("Missed");
+    await markTicketRead(admin, ticket);
+    await markTicketRead(tina, ticket);
+    await setEmailSetting(tina, { email: false });
+    await owner.query(
+      `INSERT INTO notification (user_id, ticket_id, workspace_id, kind, clock, txid)
+       VALUES ($1, $2, $3, 'SLA_BREACH', 'response', 1)`,
+      [tina.id, ticket, ws],
+    );
+
+    const [email, ...others] = await send();
+
+    expect(others).toEqual([]);
+    expect(email.to).toBe(address(tina));
+    expect(email.text).toContain("First response: SLA missed");
+    expect(email.text).not.toContain("/account");
+    await setEmailSetting(tina, { email: true });
+  });
+
   it("are tried at three checks, and the failure is logged without the address", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const ticket = await open("Failing");
@@ -173,7 +194,7 @@ describe("notification emails", () => {
 
     await Promise.all([sendNotificationEmails(sender), sendNotificationEmails(sender)]);
 
-    expect(all.filter((e) => e.to.includes(run))).toHaveLength(2);
+    expect(all.filter(ours)).toHaveLength(2);
   });
 });
 

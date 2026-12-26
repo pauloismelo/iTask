@@ -17,6 +17,7 @@
     },
     "notification": {
       "subject": "[{company}] #{number} {title}",
+      "alert": "{lines}\n\nOpen the ticket:\n{url}",
       "body": "{lines}\n\nOpen the ticket:\n{url}\n\nTo stop these emails, go to your account:\n{account}"
     },
     "invitation": {
@@ -271,7 +272,9 @@
     "ASSIGNED": "{actor} assigned you",
     "MENTION": "{actor} mentioned you",
     "COMMENT": "{actor} commented",
-    "STATUS": "{actor} changed the status to {status}"
+    "STATUS": "{actor} changed the status to {status}",
+    "SLA_RISK": "{clock, select, response {First response} other {Resolution}}: SLA at risk",
+    "SLA_BREACH": "{clock, select, response {First response} other {Resolution}}: SLA missed"
   },
   "Shell": {
     "menu": "Menu",
