@@ -1,7 +1,7 @@
 // The journeys in docs/stage-1/test-plan.md. They build on each other, so they run in order.
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { emailedLink, navigation, open, opened } from "./helpers";
+import { emailedLink, navigation, open, opened, sendDue } from "./helpers";
 import { SEED_LINK_FILE } from "./settings";
 
 test.describe.configure({ mode: "serial" });
@@ -1918,6 +1918,21 @@ test("each person is told of what concerns them, and opening it reads it", async
   await user.getByRole("link", { name: "See all" }).click();
   await expect(user.getByRole("main").getByRole("link", { name: /mentioned you.*Tell me/ })).toBeVisible();
   expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("what stays unread is emailed, with a link to the ticket", async () => {
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Mail me");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await expect(user.getByRole("link", { name: "Mail me" })).toBeVisible();
+
+  await sendDue("Mail me");
+
+  await open(technical, await emailedLink(technicalEmail, "Mail me"));
+  await expect(technical.getByRole("dialog")).toContainText("Mail me");
+  await technical.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 });
 
 test("a person turns notification emails off and on", async () => {

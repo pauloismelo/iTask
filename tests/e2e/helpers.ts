@@ -58,3 +58,21 @@ export async function emailedLink(to: string, subject: string) {
   if (!link) throw new Error(`No link in "${subject}"`);
   return link;
 }
+
+/** Makes a ticket's notifications old enough to be emailed, then runs the check as the schedule would. */
+export async function sendDue(title: string) {
+  const url = new URL(process.env.MIGRATION_DATABASE_URL!);
+  url.pathname = `/${DATABASE}`;
+  const client = new Client({ connectionString: url.toString() });
+  await client.connect();
+  await client.query(
+    `UPDATE notification n SET created_at = now() - interval '11 minutes'
+     FROM ticket t WHERE t.id = n.ticket_id AND t.title = $1`,
+    [title],
+  );
+  await client.end();
+  const response = await fetch(`${BASE_URL}/api/cron/notify`, {
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+  });
+  if (!response.ok) throw new Error(`The check answered ${response.status}`);
+}
