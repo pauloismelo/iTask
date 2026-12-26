@@ -125,7 +125,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
     <td
       key={key}
       role="cell"
-      className="flex gap-2 py-1 break-words lg:table-cell lg:border-r lg:px-2 lg:py-1 lg:align-middle lg:last:border-r-0 lg:[&_.control:not(:hover,:focus)]:border-transparent"
+      className="flex gap-2 py-1 break-words lg:table-cell lg:border-r lg:px-2 lg:py-1 lg:align-middle lg:last:border-r-0 lg:[&_.control:not(:hover,:focus)]:border-transparent dark:lg:[&_.control:not(:hover,:focus)]:bg-transparent"
     >
       <span className="w-24 shrink-0 text-muted-foreground lg:hidden">{label}</span>
       <span className="min-w-0 flex-1">{value}</span>

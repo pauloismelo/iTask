@@ -69,6 +69,7 @@
 | A day of a target | One working day, or 24 hours in 24/7; hours are working hours | Product decision |
 | Tickets older than the SLA | They get none | They would start already breached |
 | Look of the interface | After monday: blue, Figtree, filled status and priority cells, lucide icons | Familiar to people who work in monday; easier to scan |
+| Light and dark | Follows the system until the person chooses; the choice is kept in the browser | No database change; each device is set as it is used |
 
 ## Open: not needed for stage 1
 

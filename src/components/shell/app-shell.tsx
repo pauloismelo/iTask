@@ -8,6 +8,7 @@ import { Bell } from "@/components/notifications/bell";
 import { Button } from "@/components/ui/button";
 import { watchUnread } from "@/lib/unread-watch";
 import { NavLink } from "./nav-link";
+import { ThemeToggle } from "./theme-toggle";
 
 type Props = {
   companies: { id: string; name: string; archived: boolean }[];
@@ -58,7 +59,8 @@ export function AppShell({ companies, isAdmin, unread: drawn, children }: Props)
         </Button>
         <SquareKanban aria-hidden className="size-6 shrink-0 text-primary" />
         <span className="text-lg font-bold tracking-tight">{app("name")}</span>
-        <span className="ml-auto">
+        <span className="ml-auto flex items-center gap-1">
+          <ThemeToggle />
           <Bell unread={unread} />
         </span>
       </header>
