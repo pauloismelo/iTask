@@ -1879,6 +1879,8 @@ test("each person is told of what concerns them, and opening it reads it", async
   await expect(bell(technical)).toHaveAccessibleName("Notifications, 1 unread", { timeout: 20_000 });
   await bell(technical).click();
   await expect(technical.getByRole("link", { name: /Uma User opened a ticket.*Tell me/ })).toBeVisible();
+  // However long the list, what is below it is in sight.
+  await expect(technical.getByRole("link", { name: "See all" })).toBeInViewport();
   await technical.keyboard.press("Escape");
 
   await open(admin, `/w/${acmeId}`);
