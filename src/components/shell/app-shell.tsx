@@ -3,17 +3,19 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useRef, useState } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { Bell } from "@/components/notifications/bell";
 import { Button } from "@/components/ui/button";
 import { NavLink } from "./nav-link";
 
 type Props = {
   companies: { id: string; name: string; archived: boolean }[];
   isAdmin: boolean;
+  unread: number;
   children: ReactNode;
 };
 
 /** Sidebar on wide screens; on a phone, a menu that opens above the page. */
-export function AppShell({ companies, isAdmin, children }: Props) {
+export function AppShell({ companies, isAdmin, unread, children }: Props) {
   const t = useTranslations("Shell");
   const app = useTranslations("App");
   const [open, setOpen] = useState(false);
@@ -33,6 +35,9 @@ export function AppShell({ companies, isAdmin, children }: Props) {
       </a>
       <div className="flex items-center justify-between border-b p-3 md:hidden">
         <span className="font-semibold">{app("name")}</span>
+        <span className="ml-auto pr-2">
+          <Bell unread={unread} />
+        </span>
         <Button
           ref={toggle}
           variant="outline"
@@ -48,7 +53,10 @@ export function AppShell({ companies, isAdmin, children }: Props) {
         aria-label={t("navigation")}
         className={`${open ? "flex" : "hidden"} flex-col gap-4 border-b p-3 md:flex md:w-60 md:shrink-0 md:border-r md:border-b-0`}
       >
-        <span className="hidden px-2 font-semibold md:block">{app("name")}</span>
+        <div className="hidden items-center justify-between px-2 md:flex">
+          <span className="font-semibold">{app("name")}</span>
+          <Bell unread={unread} />
+        </div>
         <div className="flex flex-col">
           <NavLink href="/" onClick={close}>
             {t("home")}

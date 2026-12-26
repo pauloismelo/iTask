@@ -247,6 +247,24 @@
     "SIGNED_OUT": "Your session ended. Sign in again.",
     "UNAVAILABLE": "Something went wrong. Try again."
   },
+  "Notifications": {
+    "title": "Notifications",
+    "bell": "{count, plural, =0 {Notifications, none unread} other {Notifications, # unread}}",
+    "loading": "Loading…",
+    "failed": "Could not load the notifications.",
+    "none": "No notifications yet.",
+    "all": "See all",
+    "markAll": "Mark all as read",
+    "unread": "Unread",
+    "newer": "Newer",
+    "older": "Older",
+    "someone": "Someone",
+    "NEW_TICKET": "{actor} opened a ticket",
+    "ASSIGNED": "{actor} assigned you",
+    "MENTION": "{actor} mentioned you",
+    "COMMENT": "{actor} commented",
+    "STATUS": "{actor} changed the status to {status}"
+  },
   "Shell": {
     "menu": "Menu",
     "close": "Close menu",

@@ -526,6 +526,7 @@ model Notification {
   ticketId    String           @map("ticket_id")
   workspaceId String           @map("workspace_id")
   actorId     String?          @map("actor_id")
+  actorName   String?          @map("actor_name") // as it was then: a User cannot read everyone's
   kind        NotificationKind
   statusId    String?          @map("status_id") // the status it moved to
   txid        BigInt // the transaction that caused it

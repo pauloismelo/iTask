@@ -5,6 +5,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBoard } from "@/server/boards/service";
 import { type Actor, authDb, withActor } from "@/server/db";
+import { countUnread, listPage, listRecent, markAllRead, markTicketRead } from "@/server/notifications/service";
 import { createComment, updateComment } from "@/server/tickets/comments";
 import { createTicket } from "@/server/tickets/service";
 import { createSubitem } from "@/server/tickets/subitems";
@@ -187,5 +188,46 @@ describe("who is notified", () => {
     expect(await mine(ana)).toEqual([]);
     await owner.query("INSERT INTO workspace_member (workspace_id, user_id) VALUES ($1, $2)", [ws, ana.id]);
     expect(await mine(ana)).toHaveLength(1);
+  });
+});
+
+describe("reading them", () => {
+  it("says who did what, names included that the reader could not look up", async () => {
+    const ticket = await open(ana);
+    await ok(updateTicket(admin, ticket, { statusId: status("WAITING") }));
+
+    const [latest] = await listRecent(ana, 20);
+
+    expect(latest).toMatchObject({ kind: "STATUS", actor: admin.id, title: "Printer", company: ws, read: false });
+    expect(latest.status).toBeTruthy();
+    expect(latest.href).toContain(`/b/${boardId}/t/${ticket}`);
+  });
+
+  it("marks those of a ticket, or all, and only one's own", async () => {
+    await markAllRead(theo);
+    await markAllRead(tina);
+    const first = await open(ana);
+    const second = await open(ana);
+    expect(await countUnread(theo)).toBe(2);
+
+    expect(await markTicketRead(theo, first)).toEqual({ ok: true, data: { count: 1 } });
+    expect(await markTicketRead(bia, second)).toEqual({ ok: true, data: { count: 0 } });
+    expect(await markTicketRead(theo, 7)).toEqual({ ok: false, code: "INVALID_INPUT" });
+    expect(await countUnread(theo)).toBe(1);
+    expect(await countUnread(tina)).toBe(2);
+
+    await markAllRead(theo);
+    expect(await countUnread(theo)).toBe(0);
+    expect(await countUnread(tina)).toBe(2);
+    expect((await listPage(theo, "nonsense")).page).toBe(1);
+  });
+
+  it("hides those of a deleted ticket, from those who may see the trash too", async () => {
+    const ticket = await open(ana);
+    const held = async () => (await listRecent(admin, 20)).some((n) => n.href.endsWith(ticket));
+    expect(await held()).toBe(true);
+
+    await owner.query("UPDATE ticket SET deleted_at = now() WHERE id = $1", [ticket]);
+    expect(await held()).toBe(false);
   });
 });

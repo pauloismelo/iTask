@@ -1851,6 +1851,71 @@ test("the board marks each ticket's SLA, filters by it and follows the time", as
   await expect(user.getByRole("button", { name: "SLA", exact: true })).toHaveCount(0);
 });
 
+test("each person is told of what concerns them, and opening it reads it", async () => {
+  const bell = (page: Page, name: RegExp | string = /^Notifications,/) => page.getByRole("button", { name });
+  // Whatever the journeys so far left unread is set aside.
+  for (const page of [user, technical, admin]) {
+    await open(page, "/notifications");
+    const all = page.getByRole("main").getByRole("button", { name: "Mark all as read" });
+    if (await all.isVisible()) await all.click();
+    await expect(all).toBeHidden();
+    await expect(bell(page)).toHaveAccessibleName("Notifications, none unread");
+  }
+
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("Tell me");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await expect(user.getByRole("link", { name: "Tell me" })).toBeVisible();
+  // Nobody is told of what they did.
+  await user.reload();
+  await expect(bell(user)).toHaveAccessibleName("Notifications, none unread");
+
+  await open(technical, `/w/${acmeId}`);
+  await expect(bell(technical)).toHaveAccessibleName("Notifications, 1 unread");
+  await bell(technical).click();
+  await expect(technical.getByRole("link", { name: /Uma User opened a ticket.*Tell me/ })).toBeVisible();
+  await technical.keyboard.press("Escape");
+
+  await open(admin, `/w/${acmeId}`);
+  await admin.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  const row = admin.getByRole("row").filter({ has: admin.getByRole("link", { name: "Tell me" }) });
+  const assignee = row.getByRole("combobox", { name: /^Assignee/ });
+  await assignee.selectOption({ label: "Tess Technical" });
+  await saved(assignee);
+
+  await technical.reload();
+  await expect(bell(technical)).toHaveAccessibleName("Notifications, 2 unread");
+  await bell(technical).click();
+  await technical.getByRole("link", { name: /Ada Admin assigned you.*Tell me/ }).click();
+
+  const panel = technical.getByRole("dialog");
+  const comment = panel.getByLabel("New comment");
+  await comment.pressSequentially("@um");
+  await technical.keyboard.press("Enter");
+  await comment.pressSequentially("please restart it.");
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(panel).toContainText("please restart it.");
+  await panel.getByRole("button", { name: "Close" }).click();
+  // Opening the ticket read both.
+  await expect(bell(technical)).toHaveAccessibleName("Notifications, none unread");
+
+  await user.reload();
+  await expect(bell(user)).toHaveAccessibleName("Notifications, 1 unread");
+  await bell(user).click();
+  await user.getByRole("link", { name: /Unread.*Tess Technical mentioned you.*Tell me/ }).click();
+  await expect(user.getByRole("dialog")).toContainText("please restart it.");
+  await user.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(bell(user)).toHaveAccessibleName("Notifications, none unread");
+
+  // The page holds them all, read ones too.
+  await bell(user).click();
+  await user.getByRole("link", { name: "See all" }).click();
+  await expect(user.getByRole("main").getByRole("link", { name: /mentioned you.*Tell me/ })).toBeVisible();
+  expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

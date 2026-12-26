@@ -109,6 +109,6 @@ Functions in the `app` schema do the few things a role cannot do directly: check
 
 | Table | Holds |
 | --- | --- |
-| `notification` | What happened that concerns one person: the kind, the ticket, who did it, and when it was read |
+| `notification` | What happened that concerns one person: the kind, the ticket, who did it (with the name as it was), and when it was read |
 
 Triggers create them: a new ticket, an assignment, a status change, a comment and a mention. One transaction gives a person one for each ticket, the most specific. Each person reads their own, of tickets they can see, and writes only when they read it.
