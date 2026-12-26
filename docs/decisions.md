@@ -61,6 +61,7 @@
 | Scheduled SLA check (4C) | GitHub Actions, every few minutes | Free; Vercel Hobby runs cron jobs only once a day |
 | Notifications (4B) | Created by database triggers, one per person for each action | No path of change can skip them |
 | Notifications and the audit log | Creating and reading them are not audited | Bookkeeping; the action is already audited |
+| Notification emails (4C) | Only if unread after 10 minutes, one per person and ticket; a switch per person that does not stop SLA alerts | Fewer emails; the staff still hears of targets |
 | Holidays | A list for each company | Product decision |
 | First response | The first public comment by the staff, or resolving the ticket | Product decision |
 | Who sees SLA | Technicals and Administrators | Targets are internal |
