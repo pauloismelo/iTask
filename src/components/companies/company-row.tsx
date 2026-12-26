@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { setCompanyArchivedAction, updateCompanyAction } from "@/app/(app)/admin/companies/actions";
@@ -36,7 +37,14 @@ export function CompanyRow({ company, timeZones }: { company: Company; timeZones
             {company.archived && ` · ${t("archived")}`}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/admin/companies/${company.id}/sla`}
+            aria-label={t("slaOf", { name: company.name })}
+            className="underline underline-offset-4"
+          >
+            {t("sla")}
+          </Link>
           <Button variant="outline" size="sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
             {editing ? t("cancel") : t("edit")}
           </Button>

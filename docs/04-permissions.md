@@ -48,3 +48,5 @@ The last two are recorded as `access.denied`. See `05-audit-log.md`.
 | Assign or change the assignee | No | No | Yes |
 | Manage folders, boards, groups, columns and statuses | No | No | Yes |
 | Use the audit panel | No | No | Yes |
+| Set a company's SLA | No | No | Yes |
+| See SLA | No | Yes | Yes |

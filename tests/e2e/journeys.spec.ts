@@ -1732,6 +1732,49 @@ test("the Timeline follows others, and interrupts neither a drag nor a date bein
   await expect(bar(technical)).toHaveAccessibleName(dates(16, 18));
 });
 
+test("an Administrator turns a company's SLA on and sets it", async () => {
+  await open(admin, "/admin/companies");
+  await admin.getByRole("link", { name: "SLA of Acme" }).click();
+  await expect(admin.getByRole("heading", { name: "SLA of Acme", level: 1 })).toBeVisible();
+  // Off, with the default hours and targets.
+  const on = admin.getByLabel("SLA is on: new tickets are counted");
+  await expect(on).not.toBeChecked();
+  await expect(admin.getByLabel("Opens")).toHaveValue("09:00");
+  await expect(admin.getByLabel("Critical: First response", { exact: true })).toHaveValue("1");
+  await expect(admin.getByLabel("Saturday")).not.toBeChecked();
+
+  await on.check();
+  await admin.getByLabel("Clock of Critical").selectOption({ label: "24/7" });
+  await admin.getByLabel("Low: Resolution", { exact: true }).fill("10");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByText("Saved.")).toBeVisible();
+
+  const holidays = admin.getByRole("region", { name: "Holidays" });
+  await holidays.getByLabel("Date", { exact: true }).fill("2026-12-25");
+  await holidays.getByLabel("Holiday", { exact: true }).fill("Christmas");
+  await holidays.getByRole("button", { name: "Add holiday" }).click();
+  await expect(holidays.getByRole("listitem")).toContainText("Dec 25, 2026 · Christmas");
+
+  await admin.reload();
+  await expect(on).toBeChecked();
+  await expect(admin.getByLabel("Low: Resolution", { exact: true })).toHaveValue("10");
+  await expect(admin.getByLabel("Clock of Critical")).toHaveValue("always");
+  await expect(holidays.getByRole("listitem")).toHaveCount(1);
+  expect(await admin.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // Hours that close before they open are refused, and nothing changes.
+  await admin.getByLabel("Closes").fill("08:00");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("alert").filter({ hasText: "open before it closes" })).toBeVisible();
+  await holidays.getByRole("button", { name: "Remove Christmas" }).click();
+  await expect(holidays).toContainText("No holidays.");
+
+  // Nobody else reaches it.
+  const address = new URL(admin.url()).pathname;
+  const refused = await technical.goto(address);
+  expect(refused!.status()).toBe(403);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

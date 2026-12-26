@@ -51,6 +51,9 @@ export const AUDIT_ACTIONS = [
   "file.uploaded",
   "file.deleted",
   "file.restored",
+  "sla.updated",
+  "sla.holiday_added",
+  "sla.holiday_removed",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

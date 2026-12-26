@@ -15,6 +15,23 @@ export type Rule = { timeZone: string; aroundClock: boolean; hours: Hours; targe
 export type Pause = { from: number; to?: number };
 export type ClockState = "ON_TRACK" | "AT_RISK" | "BREACHED" | "PAUSED" | "MET";
 
+export const PRIORITY_NAMES = ["CRITICAL", "HIGH", "MEDIUM", "LOW"] as const;
+export type PriorityName = (typeof PRIORITY_NAMES)[number];
+/** What one priority promises, and which clock counts it. */
+export type PriorityTargets = { response: Target; resolution: Target; aroundClock: boolean };
+
+export const DEFAULT_DAYS = [1, 2, 3, 4, 5];
+export const DEFAULT_START = 9 * 60;
+export const DEFAULT_END = 18 * 60;
+
+const of = (value: number, unit: Target["unit"]): Target => ({ value, unit });
+export const DEFAULT_TARGETS: Record<PriorityName, PriorityTargets> = {
+  CRITICAL: { response: of(1, "HOURS"), resolution: of(8, "HOURS"), aroundClock: false },
+  HIGH: { response: of(4, "HOURS"), resolution: of(24, "HOURS"), aroundClock: false },
+  MEDIUM: { response: of(8, "HOURS"), resolution: of(3, "DAYS"), aroundClock: false },
+  LOW: { response: of(24, "HOURS"), resolution: of(5, "DAYS"), aroundClock: false },
+};
+
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 /** Where "at risk" starts. */

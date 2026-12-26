@@ -44,6 +44,16 @@ The database also enforces that:
 - An upload nobody attached is removed by the daily job after 24 hours, bytes first, through `app.expired_uploads` and `app.purge_uploads`. After 23 hours it can no longer be attached.
 - Only Technicals and Administrators attach to a File column, which must be a live one, on a ticket and not a subitem. They remove its files through `app.remove_column_file`: they may not read a deleted file, so a plain update is refused. Removing the column hides its files.
 
+## Stage 4A tables
+
+| Table | Holds |
+| --- | --- |
+| `sla_settings` | Whether a company has SLA, its working days and hours |
+| `sla_target` | First response and resolution of each priority, and whether it runs 24/7 |
+| `sla_holiday` | The company's holidays |
+
+The staff of a company reads them; only Administrators write, and not in an archived company. Users read nothing of SLA.
+
 ## Stage 2A rules
 
 Composite foreign keys keep folder, board, group, status, ticket and value inside one company and one board. A subitem is always in its ticket's group and moves with it.

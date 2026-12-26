@@ -53,6 +53,8 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `comment.deleted`, `comment.restored` | An Administrator deletes a comment, or restores it from the trash |
 | `file.uploaded` | A checked upload is attached to a ticket, comment or File column. Stores the name and size |
 | `file.deleted`, `file.restored` | A Technical or Administrator removes a file from a File column, or an Administrator deletes any file or restores it from the trash. Stores the name and size |
+| `sla.updated` | An Administrator changes a company's SLA: on or off, business hours or targets. Stores what differs |
+| `sla.holiday_added`, `sla.holiday_removed` | A date of the company's holidays |
 
 Add new actions to this table and to the `AuditAction` type in the same commit.
 

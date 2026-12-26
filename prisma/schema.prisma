@@ -125,6 +125,9 @@ model Workspace {
   invitations InvitationWorkspace[]
   folders     Folder[]
   boards      Board[]
+  slaSettings SlaSettings?
+  slaTargets  SlaTarget[]
+  slaHolidays SlaHoliday[]
 
   @@map("workspace")
 }
@@ -426,6 +429,51 @@ model TicketCounter {
   last        Int
 
   @@map("ticket_counter")
+}
+
+// ---------- SLA ----------
+// Checks and row-level security are in the migration's SQL.
+
+enum SlaUnit {
+  HOURS
+  DAYS
+}
+
+/// Whether a company has SLA, and its business hours. Without a row it has none.
+model SlaSettings {
+  workspaceId String    @id @map("workspace_id")
+  enabled     Boolean   @default(false)
+  workingDays Int[]     @map("working_days") // 1 is Monday, 7 is Sunday
+  dayStart    Int       @map("day_start") // minutes from midnight
+  dayEnd      Int       @map("day_end")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@map("sla_settings")
+}
+
+model SlaTarget {
+  workspaceId     String    @map("workspace_id")
+  priority        Priority
+  responseValue   Int       @map("response_value")
+  responseUnit    SlaUnit   @map("response_unit")
+  resolutionValue Int       @map("resolution_value")
+  resolutionUnit  SlaUnit   @map("resolution_unit")
+  aroundClock     Boolean   @default(false) @map("around_clock")
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@id([workspaceId, priority])
+  @@map("sla_target")
+}
+
+model SlaHoliday {
+  workspaceId String    @map("workspace_id")
+  day         DateTime  @db.Date
+  name        String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@id([workspaceId, day])
+  @@map("sla_holiday")
 }
 
 // ---------- Audit ----------
