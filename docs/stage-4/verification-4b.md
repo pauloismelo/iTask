@@ -1,6 +1,10 @@
 # Stage 4B verification
 
-Date: 2026-12-26. Task H04, open until the product owner checks the live site.
+Date: 2026-12-26. Task H04, closed.
+
+## Live check
+
+On 2026-12-26 the product owner tested the live site and reported it as tested, without listing results step by step. No problem was reported.
 
 ## Automated
 
@@ -8,7 +12,7 @@ Date: 2026-12-26. Task H04, open until the product owner checks the live site.
 | --- | --- |
 | `pnpm check` | 688 tests pass |
 | `pnpm test:e2e` | 34 journeys pass on desktop and on phone, on a local build |
-| CI and deploy of `main` for H01 to H03 | Succeeded |
+| CI and deploy of `main` for H01 to H04 | Succeeded |
 
 Screenshots from the journeys, desktop and phone, were looked at: the bell with its list and the Notifications page.
 

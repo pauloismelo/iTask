@@ -1,6 +1,6 @@
 # Stage 4C: emails and SLA alerts
 
-**Status: approved by the product owner on 2026-12-26.** Tasks are in `tasks-4c.md`. Work starts once 4B is closed.
+**Status: approved by the product owner on 2026-12-26.** Tasks are in `tasks-4c.md`.
 
 The last of the three parts of stage 4 (see `spec-4a.md`). When 4C is done, the notifications of 4B also arrive by email, and the staff is warned before a target is missed. Everything from 4A and 4B keeps working.
 
