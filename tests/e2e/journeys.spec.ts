@@ -1920,6 +1920,18 @@ test("each person is told of what concerns them, and opening it reads it", async
   expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+test("a person turns notification emails off and on", async () => {
+  await open(user, "/account");
+  const emails = user.getByRole("checkbox", { name: "Email me notifications" });
+  await expect(emails).toBeChecked();
+  for (const on of [false, true]) {
+    await emails.setChecked(on);
+    await saved(emails);
+    await user.reload();
+    await expect(emails).toBeChecked({ checked: on });
+  }
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

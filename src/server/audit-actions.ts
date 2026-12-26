@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS = [
   "user.role_changed",
   "user.deactivated",
   "user.reactivated",
+  "user.email_notifications_changed",
   "access.denied",
   "system.maintenance_ran",
   "folder.created",

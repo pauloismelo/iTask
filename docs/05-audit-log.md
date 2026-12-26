@@ -35,6 +35,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 | `workspace.created`, `workspace.updated`, `workspace.archived`, `workspace.restored` | Administrator action |
 | `member.added`, `member.removed` | Company access changed |
 | `user.role_changed`, `user.deactivated`, `user.reactivated` | Administrator action |
+| `user.email_notifications_changed` | A person turns their notification emails on or off. One entry for each of their companies, or one without a company for Administrators |
 | `access.denied` | A 403, or a 404 on a record requested by ID |
 | `system.maintenance_ran` | Daily job finished. Stores how many views and unattached uploads it removed |
 | `folder.created`, `folder.updated`, `folder.deleted` | Administrator action. Deleting lists the boards it released |

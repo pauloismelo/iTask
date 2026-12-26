@@ -60,6 +60,10 @@
     "requestNew": "Request a new link"
   },
   "Account": {
+    "notifications": "Notifications",
+    "emailMe": "Email me notifications",
+    "emailHelp": "Sent when a notification stays unread for 10 minutes. SLA alerts are emailed to the staff either way.",
+    "emailFailed": "Could not save. Try again.",
     "title": "Account",
     "signedInAs": "{name} ({email})",
     "changePassword": "Change password",

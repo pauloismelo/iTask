@@ -52,6 +52,7 @@ model User {
   mentions    CommentMention[]
   files       File[]
   notified    Notification[]
+  notificationSettings NotificationSettings?
 
   @@map("user")
 }
@@ -539,6 +540,17 @@ model Notification {
   @@unique([userId, ticketId, txid])
   @@index([userId, id])
   @@map("notification")
+}
+
+/// A person's own choices about notifications. No row means the defaults.
+model NotificationSettings {
+  userId    String   @id @map("user_id")
+  email     Boolean  @default(true)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("notification_settings")
 }
 
 // ---------- Audit ----------
