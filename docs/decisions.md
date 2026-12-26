@@ -80,5 +80,6 @@ These use the default until the product owner decides.
 ## Open: needed before launch
 
 - Privacy notice text
+- Schedule of the email and SLA alert check (task I04): the GitHub Actions job and its secret. Nothing is emailed or alerted on the live site without it
 - Production domain and sending email address
 - Visual identity: logo and colors

@@ -28,12 +28,18 @@ export async function sendNotificationEmails(sender: EmailSender = smtpSender())
         if (items.length > 0) {
           const [{ company, number, title, href }] = items;
           const lines = items.map((item) =>
-            what(item.kind, { actor: item.actor ?? what("someone"), status: item.status ?? "" }),
+            what(item.kind, {
+              actor: item.actor ?? what("someone"),
+              status: item.status ?? "",
+              clock: item.clock ?? "",
+            }),
           );
+          // SLA alerts cannot be turned off, so an email of those alone does not say how to stop them.
+          const body = items.every((item) => item.clock) ? "alert" : "body";
           await sender.send({
             to: email,
             subject: text("subject", { company, number: String(number), title }),
-            text: text("body", { lines: lines.join("\n"), url: `${base}${href}`, account: `${base}/account` }),
+            text: text(body, { lines: lines.join("\n"), url: `${base}${href}`, account: `${base}/account` }),
           });
           done.sent++;
         }

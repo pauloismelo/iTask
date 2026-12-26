@@ -120,3 +120,5 @@ Triggers create them: a new ticket, an assignment, a status change, a comment an
 | `notification_settings` | Whether a person is emailed their notifications. No row means yes. Each person reads and changes only their own |
 
 `notification` also keeps the state of its email: when it was sent or given up, when a check took it, and how many times it was tried. Only two functions write it, for the scheduled check, which acts for no person.
+
+For SLA alerts, `ticket_sla` keeps when the staff was warned of each clock, and an alert is a `notification` with no one who did it and the clock it is about. Functions for the scheduled check read the running clocks and write both.

@@ -139,6 +139,37 @@ export async function finishEmail(ids: bigint[], done: boolean) {
   await appDb.$executeRaw`SELECT app.finish_notification_email(${ids}::bigint[], ${done})`;
 }
 
+/** Every SLA clock that is counting now. For the scheduled check. */
+export async function runningClocks() {
+  const rows = await appDb.$queryRaw<
+    {
+      ticket_id: string;
+      clock: string;
+      created_at: Date;
+      rule: unknown;
+      pauses: unknown;
+      risk_warned: boolean;
+      breach_warned: boolean;
+    }[]
+  >`SELECT * FROM app.running_clocks()`;
+  return rows.map((row) => ({
+    ticketId: row.ticket_id,
+    clock: row.clock,
+    createdAt: row.created_at.getTime(),
+    rule: row.rule,
+    pauses: row.pauses,
+    riskWarned: row.risk_warned,
+    breachWarned: row.breach_warned,
+  }));
+}
+
+/** Warns the staff about one clock, unless that was already done. */
+export async function raiseSlaAlert(ticketId: string, clock: string, breach: boolean) {
+  const [row] = await appDb.$queryRaw<{ raised: boolean }[]>`
+    SELECT app.sla_alert(${ticketId}, ${clock}, ${breach}) AS raised`;
+  return row.raised;
+}
+
 export type AuditInput = {
   action: AuditAction;
   entityType: string;

@@ -17,7 +17,7 @@ export function Item({ item, onOpen }: { item: NotificationItem; onOpen?: () => 
     >
       <span className={item.read ? "" : "font-medium"}>
         {!item.read && <span className="mr-2 rounded border px-1 text-xs">{t("unread")}</span>}
-        {t(item.kind, { actor: item.actor ?? t("someone"), status: item.status ?? "" })}
+        {t(item.kind, { actor: item.actor ?? t("someone"), status: item.status ?? "", clock: item.clock ?? "" })}
       </span>
       <span>
         #{item.number} {item.title}

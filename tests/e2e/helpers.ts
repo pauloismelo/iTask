@@ -76,3 +76,19 @@ export async function sendDue(title: string) {
   });
   if (!response.ok) throw new Error(`The check answered ${response.status}`);
 }
+
+/** Opens a ticket a month earlier than it was, so that its targets are missed, then runs the check. */
+export async function missTargets(title: string) {
+  const url = new URL(process.env.MIGRATION_DATABASE_URL!);
+  url.pathname = `/${DATABASE}`;
+  const client = new Client({ connectionString: url.toString() });
+  await client.connect();
+  // The database keeps a ticket's creation from changing: its triggers are off for this session.
+  await client.query("SET session_replication_role = replica");
+  await client.query("UPDATE ticket SET created_at = now() - interval '30 days' WHERE title = $1", [title]);
+  await client.end();
+  const response = await fetch(`${BASE_URL}/api/cron/notify`, {
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}` },
+  });
+  if (!response.ok) throw new Error(`The check answered ${response.status}`);
+}

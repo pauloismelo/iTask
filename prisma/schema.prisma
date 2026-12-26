@@ -489,6 +489,11 @@ model TicketSla {
   // What counted when each clock stopped, so a later change of settings leaves its result alone.
   responseRule   Json?     @map("response_rule")
   resolutionRule Json?     @map("resolution_rule")
+  // When the staff was warned of each, so that it happens once.
+  responseRiskAt     DateTime? @map("response_risk_at") @db.Timestamptz(3)
+  responseBreachAt   DateTime? @map("response_breach_at") @db.Timestamptz(3)
+  resolutionRiskAt   DateTime? @map("resolution_risk_at") @db.Timestamptz(3)
+  resolutionBreachAt DateTime? @map("resolution_breach_at") @db.Timestamptz(3)
 
   ticket Ticket     @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
   pauses SlaPause[]
@@ -518,6 +523,8 @@ enum NotificationKind {
   COMMENT
   ASSIGNED
   MENTION
+  SLA_RISK
+  SLA_BREACH
 }
 
 /// What happened that concerns a person. Only the database creates them.
@@ -530,6 +537,7 @@ model Notification {
   actorName   String?          @map("actor_name") // as it was then: a User cannot read everyone's
   kind        NotificationKind
   statusId    String?          @map("status_id") // the status it moved to
+  clock       String? // the SLA clock of an alert: response or resolution
   txid        BigInt // the transaction that caused it
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
