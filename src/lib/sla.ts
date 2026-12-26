@@ -1,0 +1,131 @@
+// The SLA clock. No server or client code here: the server answers with it and the board keeps it
+// moving. Instants are milliseconds; days and hours are those of the company's time zone.
+
+export type Hours = {
+  /** Working days of the week: 1 is Monday, 7 is Sunday. */
+  days: number[];
+  /** Minutes from midnight, up to 1440. */
+  start: number;
+  end: number;
+  /** Dates, YYYY-MM-DD, on which nothing counts. */
+  holidays: string[];
+};
+export type Target = { value: number; unit: "HOURS" | "DAYS" };
+export type Rule = { timeZone: string; aroundClock: boolean; hours: Hours; target: Target };
+export type Pause = { from: number; to?: number };
+export type ClockState = "ON_TRACK" | "AT_RISK" | "BREACHED" | "PAUSED" | "MET";
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+/** Where "at risk" starts. */
+const RISK = 0.8;
+/** A search for a due date gives up after this many days: ten years. */
+const FAR = 3_660;
+
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+/** What the clock on the company's wall shows at an instant, read as if it were UTC. */
+function wall(instant: number, timeZone: string) {
+  let format = formats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    });
+    formats.set(timeZone, format);
+  }
+  const parts = Object.fromEntries(format.formatToParts(instant).map((part) => [part.type, Number(part.value)]));
+  const seconds = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+  return seconds + (((instant % 1000) + 1000) % 1000);
+}
+
+/** The instant at which the company's wall clock shows this. */
+function instantOf(shown: number, timeZone: string) {
+  const first = shown - (wall(shown, timeZone) - shown);
+  // Asked again there: around a change of daylight saving the first offset may be the wrong one.
+  return shown - (wall(first, timeZone) - first);
+}
+
+/** The working window of the day that starts at this wall-clock midnight, if it has one. */
+function windowOf(midnight: number, { hours, timeZone }: Rule) {
+  const date = new Date(midnight);
+  const day = date.getUTCDay() || 7;
+  if (!hours.days.includes(day) || hours.holidays.includes(date.toISOString().slice(0, 10))) return undefined;
+  return [
+    instantOf(midnight + hours.start * MINUTE, timeZone),
+    instantOf(midnight + hours.end * MINUTE, timeZone),
+  ] as const;
+}
+
+const midnightOf = (instant: number, timeZone: string) => Math.floor(wall(instant, timeZone) / DAY) * DAY;
+
+/** How much of the time between two instants counts. */
+export function workingMs(from: number, to: number, rule: Rule) {
+  if (to <= from) return 0;
+  if (rule.aroundClock) return to - from;
+  let total = 0;
+  for (let day = midnightOf(from, rule.timeZone); day <= midnightOf(to, rule.timeZone); day += DAY) {
+    const window = windowOf(day, rule);
+    if (window) total += Math.max(0, Math.min(to, window[1]) - Math.max(from, window[0]));
+  }
+  return total;
+}
+
+/** The instant at which this much working time has passed. None if the company never works. */
+export function addWorking(from: number, amount: number, rule: Rule) {
+  if (rule.aroundClock) return from + amount;
+  let left = amount;
+  const first = midnightOf(from, rule.timeZone);
+  for (let day = first; day < first + FAR * DAY; day += DAY) {
+    const window = windowOf(day, rule);
+    if (!window) continue;
+    const start = Math.max(from, window[0]);
+    const room = window[1] - start;
+    if (room <= 0) continue;
+    if (left <= room) return start + left;
+    left -= room;
+  }
+  return undefined;
+}
+
+/** A day of a target is one working day, or 24 hours around the clock. Hours are working hours. */
+export function targetMs({ target, aroundClock, hours }: Rule) {
+  if (target.unit === "HOURS") return target.value * 60 * MINUTE;
+  return target.value * (aroundClock ? DAY : (hours.end - hours.start) * MINUTE);
+}
+
+/**
+ * Where one clock stands. `stoppedAt` is when what it waited for happened. A pause without an end
+ * is going on now.
+ */
+export function clockOf(
+  { createdAt, stoppedAt, pauses = [], now }: { createdAt: number; stoppedAt?: number; pauses?: Pause[]; now: number },
+  rule: Rule,
+): { state: ClockState; dueAt?: number } {
+  const end = stoppedAt ?? now;
+  const target = targetMs(rule);
+  let waited = 0;
+  // The due date moves by what was waited before it. A wait that began later does not move it.
+  let dueAt = addWorking(createdAt, target, rule);
+  for (const pause of [...pauses].sort((a, b) => a.from - b.from)) {
+    const from = Math.max(pause.from, createdAt);
+    const spent = workingMs(from, Math.min(pause.to ?? end, end), rule);
+    waited += spent;
+    if (dueAt === undefined || from >= dueAt) continue;
+    dueAt = pause.to === undefined && stoppedAt === undefined ? undefined : addWorking(dueAt, spent, rule);
+  }
+  const used = workingMs(createdAt, end, rule) - waited;
+
+  let state: ClockState;
+  if (used > target) state = "BREACHED";
+  else if (stoppedAt !== undefined) state = "MET";
+  else if (pauses.some((pause) => pause.to === undefined)) state = "PAUSED";
+  else state = used >= target * RISK ? "AT_RISK" : "ON_TRACK";
+  return dueAt === undefined ? { state } : { state, dueAt };
+}

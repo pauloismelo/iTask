@@ -2,7 +2,7 @@
 
 Do them in order, one at a time, as in stage 1.
 
-- [ ] **G01. The clock** Working time, due dates and states as pure functions, with unit tests: business hours, holidays, 24/7, pauses, time zones and daylight saving time. Nothing on screen.
+- [x] **G01. The clock** Working time, due dates and states as pure functions, with unit tests: business hours, holidays, 24/7, pauses, time zones and daylight saving time. Nothing on screen.
 - [ ] **G02. A company's SLA settings** Tables with row-level security, and the Administrator's screen: on or off, business hours, holidays and targets. Every change audited.
 - [ ] **G03. Clocks on tickets** Each new ticket of a company with SLA gets its clocks, kept by the database through comments and status changes. The staff sees both in the ticket panel; a User receives nothing.
 - [ ] **G04. SLA on the board** The table column, the Kanban mark and the **SLA** filter, changing as time passes.
