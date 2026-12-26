@@ -1,6 +1,10 @@
 # Stage 4A verification
 
-Date: 2026-12-25. Task G05, open until the product owner checks the live site.
+Date: 2026-12-25. Task G05, closed.
+
+## Live check
+
+On 2026-12-26 the product owner tested the live site and reported it as tested, without listing results step by step. No problem was reported.
 
 ## Automated
 
@@ -8,7 +12,7 @@ Date: 2026-12-25. Task G05, open until the product owner checks the live site.
 | --- | --- |
 | `pnpm check` | 673 tests pass |
 | `pnpm test:e2e` | 33 journeys pass on desktop and on phone, on a local build |
-| CI and deploy of `main` for G01 to G04 | Succeeded |
+| CI and deploy of `main` for G01 to G05 | Succeeded |
 
 Screenshots from the journeys, desktop and phone, were looked at: the company's SLA screen, a ticket's two clocks, the table's column and a Kanban card. The due dates shown for a ticket opened on a Friday night match the business hours.
 

@@ -6,4 +6,4 @@ Do them in order, one at a time, as in stage 1.
 - [x] **G02. A company's SLA settings** Tables with row-level security, and the Administrator's screen: on or off, business hours, holidays and targets. Every change audited.
 - [x] **G03. Clocks on tickets** Each new ticket of a company with SLA gets its clocks, kept by the database through comments and status changes. The staff sees both in the ticket panel; a User receives nothing.
 - [x] **G04. SLA on the board** The table column, the Kanban mark and the **SLA** filter, changing as time passes.
-- [ ] **G05. Final verification** Journeys on desktop and phone, screenshots looked at, evidence, and a check on the live site.
+- [x] **G05. Final verification** Journeys on desktop and phone, screenshots looked at, evidence, and a check on the live site.
