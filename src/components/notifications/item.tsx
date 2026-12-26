@@ -13,10 +13,14 @@ export function Item({ item, onOpen }: { item: NotificationItem; onOpen?: () => 
     <Link
       href={item.href}
       onClick={onOpen}
-      className={`flex flex-col gap-0.5 rounded-md p-2 text-sm break-words hover:bg-muted ${item.read ? "" : "bg-muted/50"}`}
+      className={`flex flex-col gap-0.5 rounded-md p-2 text-sm break-words hover:bg-muted ${item.read ? "" : "bg-accent/60"}`}
     >
       <span className={item.read ? "" : "font-medium"}>
-        {!item.read && <span className="mr-2 rounded border px-1 text-xs">{t("unread")}</span>}
+        {!item.read && (
+          <span className="mr-2 rounded-full bg-primary px-1.5 py-px text-xs text-primary-foreground">
+            {t("unread")}
+          </span>
+        )}
         {t(item.kind, { actor: item.actor ?? t("someone"), status: item.status ?? "" })}
       </span>
       <span>

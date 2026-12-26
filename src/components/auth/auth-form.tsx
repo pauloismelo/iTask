@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert, LoaderCircle } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -30,11 +31,13 @@ export function AuthForm({ submitLabel, pendingLabel, onSubmit, children }: Prop
     <form method="post" onSubmit={submit} className="flex flex-col gap-4">
       {children}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="flex items-start gap-2 text-sm text-destructive">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {error}
         </p>
       )}
       <Button type="submit" size="lg" disabled={pending}>
+        {pending && <LoaderCircle aria-hidden className="animate-spin" />}
         {pending ? pendingLabel : submitLabel}
       </Button>
     </form>

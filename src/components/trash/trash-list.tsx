@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import {
@@ -55,8 +56,8 @@ export function TrashList({ sections, canRestore }: { sections: Section[]; canRe
         .filter((section) => section.items.length > 0)
         .map(({ kind, items }) => (
           <section key={kind} className="flex flex-col gap-3">
-            <h2 className="text-lg font-medium">{t(HEADING[kind])}</h2>
-            <ul className="flex flex-col divide-y rounded-lg border">
+            <h2 className="text-lg font-semibold">{t(HEADING[kind])}</h2>
+            <ul className="surface flex flex-col divide-y">
               {items.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                   <div className="min-w-0">
@@ -71,6 +72,7 @@ export function TrashList({ sections, canRestore }: { sections: Section[]; canRe
                       aria-label={t("restoreNamed", { name: item.name })}
                       onClick={() => restore(kind, item.id)}
                     >
+                      <RotateCcw aria-hidden />
                       {t("restore")}
                     </Button>
                   )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { deleteFileAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
@@ -31,6 +32,7 @@ export function DeleteFileButton({ fileId, name }: { fileId: string; name: strin
         disabled={pending}
         onClick={remove}
       >
+        <Trash2 aria-hidden />
         {t("delete")}
       </Button>
       {error && (

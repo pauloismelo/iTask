@@ -1,5 +1,6 @@
 "use client";
 
+import { Folder, Settings, SquareKanban } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -27,8 +28,12 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
   function boardRow(board: Board) {
     // Administrators keep the link in an archived company, where the settings are read-only.
     const title = (
-      <p className="text-sm font-medium">
-        <Link href={`/w/${workspaceId}/b/${board.id}`} className="underline-offset-4 hover:underline">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
+        <SquareKanban aria-hidden className="size-4 shrink-0 text-primary" />
+        <Link
+          href={`/w/${workspaceId}/b/${board.id}`}
+          className="underline-offset-4 hover:text-primary hover:underline"
+        >
           {board.name}
           <LinkPending />
         </Link>
@@ -36,8 +41,9 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
           <Link
             href={`/w/${workspaceId}/b/${board.id}/settings`}
             aria-label={`${settings("link")}: ${board.name}`}
-            className="ml-3 font-normal underline underline-offset-4"
+            className="link inline-flex items-center gap-1 font-normal"
           >
+            <Settings aria-hidden className="size-3.5" />
             {settings("link")}
           </Link>
         )}
@@ -74,9 +80,9 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
     const inside = boards.filter((board) => board.folderId === folderId);
     if (inside.length === 0) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
     return (
-      <ul className="flex flex-col divide-y rounded-lg border">
+      <ul className="surface flex flex-col divide-y">
         {inside.map((board) => (
-          <li key={board.id} className="p-3">
+          <li key={board.id} className="p-3 hover:bg-muted/50">
             {boardRow(board)}
           </li>
         ))}
@@ -90,7 +96,12 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
   return (
     <div className="flex flex-col gap-6">
       {folders.map((folder) => {
-        const heading = <h2 className="text-lg font-medium">{folder.name}</h2>;
+        const heading = (
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <Folder aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            {folder.name}
+          </h2>
+        );
         return (
           <section key={folder.id} className="flex flex-col gap-2">
             {canManage ? (
@@ -131,7 +142,7 @@ export function BoardList({ workspaceId, folders, boards, isAdmin, canManage }: 
       })}
       {loose && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-medium">{t("noFolder")}</h2>
+          <h2 className="text-lg font-semibold">{t("noFolder")}</h2>
           {boardsOf(null, t("empty"))}
         </section>
       )}

@@ -4,17 +4,33 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-export function NavLink({ href, children, onClick }: { href: string; children: ReactNode; onClick?: () => void }) {
-  const current = usePathname() === href;
+export function NavLink({
+  href,
+  icon,
+  children,
+  onClick,
+}: {
+  href: string;
+  /** Decoration only: the text names the link. */
+  icon?: ReactNode;
+  children: ReactNode;
+  onClick?: () => void;
+}) {
+  const path = usePathname();
+  const current = path === href;
+  // A company stays lit while one of its boards is open.
+  const within = !current && href.startsWith("/w/") && path.startsWith(`${href}/`);
 
   return (
     <Link
       href={href}
       onClick={onClick}
       aria-current={current ? "page" : undefined}
-      className="rounded-md px-2 py-1.5 text-sm break-words hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-medium"
+      data-within={within || undefined}
+      className="flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1.5 text-sm break-words transition-colors hover:bg-foreground/5 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground data-within:bg-foreground/5 data-within:font-semibold pointer-coarse:min-h-11"
     >
-      {children}
+      {icon}
+      <span className="min-w-0 flex-1">{children}</span>
     </Link>
   );
 }

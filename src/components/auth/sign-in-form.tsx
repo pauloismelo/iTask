@@ -26,7 +26,7 @@ export function SignInForm({ returnPath }: { returnPath: string }) {
         <Field name="email" type="email" autoComplete="username" label={t("email")} />
         <Field name="password" type="password" autoComplete="current-password" label={t("password")} />
       </AuthForm>
-      <Link href="/forgot-password" className="text-sm underline underline-offset-4">
+      <Link href="/forgot-password" className="link text-sm">
         {t("forgot")}
       </Link>
     </>

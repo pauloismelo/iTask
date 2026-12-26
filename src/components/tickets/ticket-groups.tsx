@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, ChevronRight, CornerDownRight } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { type CSSProperties, type FocusEvent, Fragment, type ReactNode, useState } from "react";
@@ -12,10 +13,21 @@ import type { listTickets } from "@/server/tickets/service";
 import { Assignee, PriorityChoice, StatusChoice, TitleCell, ValueEditor } from "./controls";
 import { FilterBar } from "./filter-bar";
 import { SlaStateText } from "./sla-mark";
-import { PRIORITY_COLOR, Tag } from "./tag";
+import { PRIORITY_COLOR, Pill } from "./tag";
 import { ValueText } from "./value-text";
 
 type Table = Awaited<ReturnType<typeof listTickets>>;
+
+const TITLE: Record<BoardColor, string> = {
+  slate: "text-slate-600 dark:text-slate-300",
+  gray: "text-gray-600 dark:text-gray-300",
+  blue: "text-blue-700 dark:text-blue-300",
+  green: "text-green-700 dark:text-green-400",
+  amber: "text-amber-700 dark:text-amber-300",
+  red: "text-red-700 dark:text-red-400",
+  purple: "text-purple-700 dark:text-purple-300",
+  pink: "text-pink-700 dark:text-pink-300",
+};
 
 const BAR: Record<BoardColor, string> = {
   slate: "border-l-slate-500",
@@ -110,7 +122,11 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
 
   // On a card the column's name sits beside the value; in the table the heading says it.
   const labelled = (key: string, label: string, value: ReactNode) => (
-    <td key={key} role="cell" className="flex gap-2 py-0.5 break-words lg:table-cell lg:p-2 lg:align-baseline">
+    <td
+      key={key}
+      role="cell"
+      className="flex gap-2 py-1 break-words lg:table-cell lg:border-r lg:px-2 lg:py-1 lg:align-middle lg:last:border-r-0 lg:[&_.control:not(:hover,:focus)]:border-transparent"
+    >
       <span className="w-24 shrink-0 text-muted-foreground lg:hidden">{label}</span>
       <span className="min-w-0 flex-1">{value}</span>
     </td>
@@ -131,10 +147,18 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
         </p>
       )}
       {shown.map((group) => (
-        <details key={group.id} open className={`rounded-lg border border-l-4 ${BAR[group.color as BoardColor]}`}>
-          <summary className="cursor-pointer p-3">
-            <h2 className="inline font-medium break-words">{group.name}</h2>
-            <span className="ml-2 text-sm text-muted-foreground">{t("count", { count: group.tickets.length })}</span>
+        <details key={group.id} open className={`group surface border-l-4 ${BAR[group.color as BoardColor]}`}>
+          <summary className="flex list-none items-center gap-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+            <ChevronRight
+              aria-hidden
+              className={`size-4 shrink-0 transition-transform group-open:rotate-90 ${TITLE[group.color as BoardColor]}`}
+            />
+            <h2 className={`min-w-0 text-base font-semibold break-words ${TITLE[group.color as BoardColor]}`}>
+              {group.name}
+            </h2>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {t("count", { count: group.tickets.length })}
+            </span>
           </summary>
           {/* The region is focusable, so columns that do not fit can be reached by keyboard. */}
           {group.tickets.length === 0 ? (
@@ -153,9 +177,14 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                 style={{ "--table-min": `${minimum}rem` } as CSSProperties}
               >
                 <thead role="rowgroup" className="sr-only lg:not-sr-only lg:table-header-group">
-                  <tr role="row" className="border-t text-left text-muted-foreground">
+                  <tr role="row" className="border-y bg-muted/60 text-left text-xs text-muted-foreground">
                     {columns.map(([column, width]) => (
-                      <th key={column} role="columnheader" scope="col" className={`p-2 font-normal ${width}`}>
+                      <th
+                        key={column}
+                        role="columnheader"
+                        scope="col"
+                        className={`border-r px-2 py-2 font-semibold last:border-r-0 ${width}`}
+                      >
                         {t(column)}
                       </th>
                     ))}
@@ -164,7 +193,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                         key={column.id}
                         role="columnheader"
                         scope="col"
-                        className={`p-2 font-normal break-words ${column.width}`}
+                        className={`border-r px-2 py-2 font-semibold break-words last:border-r-0 ${column.width}`}
                       >
                         {column.name}
                       </th>
@@ -181,7 +210,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                           role="row"
                           {...hold(ticket.id, group.id)}
                           data-fresh={fresh.has(ticket.id) || undefined}
-                          className={`block border-t p-3 lg:table-row lg:p-0 ${FRESH}`}
+                          className={`block border-t p-3 hover:bg-muted/50 lg:table-row lg:p-0 ${FRESH}`}
                         >
                           {cell("number", `#${ticket.number}`)}
                           {cell(
@@ -189,13 +218,13 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                             <span className="flex items-start gap-1">
                               {ticket.subitems.length > 0 && (
                                 <Button
-                                  variant="outline"
+                                  variant="ghost"
                                   size="xs"
                                   aria-expanded={expanded}
                                   aria-label={t("subitemsOf", { number: ticket.number, count: ticket.subitems.length })}
                                   onClick={() => toggle(ticket.id)}
                                 >
-                                  <span aria-hidden>{expanded ? "▾" : "▸"}</span>
+                                  {expanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
                                   {ticket.subitems.length}
                                 </Button>
                               )}
@@ -218,7 +247,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                 statuses={table.statuses}
                               />
                             ) : (
-                              <Tag color={status.color}>{status.name}</Tag>
+                              <Pill color={status.color}>{status.name}</Pill>
                             ),
                           )}
                           {cell(
@@ -230,7 +259,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                 value={ticket.priority}
                               />
                             ) : (
-                              <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>
+                              <Pill color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Pill>
                             ),
                           )}
                           {table.hasSla &&
@@ -286,9 +315,10 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                 {cell(
                                   "title",
                                   <span className="flex items-start gap-1 lg:pl-6">
-                                    <span aria-hidden className="text-muted-foreground">
-                                      ↳
-                                    </span>
+                                    <CornerDownRight
+                                      aria-hidden
+                                      className="mt-1 size-4 shrink-0 text-muted-foreground"
+                                    />
                                     <TitleCell
                                       ticketId={item.id}
                                       number={item.number}
@@ -308,7 +338,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                       statuses={table.statuses}
                                     />
                                   ) : (
-                                    <Tag color={itemStatus.color}>{itemStatus.name}</Tag>
+                                    <Pill color={itemStatus.color}>{itemStatus.name}</Pill>
                                   ),
                                 )}
                                 {cell(
@@ -320,7 +350,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                       value={item.priority}
                                     />
                                   ) : (
-                                    <Tag color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Tag>
+                                    <Pill color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Pill>
                                   ),
                                 )}
                                 {/* Subitems have no SLA. */}

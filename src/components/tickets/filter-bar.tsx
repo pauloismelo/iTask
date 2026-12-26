@@ -1,8 +1,9 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
+import { Check, CircleDot, Flag, Search, Timer, User, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { PRIORITIES } from "@/lib/ticket";
 import {
@@ -21,11 +22,13 @@ type Option = { id: string; name: string };
 
 /** One filter: a menu that stays open while several values are ticked. */
 function Pick({
+  icon,
   label,
   options,
   chosen,
   toggle,
 }: {
+  icon: ReactNode;
   label: string;
   options: Option[];
   chosen: string[];
@@ -34,21 +37,26 @@ function Pick({
   return (
     <Menu.Root>
       <Menu.Trigger render={<Button variant="outline" size="sm" />}>
+        {icon}
         {label}
-        {chosen.length > 0 && <span className="rounded bg-muted px-1.5">{chosen.length}</span>}
+        {chosen.length > 0 && (
+          <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{chosen.length}</span>
+        )}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner sideOffset={4} align="start" className="z-10">
-          <Menu.Popup className="max-h-72 min-w-44 overflow-y-auto rounded-lg border bg-background p-1 text-sm shadow-lg">
+        <Menu.Positioner sideOffset={4} align="start" className="z-40">
+          <Menu.Popup className="surface max-h-72 min-w-44 overflow-y-auto p-1 text-sm shadow-lg">
             {options.map((option) => (
               <Menu.CheckboxItem
                 key={option.id}
                 checked={chosen.includes(option.id)}
                 onCheckedChange={(on) => toggle(option.id, on)}
-                className="flex cursor-default items-center gap-2 rounded px-2 py-1.5 data-highlighted:bg-muted"
+                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 data-highlighted:bg-accent data-highlighted:text-accent-foreground pointer-coarse:min-h-11"
               >
                 <span aria-hidden className="w-4 shrink-0">
-                  <Menu.CheckboxItemIndicator>✓</Menu.CheckboxItemIndicator>
+                  <Menu.CheckboxItemIndicator>
+                    <Check className="size-4" />
+                  </Menu.CheckboxItemIndicator>
                 </span>
                 {option.name}
               </Menu.CheckboxItem>
@@ -91,32 +99,43 @@ export function FilterBar({
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   }
 
-  const pick = (name: "status" | "priority" | "assignee" | "sla", label: string, options: Option[]) => (
-    <Pick
-      label={label}
-      options={options}
-      chosen={filters[name]}
-      toggle={(id, on) =>
-        change((current) => ({
-          ...current,
-          [name]: on ? [...current[name], id] : current[name].filter((value) => value !== id),
-        }))
-      }
-    />
-  );
+  const icons = { status: CircleDot, priority: Flag, assignee: User, sla: Timer };
+  const pick = (name: keyof typeof icons, label: string, options: Option[]) => {
+    const Icon = icons[name];
+    return (
+      <Pick
+        icon={<Icon aria-hidden />}
+        label={label}
+        options={options}
+        chosen={filters[name]}
+        toggle={(id, on) =>
+          change((current) => ({
+            ...current,
+            [name]: on ? [...current[name], id] : current[name].filter((value) => value !== id),
+          }))
+        }
+      />
+    );
+  };
 
   return (
     <div role="search" className="flex flex-wrap items-center gap-2">
-      <input
-        ref={search}
-        type="search"
-        aria-label={t("search")}
-        placeholder={t("search")}
-        defaultValue={filters.q}
-        maxLength={200}
-        onChange={(event) => change((current) => ({ ...current, q: event.target.value }))}
-        className="h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm sm:w-64"
-      />
+      <span className="relative w-full sm:w-64">
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          ref={search}
+          type="search"
+          aria-label={t("search")}
+          placeholder={t("search")}
+          defaultValue={filters.q}
+          maxLength={200}
+          onChange={(event) => change((current) => ({ ...current, q: event.target.value }))}
+          className="control h-8 w-full pl-8 pointer-coarse:h-11"
+        />
+      </span>
       {pick("status", t("status"), statuses)}
       {pick(
         "priority",
@@ -148,6 +167,7 @@ export function FilterBar({
             search.current?.focus();
           }}
         >
+          <X aria-hidden />
           {t("clear")}
         </Button>
       )}

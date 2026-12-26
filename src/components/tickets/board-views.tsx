@@ -1,14 +1,21 @@
 "use client";
 
+import { CalendarDays, ChartGantt, SquareKanban, Table2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
 import { Calendar } from "./calendar";
 import { Kanban } from "./kanban";
 import { Timeline } from "./timeline";
 import { TicketGroups } from "./ticket-groups";
+
+const VIEWS = [
+  [undefined, Table2],
+  ["kanban", SquareKanban],
+  ["calendar", CalendarDays],
+  ["timeline", ChartGantt],
+] as const;
 
 type Props = {
   table: Awaited<ReturnType<typeof listTickets>>;
@@ -32,17 +39,18 @@ export function BoardViews(props: Props) {
 
   return (
     <>
-      <div role="group" aria-label={t("views")} className="flex gap-1">
-        {([undefined, "kanban", "calendar", "timeline"] as const).map((option) => (
-          <Button
+      <div role="group" aria-label={t("views")} className="flex gap-1 overflow-x-auto border-b">
+        {VIEWS.map(([option, Icon]) => (
+          <button
             key={option ?? "table"}
-            variant={view === option ? "secondary" : "ghost"}
-            size="sm"
+            type="button"
             aria-pressed={view === option}
             onClick={() => show(option)}
+            className="-mb-px flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:font-semibold aria-pressed:text-foreground pointer-coarse:min-h-11"
           >
+            <Icon aria-hidden className="size-4" />
             {t(option ?? "table")}
-          </Button>
+          </button>
         ))}
       </div>
       {view === "kanban" ? (

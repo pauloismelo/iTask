@@ -1,8 +1,11 @@
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BoardUpdates } from "@/components/boards/board-updates";
 import { NewTicketForm } from "@/components/tickets/new-ticket-form";
 import { BoardViews } from "@/components/tickets/board-views";
+import { PageHeader } from "@/components/shell/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { noteOpened } from "@/server/activity/opened";
 import { loadBoard } from "./load";
 
@@ -25,17 +28,18 @@ export default async function BoardLayout({ children, params }: LayoutProps<"/w/
 
   return (
     <BoardUpdates key={table.board.id} boardId={table.board.id} stamp={stamp}>
-      <Link href={`/w/${company.id}`} className="text-sm underline underline-offset-4">
-        {t("back", { company: company.name })}
-      </Link>
-      <div className="flex flex-wrap items-baseline gap-4">
-        <h1 className="text-2xl font-semibold break-words">{table.board.name}</h1>
-        {actor.role === "ADMIN" && (
-          <Link href={`${path}/settings`} className="text-sm underline underline-offset-4">
-            {settings("link")}
-          </Link>
-        )}
-      </div>
+      <PageHeader
+        title={table.board.name}
+        back={{ href: `/w/${company.id}`, label: t("back", { company: company.name }) }}
+        actions={
+          actor.role === "ADMIN" && (
+            <Link href={`${path}/settings`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Settings aria-hidden />
+              {settings("link")}
+            </Link>
+          )
+        }
+      />
       {table.board.archived ? (
         <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
       ) : (

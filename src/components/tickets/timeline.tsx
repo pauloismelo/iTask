@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartGantt, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type DateTimeFormatOptions, useFormatter, useNow, useTranslations } from "next-intl";
@@ -69,9 +70,10 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
   if (!column) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-8 text-sm">
+        <ChartGantt aria-hidden className="size-8 text-muted-foreground" />
         <p className="text-muted-foreground">{t("noColumn")}</p>
         {admin && (
-          <Link href={`${path}/settings`} className="underline underline-offset-4">
+          <Link href={`${path}/settings`} className="link">
             {t("addColumn")}
           </Link>
         )}
@@ -179,7 +181,7 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
           id={`${id}-column`}
           value={column.id}
           onChange={(event) => change({ column: event.target.value })}
-          className="h-8 min-w-0 rounded-lg border border-input bg-background px-2"
+          className="control h-8 pointer-coarse:h-11"
         >
           {columns.map((option) => (
             <option key={option.id} value={option.id}>
@@ -208,7 +210,7 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
             aria-label={t("previous")}
             onClick={() => change({ from: shiftPeriod(scale, period.first, -1) })}
           >
-            <span aria-hidden>‹</span>
+            <ChevronLeft aria-hidden />
           </Button>
           <Button variant="outline" size="sm" onClick={() => change({ from: undefined })}>
             {t("today")}
@@ -219,7 +221,7 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
             aria-label={t("next")}
             onClick={() => change({ from: shiftPeriod(scale, period.first, 1) })}
           >
-            <span aria-hidden>›</span>
+            <ChevronRight aria-hidden />
           </Button>
         </span>
       </div>
@@ -242,7 +244,7 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
       </h2>
       {before + after > 0 && <p className="text-muted-foreground">{t("outside", { before, after })}</p>}
       {/* Focusable, so days that do not fit can be reached by keyboard. */}
-      <div role="region" aria-label={t("rows")} tabIndex={0} className="relative overflow-x-auto rounded-lg border">
+      <div role="region" aria-label={t("rows")} tabIndex={0} className="surface relative overflow-x-auto">
         <div
           className="w-max"
           onDragOver={(event) => {
@@ -308,7 +310,11 @@ export function Timeline({ table: latest, path, canEdit, admin, me }: Props) {
                       setClosed(next);
                     }}
                   >
-                    <span aria-hidden>{shown ? "▾" : "▸"}</span>
+                    {shown ? (
+                      <ChevronDown aria-hidden className="size-4" />
+                    ) : (
+                      <ChevronRight aria-hidden className="size-4" />
+                    )}
                     <Tag color={group.color}>{group.name}</Tag>
                     <span className="text-muted-foreground">{rows.length}</span>
                   </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { createCommentAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
@@ -73,7 +74,7 @@ export function CommentForm(props: {
         maxLength={COMMENT_MAX}
         required={files.length === 0}
         readOnly={pending}
-        className="w-full min-w-0 rounded-lg border border-input bg-background px-2 py-2 text-sm"
+        className="control w-full py-2"
       />
       <FilePicker files={files} onChange={setFiles} />
       {staff && (
@@ -98,6 +99,7 @@ export function CommentForm(props: {
         </span>
       )}
       <Button type="submit" size="sm" aria-busy={pending}>
+        <Send aria-hidden />
         {pending ? t("sending") : t(internal ? "addInternal" : "add")}
       </Button>
     </form>

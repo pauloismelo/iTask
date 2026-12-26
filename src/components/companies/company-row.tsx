@@ -1,5 +1,6 @@
 "use client";
 
+import { Archive, ArchiveRestore, Pencil, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -41,14 +42,17 @@ export function CompanyRow({ company, timeZones }: { company: Company; timeZones
           <Link
             href={`/admin/companies/${company.id}/sla`}
             aria-label={t("slaOf", { name: company.name })}
-            className="underline underline-offset-4"
+            className="link inline-flex items-center gap-1 text-sm"
           >
+            <Timer aria-hidden className="size-4" />
             {t("sla")}
           </Link>
           <Button variant="outline" size="sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+            {editing ? <X aria-hidden /> : <Pencil aria-hidden />}
             {editing ? t("cancel") : t("edit")}
           </Button>
           <Button variant="outline" size="sm" disabled={pending} onClick={() => setArchived(!company.archived)}>
+            {company.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
             {company.archived ? t("restore") : t("archive")}
           </Button>
         </div>

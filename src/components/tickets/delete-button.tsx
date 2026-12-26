@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
@@ -48,6 +49,7 @@ export function DeleteButton({
         aria-label={t("deleteNamed", { number })}
         onClick={remove}
       >
+        <Trash2 aria-hidden />
         {t("delete")}
       </Button>
       {error && (

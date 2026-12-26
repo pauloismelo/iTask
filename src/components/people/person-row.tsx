@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, UserCheck, UserX, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, useTransition } from "react";
 import { deactivatePersonAction, reactivatePersonAction, updatePersonAction } from "@/app/(app)/admin/people/actions";
@@ -65,6 +66,7 @@ export function PersonRow({ person, companies, isSelf }: Props) {
                 setEditing(!editing);
               }}
             >
+              {editing ? <X aria-hidden /> : <Pencil aria-hidden />}
               {editing ? t("cancel") : t("edit")}
             </Button>
             <Button
@@ -73,6 +75,7 @@ export function PersonRow({ person, companies, isSelf }: Props) {
               disabled={pending}
               onClick={() => setActive(person.deactivated)}
             >
+              {person.deactivated ? <UserCheck aria-hidden /> : <UserX aria-hidden />}
               {person.deactivated ? t("reactivate") : t("deactivate")}
             </Button>
           </div>
@@ -102,7 +105,7 @@ export function PersonRow({ person, companies, isSelf }: Props) {
                 id={roleId}
                 value={role}
                 onChange={(event) => setRole(event.target.value as Role)}
-                className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+                className="control h-9"
               >
                 {(["USER", "TECHNICAL", "ADMIN"] as const).map((value) => (
                   <option key={value} value={value}>

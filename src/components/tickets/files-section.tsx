@@ -19,10 +19,12 @@ function Section({ heading, none, files, canDelete }: Props & { heading: string;
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h3 id={id} className="font-medium">
+      <h3 id={id} className="text-base font-semibold">
         {heading}
       </h3>
-      {files.length === 0 ? <p className="text-muted-foreground">{none}</p> : (
+      {files.length === 0 ? (
+        <p className="text-muted-foreground">{none}</p>
+      ) : (
         <FileList
           files={files}
           action={canDelete ? (file) => <DeleteFileButton fileId={file.id} name={file.name} /> : undefined}

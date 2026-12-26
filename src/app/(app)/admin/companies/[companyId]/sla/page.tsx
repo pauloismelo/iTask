@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shell/page-header";
 import { Holidays, SlaForm } from "@/components/companies/sla-form";
 import { requirePageAdmin } from "@/server/actor";
 import { AccessDeniedError } from "@/server/errors";
@@ -18,10 +18,10 @@ export default async function SlaPage({ params }: PageProps<"/admin/companies/[c
 
   return (
     <>
-      <Link href="/admin/companies" className="text-sm underline underline-offset-4">
-        {t("back")}
-      </Link>
-      <h1 className="text-2xl font-semibold break-words">{t("title", { name: sla.company.name })}</h1>
+      <PageHeader
+        title={t("title", { name: sla.company.name })}
+        back={{ href: "/admin/companies", label: t("back") }}
+      />
       {sla.company.archived && <p className="text-sm text-muted-foreground">{t("archived")}</p>}
       <p className="text-sm text-muted-foreground">{t("timeZone", { zone: sla.company.timeZone })}</p>
       <SlaForm companyId={companyId} readOnly={sla.company.archived} sla={sla} />

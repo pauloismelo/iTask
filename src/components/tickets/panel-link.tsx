@@ -9,7 +9,7 @@ import { LinkPending } from "@/components/shell/link-pending";
 export function PanelLink({ href, children }: { href: string; children: ReactNode }) {
   const query = useSearchParams().toString();
   return (
-    <Link href={query ? `${href}?${query}` : href} scroll={false} className="underline underline-offset-4">
+    <Link href={query ? `${href}?${query}` : href} scroll={false} className="link">
       {children}
       <LinkPending />
     </Link>

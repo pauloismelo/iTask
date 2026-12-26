@@ -1,3 +1,4 @@
+import { SquareKanban } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 
@@ -11,9 +12,10 @@ export function AuthCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full max-w-sm shadow-lg">
       <CardHeader>
-        <h1 className="text-xl font-semibold">{title}</h1>
+        <SquareKanban aria-hidden className="mb-1 size-8 text-primary" />
+        <h1 className="text-xl font-bold tracking-tight">{title}</h1>
         {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">{children}</CardContent>

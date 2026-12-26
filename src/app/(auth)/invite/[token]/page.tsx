@@ -23,7 +23,7 @@ async function Invitation({ params }: { params: Promise<{ token: string }> }) {
         <p role="alert" className="text-sm">
           {t("invalid")}
         </p>
-        <Link href="/sign-in" className="text-sm underline underline-offset-4">
+        <Link href="/sign-in" className="link text-sm">
           {t("signIn")}
         </Link>
       </>

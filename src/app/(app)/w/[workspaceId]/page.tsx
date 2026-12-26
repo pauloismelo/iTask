@@ -1,8 +1,11 @@
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { BoardList } from "@/components/boards/board-list";
 import { CreateForms } from "@/components/boards/create-forms";
+import { PageHeader } from "@/components/shell/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { requirePageActor } from "@/server/actor";
 import { listBoards } from "@/server/boards/service";
 import { AccessDeniedError } from "@/server/errors";
@@ -23,16 +26,18 @@ export default async function CompanyPage({ params }: PageProps<"/w/[workspaceId
 
   return (
     <>
-      <div className="flex flex-wrap items-baseline gap-4">
-        <h1 className="text-2xl font-semibold break-words">{company.name}</h1>
-        {actor.role === "ADMIN" && (
-          <Link href={`/w/${company.id}/trash`} className="text-sm underline underline-offset-4">
-            {t("trash")}
-          </Link>
-        )}
-      </div>
-      {company.archived && <p className="text-sm text-muted-foreground">{t("archived")}</p>}
-      {canManage && <CreateForms workspaceId={company.id} folders={folders} />}
+      <PageHeader
+        title={company.name}
+        description={company.archived && t("archived")}
+        actions={
+          actor.role === "ADMIN" && (
+            <Link href={`/w/${company.id}/trash`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <Trash2 aria-hidden />
+              {t("trash")}
+            </Link>
+          )
+        }
+      />
       <BoardList
         workspaceId={company.id}
         folders={folders}
@@ -40,6 +45,7 @@ export default async function CompanyPage({ params }: PageProps<"/w/[workspaceId
         isAdmin={actor.role === "ADMIN"}
         canManage={canManage}
       />
+      {canManage && <CreateForms workspaceId={company.id} folders={folders} />}
     </>
   );
 }

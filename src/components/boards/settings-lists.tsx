@@ -55,8 +55,8 @@ export function SettingsLists({ boardId, groups, statuses, columns, canManage }:
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("groups")}</h2>
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <h2 className="text-lg font-semibold">{t("groups")}</h2>
+        <ul className="surface flex flex-col divide-y">
           {groups.map((group, index) => {
             const heading = title(group, notes(index === 0 && t("intake"), uses(group)));
             return (
@@ -113,8 +113,8 @@ export function SettingsLists({ boardId, groups, statuses, columns, canManage }:
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("statuses")}</h2>
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <h2 className="text-lg font-semibold">{t("statuses")}</h2>
+        <ul className="surface flex flex-col divide-y">
           {statuses.map((status) => {
             const heading = title(status, notes(meanings(status.meaning), uses(status)));
             return (
@@ -171,11 +171,11 @@ export function SettingsLists({ boardId, groups, statuses, columns, canManage }:
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("columns")}</h2>
+        <h2 className="text-lg font-semibold">{t("columns")}</h2>
         {columns.length === 0 ? (
           <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{t("noColumns")}</p>
         ) : (
-          <ul className="flex flex-col divide-y rounded-lg border">
+          <ul className="surface flex flex-col divide-y">
             {columns.map((column) => {
               const heading = (
                 <div className="text-sm">

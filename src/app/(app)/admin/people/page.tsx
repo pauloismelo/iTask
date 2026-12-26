@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { PersonRow } from "@/components/people/person-row";
 import { requirePageAdmin } from "@/server/actor";
@@ -13,8 +14,8 @@ async function People({ actor }: { actor: Actor }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <ul className="flex flex-col divide-y rounded-lg border">
+      <PageHeader title={t("title")} />
+      <ul className="surface flex flex-col divide-y">
         {people.map((person) => (
           <PersonRow key={person.id} person={person} companies={companies} isSelf={person.id === actor.id} />
         ))}

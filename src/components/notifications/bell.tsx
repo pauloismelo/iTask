@@ -2,6 +2,7 @@
 
 import { Popover } from "@base-ui/react/popover";
 import Link from "next/link";
+import { Bell as BellIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { markAllReadAction, recentNotificationsAction } from "@/app/(app)/notifications/actions";
@@ -32,20 +33,23 @@ export function Bell({ unread }: { unread: number }) {
       }}
     >
       <Popover.Trigger
-        render={<Button variant="outline" size="sm" />}
+        render={<Button variant="ghost" size="icon" />}
         aria-label={t("bell", { count: unread })}
-        className="gap-1"
+        className="relative"
       >
-        <span aria-hidden>🔔</span>
+        <BellIcon aria-hidden className="size-5" />
         {unread > 0 && (
-          <span aria-hidden className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+          <span
+            aria-hidden
+            className="absolute top-0 -right-1 rounded-full bg-destructive px-1.5 text-[0.7rem] leading-4 font-bold text-white dark:text-background"
+          >
             {unread > MOST ? `${MOST}+` : unread}
           </span>
         )}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner sideOffset={4} align="start" className="z-20">
-          <Popover.Popup className="flex max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-lg border bg-background p-2 shadow-lg">
+        <Popover.Positioner sideOffset={4} align="end" className="z-40">
+          <Popover.Popup className="flex max-h-[70vh] w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-2 surface p-2 shadow-lg">
             <Popover.Title className="px-2 font-semibold">{t("title")}</Popover.Title>
             {items === undefined && <p className="px-2 text-sm text-muted-foreground">{t("loading")}</p>}
             {items === "failed" && (
@@ -67,11 +71,7 @@ export function Bell({ unread }: { unread: number }) {
               </>
             )}
             <div className="flex items-center justify-between gap-2 border-t pt-2">
-              <Link
-                href="/notifications"
-                onClick={() => setOpen(false)}
-                className="px-2 text-sm underline underline-offset-4"
-              >
+              <Link href="/notifications" onClick={() => setOpen(false)} className="link px-2 text-sm">
                 {t("all")}
               </Link>
               {unread > 0 && (

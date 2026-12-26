@@ -20,7 +20,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         <p role={done ? "status" : "alert"} className="text-sm">
           {done ? t("done") : errors("invalidLink")}
         </p>
-        <Link href={done ? "/sign-in" : "/forgot-password"} className="text-sm underline underline-offset-4">
+        <Link href={done ? "/sign-in" : "/forgot-password"} className="link text-sm">
           {done ? t("signIn") : t("requestNew")}
         </Link>
       </>

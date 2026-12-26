@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,8 @@ export function SignOutButton() {
           {t("signOutFailed")}
         </p>
       )}
-      <Button variant="outline" onClick={signOut}>
+      <Button variant="ghost" className="justify-start gap-2.5 px-2 font-normal" onClick={signOut}>
+        <LogOut aria-hidden />
         {t("signOut")}
       </Button>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext, useId, useState, useTransition } from "react";
 import { deleteCommentAction, updateCommentAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
@@ -108,7 +109,7 @@ export function CommentText(props: Props) {
           required={!hasFiles}
           autoFocus
           readOnly={pending}
-          className="w-full min-w-0 rounded-lg border border-input bg-background px-2 py-2 text-sm"
+          className="control w-full py-2"
         />
         {message}
         <div className="flex gap-2">
@@ -140,6 +141,7 @@ export function CommentText(props: Props) {
                 nowEditing(commentId);
               }}
             >
+              <Pencil aria-hidden />
               {t("edit")}
             </Button>
           )}
@@ -152,6 +154,7 @@ export function CommentText(props: Props) {
               disabled={pending}
               onClick={() => window.confirm(t("confirmDelete")) && run(() => deleteCommentAction(commentId))}
             >
+              <Trash2 aria-hidden />
               {t("delete")}
             </Button>
           )}

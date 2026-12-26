@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shell/page-header";
 import { TrashList } from "@/components/trash/trash-list";
 import { requirePageAdmin } from "@/server/actor";
 import { listTrash } from "@/server/boards/trash";
@@ -72,10 +72,10 @@ export default async function TrashPage({ params }: PageProps<"/w/[workspaceId]/
 
   return (
     <>
-      <Link href={`/w/${company.id}`} className="text-sm underline underline-offset-4">
-        {t("back", { company: company.name })}
-      </Link>
-      <h1 className="text-2xl font-semibold break-words">{t("title", { company: company.name })}</h1>
+      <PageHeader
+        title={t("title", { company: company.name })}
+        back={{ href: `/w/${company.id}`, label: t("back", { company: company.name }) }}
+      />
       {company.archived && <p className="text-sm text-muted-foreground">{t("readOnly")}</p>}
       <TrashList sections={sections} canRestore={!company.archived} />
     </>

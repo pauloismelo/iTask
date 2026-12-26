@@ -1,5 +1,6 @@
 "use client";
 
+import { Ban, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { resendInvitationAction, revokeInvitationAction } from "@/app/(app)/admin/invitations/actions";
@@ -26,6 +27,7 @@ export function InvitationActions({ id, email }: { id: string; email: string }) 
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="sm" disabled={pending} onClick={() => run(resendInvitationAction)}>
+        <Send aria-hidden />
         {t("resend")}
       </Button>
       <Button
@@ -34,6 +36,7 @@ export function InvitationActions({ id, email }: { id: string; email: string }) 
         disabled={pending}
         onClick={() => window.confirm(t("confirmRevoke", { email })) && run(revokeInvitationAction)}
       >
+        <Ban aria-hidden />
         {t("revoke")}
       </Button>
       {message && (

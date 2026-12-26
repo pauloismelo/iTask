@@ -1,6 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -19,11 +20,13 @@ export function PanelFrame({ back, title, children }: { back: string; title: str
       onOpenChange={(open) => !open && router.push(query ? `${back}?${query}` : back, { scroll: false })}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/30" />
-        <Dialog.Popup className="fixed inset-y-0 right-0 flex w-full max-w-lg flex-col gap-5 overflow-y-auto border-l bg-background p-5 text-sm shadow-xl">
-          <div className="flex items-start justify-between gap-3">
-            <Dialog.Title className="min-w-0 text-lg font-semibold break-words">{title}</Dialog.Title>
-            <Dialog.Close render={<Button variant="outline" size="sm" />}>{t("close")}</Dialog.Close>
+        <Dialog.Backdrop className="fixed inset-0 z-40 bg-black/40 transition-opacity data-starting-style:opacity-0" />
+        <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col gap-5 overflow-y-auto border-l bg-background px-5 pb-6 text-sm shadow-2xl transition-transform duration-200 data-starting-style:translate-x-8">
+          <div className="sticky top-0 z-10 -mx-5 flex items-start justify-between gap-3 border-b bg-background px-5 py-3">
+            <Dialog.Title className="min-w-0 self-center text-xl font-bold break-words">{title}</Dialog.Title>
+            <Dialog.Close render={<Button variant="ghost" size="icon" />} aria-label={t("close")} title={t("close")}>
+              <X aria-hidden />
+            </Dialog.Close>
           </div>
           {children}
         </Dialog.Popup>

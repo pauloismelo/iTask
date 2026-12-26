@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export function FilePicker({ files, onChange }: { files: File[]; onChange: (file
           // So the same file can be chosen again after being removed.
           event.target.value = "";
         }}
-        className="max-w-full text-sm file:mr-2 file:rounded-lg file:border file:border-input file:bg-background file:px-2 file:py-1"
+        className="file-control"
       />
       {files.length > 0 && (
         <ul className="flex flex-col gap-1">
@@ -56,6 +57,7 @@ export function FilePicker({ files, onChange }: { files: File[]; onChange: (file
                 aria-label={t("removeNamed", { name: file.name })}
                 onClick={() => onChange(files.filter((_, at) => at !== index))}
               >
+                <X aria-hidden />
                 {t("remove")}
               </Button>
             </li>

@@ -7,6 +7,7 @@ import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from
 import { updateTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
+import { type BoardColor, FILL } from "@/lib/board-colors";
 import { inKanbanOrder } from "@/lib/kanban";
 import { slaMark } from "@/lib/sla";
 import { matches, readFilters, writeFilters } from "@/lib/ticket-filter";
@@ -101,7 +102,7 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
               key={status.id}
               aria-labelledby={heading}
               data-over={over === status.id || undefined}
-              className="flex w-64 shrink-0 flex-col gap-2 rounded-lg border bg-muted/40 p-2 data-over:border-ring"
+              className="flex w-72 shrink-0 flex-col gap-2 rounded-lg border bg-muted p-2 data-over:border-ring data-over:ring-2 data-over:ring-ring"
               onDragOver={(event) => {
                 // Only a card of this board may be dropped.
                 if (!drag) return;
@@ -118,12 +119,14 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
                 setOver(undefined);
               }}
             >
-              <h2 className="flex items-center justify-between gap-2 text-sm font-medium">
-                <Tag color={status.color}>
-                  {/* The column is named by the status alone. */}
-                  <span id={heading}>{status.name}</span>
-                </Tag>
-                <span className="text-muted-foreground">
+              <h2
+                className={`flex items-center justify-between gap-2 rounded-sm px-3 py-2 text-sm font-semibold ${FILL[status.color as BoardColor]}`}
+              >
+                {/* The column is named by the status alone. */}
+                <span id={heading} className="min-w-0 break-words">
+                  {status.name}
+                </span>
+                <span>
                   <span aria-hidden>{cards.length}</span>
                   <span className="sr-only">{t("count", { count: cards.length })}</span>
                 </span>
@@ -145,7 +148,7 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
                       setOver(undefined);
                     }}
                     data-fresh={fresh.has(ticket.id) || undefined}
-                    className={`flex flex-col gap-1.5 rounded-lg border bg-background p-2 text-sm ${drags ? "cursor-grab" : ""} ${FRESH}`}
+                    className={`surface flex flex-col gap-1.5 p-3 text-sm transition-shadow hover:shadow-md [&_.control:not(:hover,:focus)]:border-transparent ${drags ? "cursor-grab" : ""} ${FRESH}`}
                   >
                     <span className="text-muted-foreground">#{ticket.number}</span>
                     <Link
@@ -153,7 +156,7 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
                       scroll={false}
                       // Dragging the title drags the card, not the address.
                       draggable={false}
-                      className="font-medium break-words underline-offset-4 hover:underline"
+                      className="font-medium break-words underline-offset-4 hover:text-primary hover:underline"
                     >
                       {ticket.title}
                       <LinkPending />
@@ -195,7 +198,7 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
                           // Left by the person. A card taken away to another column does not say so.
                           if (event.target.isConnected) focused.current = undefined;
                         }}
-                        className="h-8 w-full min-w-0 rounded-lg border border-input bg-background px-2 text-sm"
+                        className="control h-8 w-full pointer-coarse:h-11"
                       >
                         {table.statuses.map((option) => (
                           <option key={option.id} value={option.id}>

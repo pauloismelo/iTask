@@ -107,77 +107,73 @@ export async function TicketPanel(props: Props) {
         {ticket.sla && <SlaRows sla={ticket.sla} timeZone={table.board.timeZone} />}
       </dl>
       {canEdit ? (
-        <TextEditor
-          ticketId={id}
-          field="description"
-          value={ticket.description}
-        />
+        <TextEditor ticketId={id} field="description" value={ticket.description} />
       ) : (
         <div className="flex flex-col gap-2">
-          <h3 className="font-medium">{t("description")}</h3>
+          <h3 className="text-base font-semibold">{t("description")}</h3>
           <p className="break-words whitespace-pre-wrap">{ticket.description || t("noDescription")}</p>
         </div>
       )}
       <section className="flex flex-col gap-3">
-        <h3 className="font-medium">{t("subitems")}</h3>
+        <h3 className="text-base font-semibold">{t("subitems")}</h3>
         <FreshList items={ticket.subitems.map((item) => ({ id: item.id, version: JSON.stringify(item) }))}>
-        {ticket.subitems.length === 0 ? (
-          <p className="text-muted-foreground">{t("noSubitems")}</p>
-        ) : (
-          <ul className="flex flex-col divide-y rounded-lg border">
-            {ticket.subitems.map((item) => {
-              const itemStatus = table.statuses.find((s) => s.id === item.statusId)!;
-              return (
-                <FreshItem key={item.id} id={item.id} className="flex flex-col gap-2 p-3">
-                  <div className="flex gap-2 break-words">
-                    <span className="text-muted-foreground">#{item.number}</span>
-                    <div className="min-w-0 flex-1">
-                      <TitleCell
+          {ticket.subitems.length === 0 ? (
+            <p className="text-muted-foreground">{t("noSubitems")}</p>
+          ) : (
+            <ul className="surface flex flex-col divide-y">
+              {ticket.subitems.map((item) => {
+                const itemStatus = table.statuses.find((s) => s.id === item.statusId)!;
+                return (
+                  <FreshItem key={item.id} id={item.id} className="flex flex-col gap-2 p-3">
+                    <div className="flex gap-2 break-words">
+                      <span className="text-muted-foreground">#{item.number}</span>
+                      <div className="min-w-0 flex-1">
+                        <TitleCell
+                          ticketId={item.id}
+                          number={item.number}
+                          title={item.title}
+                          href={`${path}/t/${item.id}`}
+                          keepQuery
+                          canEdit={canEdit}
+                        />
+                      </div>
+                      {canDelete && <DeleteButton ticketId={item.id} number={item.number} />}
+                    </div>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      {canEdit ? (
+                        <>
+                          <StatusChoice
+                            ticketId={item.id}
+                            label={t("statusOf", { number: item.number })}
+                            value={itemStatus.id}
+                            statuses={table.statuses}
+                          />
+                          <PriorityChoice
+                            ticketId={item.id}
+                            label={t("priorityOf", { number: item.number })}
+                            value={item.priority}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <Tag color={itemStatus.color}>{itemStatus.name}</Tag>
+                          <Tag color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Tag>
+                        </>
+                      )}
+                      <Assignee
                         ticketId={item.id}
-                        number={item.number}
-                        title={item.title}
-                        href={`${path}/t/${item.id}`}
-                        keepQuery
-                        canEdit={canEdit}
+                        label={t("assigneeOf", { number: item.number })}
+                        takeLabel={t("takeOf", { number: item.number })}
+                        assignee={item.assignee}
+                        people={canEdit && table.assignees.length ? table.assignees : undefined}
+                        canTake={canEdit}
                       />
                     </div>
-                    {canDelete && <DeleteButton ticketId={item.id} number={item.number} />}
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-3">
-                    {canEdit ? (
-                      <>
-                        <StatusChoice
-                          ticketId={item.id}
-                          label={t("statusOf", { number: item.number })}
-                          value={itemStatus.id}
-                          statuses={table.statuses}
-                        />
-                        <PriorityChoice
-                          ticketId={item.id}
-                          label={t("priorityOf", { number: item.number })}
-                          value={item.priority}
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <Tag color={itemStatus.color}>{itemStatus.name}</Tag>
-                        <Tag color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Tag>
-                      </>
-                    )}
-                    <Assignee
-                      ticketId={item.id}
-                      label={t("assigneeOf", { number: item.number })}
-                      takeLabel={t("takeOf", { number: item.number })}
-                      assignee={item.assignee}
-                      people={canEdit && table.assignees.length ? table.assignees : undefined}
-                      canTake={canEdit}
-                    />
-                  </div>
-                </FreshItem>
-              );
-            })}
-          </ul>
-        )}
+                  </FreshItem>
+                );
+              })}
+            </ul>
+          )}
         </FreshList>
         {canEdit && <AddSubitem parentId={id} />}
       </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { markAllReadAction } from "@/app/(app)/notifications/actions";
@@ -21,6 +22,7 @@ export function MarkAll() {
         })
       }
     >
+      <CheckCheck aria-hidden />
       {t("markAll")}
     </Button>
   );

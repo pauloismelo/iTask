@@ -1,5 +1,6 @@
 "use client";
 
+import { Hand, Pencil, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -25,15 +26,14 @@ import {
   type Timeline,
   VALUE_TEXT_MAX,
 } from "@/lib/column";
+import { type BoardColor, FILL } from "@/lib/board-colors";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { FileList } from "./file-list";
 import { ACCEPT } from "./file-picker";
-import { PRIORITY_COLOR, Tag } from "./tag";
+import { PRIORITY_COLOR } from "./tag";
 import { uploadFiles } from "./upload";
 import { Conflict, useHeld } from "./use-held";
 import { ValueText } from "./value-text";
-
-const control = "min-w-0 max-w-full rounded-lg border border-input bg-background px-2 text-sm";
 
 type Outcome =
   | Awaited<ReturnType<typeof updateTicketAction>>
@@ -102,10 +102,14 @@ function Choice({
           () => show(next),
         );
       }}
-      className={`${control} h-8 w-full`}
+      className={`h-8 w-full pointer-coarse:h-11 ${
+        color
+          ? `min-w-0 rounded-sm border-0 px-2 text-center font-medium outline-offset-2 [text-align-last:center] ${FILL[color as BoardColor]}`
+          : "control"
+      }`}
     >
       {options.map((option) => (
-        <option key={option.id} value={option.id}>
+        <option key={option.id} value={option.id} className="bg-background text-foreground">
           {option.name}
         </option>
       ))}
@@ -114,14 +118,7 @@ function Choice({
 
   return (
     <span className="block">
-      {color ? (
-        <span className="flex items-center gap-2">
-          <Tag color={color}>{null}</Tag>
-          {select}
-        </span>
-      ) : (
-        select
-      )}
+      {select}
       {message}
     </span>
   );
@@ -212,6 +209,7 @@ export function Assignee({
           disabled={pending}
           onClick={() => run(() => takeTicketAction(ticketId), undefined, undefined, onRefused)}
         >
+          <Hand aria-hidden />
           {t("take")}
         </Button>
       )}
@@ -251,7 +249,7 @@ export function TitleCell({
       <Link
         href={keepQuery && query ? `${href}?${query}` : href}
         scroll={false}
-        className="font-medium underline-offset-4 hover:underline"
+        className="font-medium underline-offset-4 hover:text-primary hover:underline"
       >
         {title}
         <LinkPending />
@@ -259,8 +257,9 @@ export function TitleCell({
       {canEdit && (
         <Button
           variant="ghost"
-          size="xs"
-          className="ml-2 text-muted-foreground"
+          size="icon-xs"
+          className="ml-1 align-middle text-muted-foreground"
+          title={t("rename")}
           aria-label={t("renameOf", { number })}
           autoFocus={returning}
           onClick={() => {
@@ -268,7 +267,7 @@ export function TitleCell({
             setEditing(true);
           }}
         >
-          {t("rename")}
+          <Pencil aria-hidden />
         </Button>
       )}
     </span>
@@ -323,7 +322,7 @@ function TitleForm({
         readOnly={pending}
         aria-label={t("titleOf", { number })}
         onKeyDown={(event) => event.key === "Escape" && close()}
-        className={`${control} h-8 w-full`}
+        className="control h-8 w-full"
       />
       {held.conflict && (
         <Conflict
@@ -380,9 +379,9 @@ export function TextEditor({
     <form onSubmit={submit} className="flex flex-col items-start gap-2">
       <Label htmlFor={id}>{t(field)}</Label>
       {field === "title" ? (
-        <input {...props} maxLength={TITLE_MAX} required autoComplete="off" className={`${control} h-8 w-full`} />
+        <input {...props} maxLength={TITLE_MAX} required autoComplete="off" className="control h-9 w-full" />
       ) : (
-        <textarea {...props} rows={6} maxLength={DESCRIPTION_MAX} className={`${control} w-full py-2`} />
+        <textarea {...props} rows={6} maxLength={DESCRIPTION_MAX} className="control w-full py-2" />
       )}
       {held.conflict && (
         <Conflict
@@ -459,7 +458,7 @@ function TypedValue({
             event.stopPropagation();
           }
         }}
-        className={`${control} h-8 w-full`}
+        className="control h-8 w-full"
       />
       {held.conflict && (
         <Conflict
@@ -534,7 +533,7 @@ function TimelineValue({
               )
             }
             aria-label={t(side === "start" ? "startOf" : "endOf", { label })}
-            className={`${control} h-8 flex-1`}
+            className="control h-8 flex-1"
           />
         ))}
       </span>
@@ -590,6 +589,7 @@ function FileValue({
               disabled={pending}
               onClick={() => run(() => removeColumnFileAction(file.id))}
             >
+              <X aria-hidden />
               {t("remove")}
             </Button>
           )}
@@ -606,7 +606,7 @@ function FileValue({
           add([...(event.target.files ?? [])]);
           event.target.value = "";
         }}
-        className="max-w-full text-xs file:mr-2 file:rounded-lg file:border file:border-input file:bg-background file:px-2 file:py-1"
+        className="file-control text-xs"
       />
       {pending && (
         <span role="status" className="text-muted-foreground">
@@ -690,9 +690,10 @@ export function AddSubitem({ parentId }: { parentId: string }) {
           maxLength={TITLE_MAX}
           required
           autoComplete="off"
-          className={`${control} h-8 flex-1`}
+          className="control h-9 flex-1"
         />
         <Button type="submit" size="sm" aria-busy={pending}>
+          <Plus aria-hidden />
           {t("addSubitem")}
         </Button>
       </div>

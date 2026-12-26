@@ -13,12 +13,7 @@ export function FolderSelect({ folders, value }: { folders: FolderOption[]; valu
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t("folder")}</Label>
-      <select
-        id={id}
-        name="folderId"
-        defaultValue={value ?? ""}
-        className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
-      >
+      <select id={id} name="folderId" defaultValue={value ?? ""} className="control h-9">
         <option value="">{t("noFolder")}</option>
         {folders.map((folder) => (
           <option key={folder.id} value={folder.id}>

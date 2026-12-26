@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shell/page-header";
 import { SettingsLists } from "@/components/boards/settings-lists";
 import { requirePageAdmin } from "@/server/actor";
 import { getBoardSettings } from "@/server/boards/settings";
@@ -24,10 +24,10 @@ export default async function BoardSettingsPage({ params }: PageProps<"/w/[works
 
   return (
     <>
-      <Link href={`/w/${company.id}`} className="text-sm underline underline-offset-4">
-        {t("back", { company: company.name })}
-      </Link>
-      <h1 className="text-2xl font-semibold break-words">{t("title", { board: board.name })}</h1>
+      <PageHeader
+        title={t("title", { board: board.name })}
+        back={{ href: `/w/${company.id}`, label: t("back", { company: company.name }) }}
+      />
       {company.archived && <p className="text-sm text-muted-foreground">{t("readOnly")}</p>}
       <SettingsLists
         boardId={board.id}

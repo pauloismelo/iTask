@@ -68,6 +68,7 @@
 | Business hours or 24/7 | Chosen for each priority of each company | Product decision |
 | A day of a target | One working day, or 24 hours in 24/7; hours are working hours | Product decision |
 | Tickets older than the SLA | They get none | They would start already breached |
+| Look of the interface | After monday: blue, Figtree, filled status and priority cells, lucide icons | Familiar to people who work in monday; easier to scan |
 
 ## Open: not needed for stage 1
 
@@ -81,4 +82,4 @@ These use the default until the product owner decides.
 
 - Privacy notice text
 - Production domain and sending email address
-- Visual identity: logo and colors
+- Visual identity: logo and final colors (today: a blue after monday, and a plain icon as the mark)

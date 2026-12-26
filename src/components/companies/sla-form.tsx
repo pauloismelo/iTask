@@ -20,8 +20,6 @@ type Settings = {
 type Holiday = { day: string; name: string };
 type Outcome = Awaited<ReturnType<typeof saveSlaAction>>;
 
-const control = "h-8 min-w-0 rounded-lg border border-input bg-background px-2 text-sm";
-
 /** Runs one change and says how it went. */
 function useChange() {
   const errors = useTranslations("SlaErrors");
@@ -93,13 +91,13 @@ export function SlaForm({ companyId, readOnly, sla }: { companyId: string; readO
           value={value.value || ""}
           onChange={(event) => change({ value: Number(event.target.value) })}
           aria-label={label}
-          className={`${control} w-20`}
+          className="control h-8 w-20"
         />
         <select
           value={value.unit}
           onChange={(event) => change({ unit: event.target.value as Target["unit"] })}
           aria-label={t("unitOf", { label })}
-          className={control}
+          className="control h-8"
         >
           <option value="HOURS">{t("hours")}</option>
           <option value="DAYS">{t("days")}</option>
@@ -145,7 +143,7 @@ export function SlaForm({ companyId, readOnly, sla }: { companyId: string; readO
                 required
                 value={form[side]}
                 onChange={(event) => edit({ [side]: event.target.value })}
-                className={control}
+                className="control h-8"
               />
             </label>
           ))}
@@ -160,7 +158,7 @@ export function SlaForm({ companyId, readOnly, sla }: { companyId: string; readO
             key={priority}
             role="group"
             aria-label={priorities(priority)}
-            className="flex flex-col gap-2 rounded-lg border p-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-6"
+            className="surface flex flex-col gap-2 p-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-6"
           >
             <span className="w-20 font-medium">{priorities(priority)}</span>
             {target(priority, "response")}
@@ -169,7 +167,7 @@ export function SlaForm({ companyId, readOnly, sla }: { companyId: string; readO
               value={form.targets[priority].aroundClock ? "always" : "business"}
               onChange={(event) => editTargets(priority, { aroundClock: event.target.value === "always" })}
               aria-label={t("clockOf", { priority: priorities(priority) })}
-              className={`${control} self-start lg:self-auto`}
+              className="control h-8 self-start lg:self-auto"
             >
               <option value="business">{t("businessClock")}</option>
               <option value="always">{t("alwaysClock")}</option>
@@ -216,7 +214,7 @@ export function Holidays({
       {holidays.length === 0 ? (
         <p className="text-muted-foreground">{t("noHolidays")}</p>
       ) : (
-        <ul className="flex w-full max-w-md flex-col divide-y rounded-lg border">
+        <ul className="surface flex w-full max-w-md flex-col divide-y">
           {holidays.map((holiday) => (
             <li key={holiday.day} className="flex items-center justify-between gap-2 p-2">
               <span className="min-w-0 break-words">
@@ -259,7 +257,7 @@ export function Holidays({
               required
               value={day}
               onChange={(event) => setDay(event.target.value)}
-              className={control}
+              className="control h-8"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -270,7 +268,7 @@ export function Holidays({
               autoComplete="off"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className={control}
+              className="control h-8"
             />
           </label>
           <Button type="submit" size="sm" variant="outline" disabled={pending}>

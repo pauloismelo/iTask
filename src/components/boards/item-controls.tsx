@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp, Pencil, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useId, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -55,16 +56,32 @@ export function ItemControls({ title, confirmDelete, move, remove, replacement, 
         <div className="min-w-0 break-words">{title}</div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+            {editing ? <X aria-hidden /> : <Pencil aria-hidden />}
             {editing ? t("cancel") : t("edit")}
           </Button>
-          <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => move("up"))}>
-            {t("moveUp")}
-          </Button>
-          <Button variant="outline" size="sm" disabled={pending} onClick={() => run(() => move("down"))}>
-            {t("moveDown")}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("moveUp")}
+            title={t("moveUp")}
+            disabled={pending}
+            onClick={() => run(() => move("up"))}
+          >
+            <ArrowUp aria-hidden />
           </Button>
           <Button
-            variant="destructive"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("moveDown")}
+            title={t("moveDown")}
+            disabled={pending}
+            onClick={() => run(() => move("down"))}
+          >
+            <ArrowDown aria-hidden />
+          </Button>
+          <Button
+            variant="ghost"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             size="sm"
             disabled={pending}
             aria-expanded={replacement ? replacing : undefined}
@@ -73,6 +90,7 @@ export function ItemControls({ title, confirmDelete, move, remove, replacement, 
               else if (window.confirm(confirmDelete)) run(() => remove());
             }}
           >
+            <Trash2 aria-hidden />
             {t("delete")}
           </Button>
         </div>
@@ -89,7 +107,7 @@ export function ItemControls({ title, confirmDelete, move, remove, replacement, 
             id={targetId}
             value={target}
             onChange={(event) => setTarget(event.target.value)}
-            className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+            className="control h-9"
           >
             <option value="" />
             {replacement.options.map((option) => (

@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { CompanyRow } from "@/components/companies/company-row";
 import { CreateCompanyForm } from "@/components/companies/create-company-form";
@@ -14,14 +15,14 @@ async function Companies({ actor }: { actor: Actor }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <h2 className="text-lg font-medium">{t("newTitle")}</h2>
+      <PageHeader title={t("title")} />
+      <h2 className="text-lg font-semibold">{t("newTitle")}</h2>
       <CreateCompanyForm timeZones={timeZones} />
-      <h2 className="mt-4 text-lg font-medium">{t("listTitle")}</h2>
+      <h2 className="mt-4 text-lg font-semibold">{t("listTitle")}</h2>
       {companies.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="surface flex flex-col divide-y">
           {companies.map((company) => (
             <CompanyRow key={company.id} company={company} timeZones={timeZones} />
           ))}

@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { BOARD_COLORS, MEANINGS } from "@/lib/board-colors";
 import { COLUMN_TYPES } from "@/lib/column";
 
-const select = "h-8 rounded-lg border border-input bg-background px-2 text-sm";
+const select = "control h-9";
 
 type Values = { name?: string; color?: string; meaning?: string };
 

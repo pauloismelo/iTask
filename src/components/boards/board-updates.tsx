@@ -75,7 +75,7 @@ export function BoardUpdates({ boardId, stamp, children }: { boardId: string; st
     return (
       <div className="flex flex-col items-start gap-3">
         <p role="alert">{t("gone")}</p>
-        <Link href="/" className="text-sm underline underline-offset-4">
+        <Link href="/" className="link text-sm">
           {t("home")}
         </Link>
       </div>
@@ -99,7 +99,7 @@ export function BoardUpdates({ boardId, stamp, children }: { boardId: string; st
       <p
         role="status"
         aria-live="polite"
-        className="fixed bottom-4 left-4 z-50 rounded-lg border bg-background px-3 py-2 text-sm shadow-lg empty:hidden"
+        className="fixed bottom-4 left-4 z-50 surface px-3 py-2 text-sm shadow-lg empty:hidden"
       >
         {updated > 0 && t("updated")}
       </p>

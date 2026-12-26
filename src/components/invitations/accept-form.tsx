@@ -51,7 +51,7 @@ export function AcceptForm({ token, email }: { token: string; email: string }) {
           hint={t("hint", { min: PASSWORD_MIN, max: PASSWORD_MAX })}
         />
       </AuthForm>
-      <Link href="/privacy" target="_blank" className="text-sm underline underline-offset-4">
+      <Link href="/privacy" target="_blank" className="link text-sm">
         {t("privacy")}
       </Link>
     </>

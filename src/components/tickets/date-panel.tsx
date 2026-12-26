@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { listTickets } from "@/server/tickets/service";
@@ -44,7 +45,7 @@ export function DatePanel({
       tabIndex={-1}
       ref={focusOnOpen}
       onKeyDown={(event) => event.key === "Escape" && close()}
-      className="flex flex-col items-start gap-2 rounded-lg border p-3"
+      className="surface flex flex-col items-start gap-2 p-3"
     >
       <h3 className="font-medium break-words">
         #{ticket.number} {ticket.title}
@@ -102,7 +103,7 @@ export function DateButton({
       aria-expanded={open}
       onClick={onOpen}
     >
-      <span aria-hidden>✎</span>
+      <Pencil aria-hidden />
     </Button>
   );
 }

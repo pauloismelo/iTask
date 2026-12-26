@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { createTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
@@ -10,8 +11,6 @@ import { Label } from "@/components/ui/label";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
 import { FilePicker } from "./file-picker";
 import { uploadFiles } from "./upload";
-
-const control = "rounded-lg border border-input bg-background px-2 text-sm";
 
 /** `groups` is given to Technicals and Administrators only. */
 export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: { id: string; name: string }[] }) {
@@ -27,10 +26,11 @@ export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: {
   return (
     <div className="flex flex-col items-start gap-3">
       <Button variant={open ? "outline" : "default"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? <X aria-hidden /> : <Plus aria-hidden />}
         {open ? t("cancel") : t("newTicket")}
       </Button>
       {open && (
-        <div className="w-full max-w-xl">
+        <div className="surface w-full max-w-xl p-4">
           <AuthForm
             submitLabel={t("create")}
             pendingLabel={t("saving")}
@@ -61,12 +61,12 @@ export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: {
                 name="description"
                 rows={4}
                 maxLength={DESCRIPTION_MAX}
-                className={`${control} py-2`}
+                className="control py-2"
               />
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor={priorityId}>{t("priority")}</Label>
-              <select id={priorityId} name="priority" defaultValue="MEDIUM" className={`${control} h-8`}>
+              <select id={priorityId} name="priority" defaultValue="MEDIUM" className="control h-9">
                 {PRIORITIES.map((priority) => (
                   <option key={priority} value={priority}>
                     {priorities(priority)}
@@ -77,7 +77,7 @@ export function NewTicketForm({ boardId, groups }: { boardId: string; groups?: {
             {groups && (
               <div className="flex flex-col gap-2">
                 <Label htmlFor={groupId}>{t("group")}</Label>
-                <select id={groupId} name="groupId" className={`${control} h-8`}>
+                <select id={groupId} name="groupId" className="control h-9">
                   {groups.map((group) => (
                     <option key={group.id} value={group.id}>
                       {group.name}

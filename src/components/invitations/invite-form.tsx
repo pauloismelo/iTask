@@ -49,12 +49,7 @@ export function InviteForm({ companies }: { companies: { id: string; name: strin
         <Field name="email" type="email" autoComplete="off" label={t("email")} />
         <div className="flex flex-col gap-2">
           <Label htmlFor={roleId}>{t("role")}</Label>
-          <select
-            id={roleId}
-            value={role}
-            onChange={(event) => setRole(event.target.value)}
-            className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
-          >
+          <select id={roleId} value={role} onChange={(event) => setRole(event.target.value)} className="control h-9">
             {(["USER", "TECHNICAL", "ADMIN"] as const).map((value) => (
               <option key={value} value={value}>
                 {roles(value)}

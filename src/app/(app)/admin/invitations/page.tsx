@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/shell/page-header";
 import { Suspense } from "react";
 import { InvitationActions } from "@/components/invitations/invitation-actions";
 import { InviteForm } from "@/components/invitations/invite-form";
@@ -20,14 +21,14 @@ async function Invitations({ actor }: { actor: Actor }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
-      <h2 className="text-lg font-medium">{t("newTitle")}</h2>
+      <PageHeader title={t("title")} />
+      <h2 className="text-lg font-semibold">{t("newTitle")}</h2>
       <InviteForm companies={companies} />
-      <h2 className="mt-4 text-lg font-medium">{t("listTitle")}</h2>
+      <h2 className="mt-4 text-lg font-semibold">{t("listTitle")}</h2>
       {invitations.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="surface flex flex-col divide-y">
           {invitations.map((invitation) => (
             <li key={invitation.id} className="flex flex-col gap-2 p-3 md:flex-row md:justify-between">
               <div className="min-w-0 text-sm">

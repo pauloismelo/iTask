@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type DateTimeFormatOptions, useFormatter, useNow, useTranslations } from "next-intl";
@@ -59,9 +60,10 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   if (!column) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-8 text-sm">
+        <CalendarDays aria-hidden className="size-8 text-muted-foreground" />
         <p className="text-muted-foreground">{t("noColumn")}</p>
         {admin && (
-          <Link href={`${path}/settings`} className="underline underline-offset-4">
+          <Link href={`${path}/settings`} className="link">
             {t("addColumn")}
           </Link>
         )}
@@ -137,7 +139,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
           id={columnId}
           value={column.id}
           onChange={(event) => change({ column: event.target.value })}
-          className="h-8 min-w-0 rounded-lg border border-input bg-background px-2"
+          className="control h-8 pointer-coarse:h-11"
         >
           {columns.map((option) => (
             <option key={option.id} value={option.id}>
@@ -152,7 +154,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
             aria-label={t("previous")}
             onClick={() => change({ month: shiftMonth(month, -1) })}
           >
-            <span aria-hidden>‹</span>
+            <ChevronLeft aria-hidden />
           </Button>
           <Button variant="outline" size="sm" onClick={() => change({ month: undefined })}>
             {t("today")}
@@ -163,7 +165,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
             aria-label={t("next")}
             onClick={() => change({ month: shiftMonth(month, 1) })}
           >
-            <span aria-hidden>›</span>
+            <ChevronRight aria-hidden />
           </Button>
         </span>
       </div>
@@ -231,7 +233,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
                 </span>
                 <span
                   aria-hidden
-                  className={`hidden w-6 rounded-full text-center md:block ${day === today ? "bg-foreground text-background" : ""}`}
+                  className={`hidden w-6 rounded-full text-center md:block ${day === today ? "bg-primary font-bold text-primary-foreground" : ""}`}
                 >
                   {Number(day.slice(8))}
                 </span>

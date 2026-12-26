@@ -13,5 +13,17 @@ export const SWATCH: Record<BoardColor, string> = {
   pink: "bg-pink-500",
 };
 
+/** A color as a filled cell, each with text that stays readable on it. */
+export const FILL: Record<BoardColor, string> = {
+  slate: "bg-slate-600 text-white",
+  gray: "bg-gray-500 text-white",
+  blue: "bg-blue-600 text-white",
+  green: "bg-green-700 text-white",
+  amber: "bg-amber-300 text-amber-950",
+  red: "bg-red-600 text-white",
+  purple: "bg-purple-600 text-white",
+  pink: "bg-pink-600 text-white",
+};
+
 export const MEANINGS = ["NEW", "IN_PROGRESS", "WAITING", "RESOLVED", "CLOSED"] as const;
 export type Meaning = (typeof MEANINGS)[number];

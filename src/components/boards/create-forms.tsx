@@ -11,9 +11,9 @@ export function CreateForms({ workspaceId, folders }: { workspaceId: string; fol
   const errors = useTranslations("BoardErrors");
 
   return (
-    <div className="grid max-w-2xl gap-6 md:grid-cols-2">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("newBoard")}</h2>
+    <div className="grid max-w-2xl items-start gap-4 md:grid-cols-2">
+      <section className="surface flex flex-col gap-3 p-4">
+        <h2 className="text-base font-semibold">{t("newBoard")}</h2>
         <AuthForm
           submitLabel={t("createBoard")}
           pendingLabel={t("saving")}
@@ -29,8 +29,8 @@ export function CreateForms({ workspaceId, folders }: { workspaceId: string; fol
           <FolderSelect folders={folders} />
         </AuthForm>
       </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("newFolder")}</h2>
+      <section className="surface flex flex-col gap-3 p-4">
+        <h2 className="text-base font-semibold">{t("newFolder")}</h2>
         <AuthForm
           submitLabel={t("createFolder")}
           pendingLabel={t("saving")}

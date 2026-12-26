@@ -13,12 +13,12 @@ async function Account() {
   const t = await getTranslations("Account");
 
   return (
-    <div className="flex w-full max-w-sm flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+    <div className="flex w-full max-w-md flex-col gap-4">
+      <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
       <p className="text-sm text-muted-foreground">{t("signedInAs", { name, email })}</p>
-      <h2 className="text-lg font-medium">{t("notifications")}</h2>
+      <h2 className="text-lg font-semibold">{t("notifications")}</h2>
       <EmailSwitch email={emails} />
-      <h2 className="text-lg font-medium">{t("changePassword")}</h2>
+      <h2 className="text-lg font-semibold">{t("changePassword")}</h2>
       <ChangePasswordForm />
     </div>
   );

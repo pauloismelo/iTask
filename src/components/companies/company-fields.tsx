@@ -24,13 +24,7 @@ export function CompanyFields({
       <Field name="name" autoComplete="off" maxLength={100} label={t("name")} defaultValue={name} />
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>{t("timeZone")}</Label>
-        <select
-          id={id}
-          name="timeZone"
-          required
-          defaultValue={timeZone ?? ""}
-          className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
-        >
+        <select id={id} name="timeZone" required defaultValue={timeZone ?? ""} className="control h-9">
           <option value="" disabled>
             {t("chooseTimeZone")}
           </option>

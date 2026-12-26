@@ -15,18 +15,18 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const actor = await requirePageActor();
   const t = await getTranslations("Notifications");
   const { page, items, older, unread } = await listPage(actor, (await searchParams).page);
-  const link = "text-sm underline underline-offset-4";
+  const link = "link text-sm";
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
       {unread > 0 && <MarkAll />}
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("none")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {items.map((item) => (
-            <li key={item.id} className="rounded-md border">
+            <li key={item.id} className="surface">
               <Item item={item} />
             </li>
           ))}

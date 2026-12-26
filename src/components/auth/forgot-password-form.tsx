@@ -32,7 +32,7 @@ export function ForgotPasswordForm() {
           <Field name="email" type="email" autoComplete="username" label={t("email")} />
         </AuthForm>
       )}
-      <Link href="/sign-in" className="text-sm underline underline-offset-4">
+      <Link href="/sign-in" className="link text-sm">
         {t("back")}
       </Link>
     </>
