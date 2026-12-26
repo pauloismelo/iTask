@@ -50,3 +50,4 @@ The last two are recorded as `access.denied`. See `05-audit-log.md`.
 | Use the audit panel | No | No | Yes |
 | Set a company's SLA | No | No | Yes |
 | See SLA | No | Yes | Yes |
+| Read and mark notifications | Own | Own | Own |

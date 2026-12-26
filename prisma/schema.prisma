@@ -51,6 +51,7 @@ model User {
   comments    Comment[]
   mentions    CommentMention[]
   files       File[]
+  notified    Notification[]
 
   @@map("user")
 }
@@ -322,6 +323,7 @@ model Ticket {
   comments  Comment[]
   files     File[]
   sla       TicketSla?
+  notified  Notification[]
 
   @@unique([id, workspaceId])
   @@unique([workspaceId, number])
@@ -506,6 +508,36 @@ model SlaPause {
 
   @@index([ticketId])
   @@map("sla_pause")
+}
+
+/// From the least specific to the most: one action keeps the last of those it would give.
+enum NotificationKind {
+  STATUS
+  NEW_TICKET
+  COMMENT
+  ASSIGNED
+  MENTION
+}
+
+/// What happened that concerns a person. Only the database creates them.
+model Notification {
+  id          BigInt           @id @default(autoincrement())
+  userId      String           @map("user_id")
+  ticketId    String           @map("ticket_id")
+  workspaceId String           @map("workspace_id")
+  actorId     String?          @map("actor_id")
+  kind        NotificationKind
+  statusId    String?          @map("status_id") // the status it moved to
+  txid        BigInt // the transaction that caused it
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  ticket Ticket @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+
+  @@unique([userId, ticketId, txid])
+  @@index([userId, id])
+  @@map("notification")
 }
 
 // ---------- Audit ----------

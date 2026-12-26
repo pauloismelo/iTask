@@ -20,7 +20,7 @@ The second of the three parts of stage 4 (see `spec-4a.md`). When 4B is done, ea
   - An assignment, not also a new ticket.
   - A User's comment that reopens a ticket is a new comment, not also a status change.
 - Editing a comment notifies only the people it newly mentions.
-- A new subitem is not a new ticket.
+- A new subitem is not a new ticket. On a subitem, the requester of its ticket is notified like its own, who is whoever added it.
 - A User is never notified of an internal note.
 
 ## What a notification says

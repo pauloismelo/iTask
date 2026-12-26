@@ -104,3 +104,11 @@ Functions in the `app` schema do the few things a role cannot do directly: check
 - **Watch new migrations for unwanted changes.** If Prisma proposes altering or dropping a log table, stop: the schema and SQL have diverged.
 - **`updateMany` returns a count of 0 when row-level security hides the row.** Services must check the count, or use `update`, which throws.
 - **A missing monthly partition does not block writes.** Rows go to the default partition. The daily job creates partitions three months ahead.
+
+## Stage 4B tables
+
+| Table | Holds |
+| --- | --- |
+| `notification` | What happened that concerns one person: the kind, the ticket, who did it, and when it was read |
+
+Triggers create them: a new ticket, an assignment, a status change, a comment and a mention. One transaction gives a person one for each ticket, the most specific. Each person reads their own, of tickets they can see, and writes only when they read it.
