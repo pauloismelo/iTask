@@ -1,10 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { Bell } from "@/components/notifications/bell";
 import { Button } from "@/components/ui/button";
+import { watchUnread } from "@/lib/unread-watch";
 import { NavLink } from "./nav-link";
 
 type Props = {
@@ -15,7 +16,12 @@ type Props = {
 };
 
 /** Sidebar on wide screens; on a phone, a menu that opens above the page. */
-export function AppShell({ companies, isAdmin, unread, children }: Props) {
+export function AppShell({ companies, isAdmin, unread: drawn, children }: Props) {
+  // The number drawn with the page, until it is asked again or the page is drawn with another.
+  const [count, setCount] = useState({ drawn, now: drawn });
+  if (count.drawn !== drawn) setCount({ drawn, now: drawn });
+  const unread = count.now;
+  useEffect(() => watchUnread((now) => setCount((current) => ({ ...current, now }))), []);
   const t = useTranslations("Shell");
   const app = useTranslations("App");
   const [open, setOpen] = useState(false);

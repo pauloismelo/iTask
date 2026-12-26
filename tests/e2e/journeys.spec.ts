@@ -1862,6 +1862,9 @@ test("each person is told of what concerns them, and opening it reads it", async
     await expect(bell(page)).toHaveAccessibleName("Notifications, none unread");
   }
 
+  // Left open, to see the number arrive by itself.
+  await open(technical, `/w/${acmeId}`);
+
   await open(user, `/w/${acmeId}`);
   await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
   await user.getByRole("button", { name: "New ticket" }).click();
@@ -1872,8 +1875,8 @@ test("each person is told of what concerns them, and opening it reads it", async
   await user.reload();
   await expect(bell(user)).toHaveAccessibleName("Notifications, none unread");
 
-  await open(technical, `/w/${acmeId}`);
-  await expect(bell(technical)).toHaveAccessibleName("Notifications, 1 unread");
+  await technical.bringToFront();
+  await expect(bell(technical)).toHaveAccessibleName("Notifications, 1 unread", { timeout: 20_000 });
   await bell(technical).click();
   await expect(technical.getByRole("link", { name: /Uma User opened a ticket.*Tell me/ })).toBeVisible();
   await technical.keyboard.press("Escape");
@@ -1885,8 +1888,7 @@ test("each person is told of what concerns them, and opening it reads it", async
   await assignee.selectOption({ label: "Tess Technical" });
   await saved(assignee);
 
-  await technical.reload();
-  await expect(bell(technical)).toHaveAccessibleName("Notifications, 2 unread");
+  await expect(bell(technical)).toHaveAccessibleName("Notifications, 2 unread", { timeout: 20_000 });
   await bell(technical).click();
   await technical.getByRole("link", { name: /Ada Admin assigned you.*Tell me/ }).click();
 

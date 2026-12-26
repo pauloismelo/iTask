@@ -7,6 +7,7 @@ import { useState } from "react";
 import { markAllReadAction, recentNotificationsAction } from "@/app/(app)/notifications/actions";
 import { Button } from "@/components/ui/button";
 import { MOST, type NotificationItem } from "@/lib/notifications";
+import { UNREAD_CHANGED } from "@/lib/unread-watch";
 import { Item } from "./item";
 
 /** The number of unread notifications, and on opening, the most recent ones. */
@@ -78,6 +79,7 @@ export function Bell({ unread }: { unread: number }) {
                   size="sm"
                   onClick={async () => {
                     await markAllReadAction();
+                    document.dispatchEvent(new Event(UNREAD_CHANGED));
                     await load();
                   }}
                 >

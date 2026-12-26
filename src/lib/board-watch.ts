@@ -1,12 +1,12 @@
 // How an open board learns of other people's changes. Screens use only this, so a push service
 // could replace the asking without changing them.
 
-const BUSY = 10_000;
-const IDLE = 60_000;
-const IDLE_AFTER = 5 * 60_000;
+export const BUSY = 10_000;
+export const IDLE = 60_000;
+export const IDLE_AFTER = 5 * 60_000;
 const PAUSED_AFTER = 60_000;
 const AFTER_CLOSING = 1_000;
-const USE = ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart"] as const;
+export const USE = ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart"] as const;
 
 export type BoardEvents = {
   /** The ticket or subitem whose panel is open, if any. */
