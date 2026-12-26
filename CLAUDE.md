@@ -6,13 +6,13 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 ## Current stage
 
-**Stage 4A: SLA targets and clock.** Build only what `docs/stage-4/spec-4a.md` describes. Notifications and emails belong to 4B and 4C: do not add tables, screens or placeholder code for them. Stages 1, 2 and 3 are complete and must keep working.
+**Stage 4B: notifications inside the system.** Build only what `docs/stage-4/spec-4b.md` describes. Emails and SLA alerts belong to 4C: do not add tables, screens or placeholder code for them. Stages 1, 2, 3 and 4A are complete and must keep working.
 
 ## Read before working
 
 | When | Read |
 | --- | --- |
-| Always | `docs/stage-4/spec-4a.md`, `docs/stage-4/tasks-4a.md` |
+| Always | `docs/stage-4/spec-4b.md`, `docs/stage-4/tasks-4b.md` |
 | Changing anything 2A built | `docs/stage-2/spec.md` |
 | Changing anything 2B built | `docs/stage-2/spec-2b.md` |
 | Changing anything 2C built | `docs/stage-2/spec-2c.md` |
@@ -21,13 +21,14 @@ Ticket and task management for a group of companies, modeled on how monday board
 | Changing anything 3C built | `docs/stage-3/spec-3c.md` |
 | Touching the database | `docs/03-data-model.md` |
 | Touching access rules | `docs/04-permissions.md` |
+| Changing anything 4A built | `docs/stage-4/spec-4a.md` |
 | Changing any data | `docs/05-audit-log.md` |
 | Choosing a library or pattern | `docs/02-architecture.md`, `docs/decisions.md` |
-| Writing tests | "Tests" in `docs/stage-4/spec-4a.md`, `docs/stage-1/test-plan.md` |
+| Writing tests | "Tests" in `docs/stage-4/spec-4b.md`, `docs/stage-1/test-plan.md` |
 
 ## How to work
 
-1. Take the first unchecked task in `docs/stage-4/tasks-4a.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `g01-clock`).
+1. Take the first unchecked task in `docs/stage-4/tasks-4b.md`. Do one task at a time, on its own branch from an up-to-date `main` (for example `h01-create`).
 2. Write its tests first, then the code.
 3. Run `pnpm check`. The task is done only when it passes.
 4. Check the task off and commit. Push the branch, merge it into `main` and push `main`, so `main` is always up to date and live on Vercel (https://itask-omega.vercel.app).
@@ -57,7 +58,7 @@ These scripts are created in tasks T01 to T04.
 
 1. **Every query for a signed-in person runs inside `withActor()`.** It sets the identity that row-level security reads. Never export or import the raw client.
 2. **`authDb` is only for Better Auth and invitation acceptance.** It bypasses company isolation.
-3. **Every data change calls `recordAudit()` in the same transaction.** If the audit entry fails, the change must fail.
+3. **Every data change calls `recordAudit()` in the same transaction.** If the audit entry fails, the change must fail. Bookkeeping that `docs/05-audit-log.md` lists is not audited.
 4. **Write audit entries with `createMany`, not `create`.** `create` reads the row back, which non-Administrators may not do, so it fails.
 5. **Check permission on the server in every action and route.** Hiding a button is not a check, and neither is `proxy.ts`.
 6. **Derive the person, role and company access from the session and database.** Never trust them from the request.
