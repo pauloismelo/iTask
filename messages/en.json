@@ -15,6 +15,10 @@
       "subject": "Reset your ITask password",
       "body": "Someone asked to reset the password of your ITask account.\n\nOpen this link to choose a new password:\n{url}\n\nIf it was not you, ignore this email. Your password stays the same."
     },
+    "notification": {
+      "subject": "[{company}] #{number} {title}",
+      "body": "{lines}\n\nOpen the ticket:\n{url}\n\nTo stop these emails, go to your account:\n{account}"
+    },
     "invitation": {
       "subject": "You are invited to ITask",
       "body": "You have been invited to ITask.\n\nOpen this link to set your name and password:\n{url}\n\nThe link works once and expires in {days} days. If you did not expect this email, ignore it."

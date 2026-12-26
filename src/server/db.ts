@@ -127,6 +127,18 @@ export async function runMaintenance() {
   return done;
 }
 
+/** What one person is to be emailed about one ticket. For the scheduled check, which has no person. */
+export async function claimEmails(most: number) {
+  const rows = await appDb.$queryRaw<{ user_id: string; email: string; ids: bigint[] }[]>`
+    SELECT user_id, email, ids FROM app.claim_notification_emails(${most}::int)`;
+  return rows.map((row) => ({ userId: row.user_id, email: row.email, ids: row.ids }));
+}
+
+/** Sent, or nothing to send; otherwise it is left to be tried again. */
+export async function finishEmail(ids: bigint[], done: boolean) {
+  await appDb.$executeRaw`SELECT app.finish_notification_email(${ids}::bigint[], ${done})`;
+}
+
 export type AuditInput = {
   action: AuditAction;
   entityType: string;

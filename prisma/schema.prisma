@@ -533,6 +533,10 @@ model Notification {
   txid        BigInt // the transaction that caused it
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   readAt      DateTime?        @map("read_at") @db.Timestamptz(3)
+  // Of the email, written by the scheduled check alone.
+  emailedAt      DateTime? @map("emailed_at") @db.Timestamptz(3) // sent, or never to be
+  emailClaimedAt DateTime? @map("email_claimed_at") @db.Timestamptz(3)
+  emailTries     Int       @default(0) @map("email_tries")
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
   ticket Ticket @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)

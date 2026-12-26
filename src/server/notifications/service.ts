@@ -9,9 +9,9 @@ import { live } from "../tickets/work";
 /** A notification of a deleted ticket is hidden, also from those who may see the trash. */
 const shown = (actor: Actor) => ({ userId: actor.id, ticket: live });
 
-async function read(tx: Tx, actor: Actor, skip: number, take: number): Promise<NotificationItem[]> {
+async function read(tx: Tx, actor: Actor, skip: number, take: number, ids?: bigint[]): Promise<NotificationItem[]> {
   const found = await tx.notification.findMany({
-    where: shown(actor),
+    where: { ...shown(actor), ...(ids && { id: { in: ids } }) },
     orderBy: { id: "desc" },
     skip,
     take,
@@ -60,6 +60,11 @@ export async function countUnread(actor: Actor) {
 
 export async function listRecent(actor: Actor, take: number) {
   return withActor(actor, (tx) => read(tx, actor, 0, take));
+}
+
+/** Those of these the person can still see, oldest first. */
+export async function readForEmail(actor: Actor, ids: bigint[]) {
+  return withActor(actor, async (tx) => (await read(tx, actor, 0, ids.length, ids)).reverse());
 }
 
 const pageNumber = z.coerce.number().int().min(1).max(10_000).catch(1);
