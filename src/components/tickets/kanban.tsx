@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useNow, useTranslations } from "next-intl";
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from "react";
 import { updateTicketAction } from "@/app/(app)/w/[workspaceId]/b/[boardId]/actions";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
 import { inKanbanOrder } from "@/lib/kanban";
+import { slaMark } from "@/lib/sla";
 import { matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
 import { Assignee } from "./controls";
 import { BoardFilters } from "./board-filters";
+import { SlaStateText } from "./sla-mark";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { useCanDrag } from "./use-can-drag";
 
@@ -58,10 +60,12 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
   const t = useTranslations("Tickets");
   const priorities = useTranslations("Priorities");
   const id = useId();
-  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses);
+  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses, table.hasSla);
+  // SLA states move with time.
+  const now = useNow({ updateInterval: 30_000 }).getTime();
   const query = writeFilters(filters);
   const all = table.groups.flatMap((group) => group.tickets);
-  const found = all.filter((ticket) => matches(ticket, filters, me));
+  const found = all.filter((ticket) => matches(ticket, filters, me, now));
   const groups = new Map(table.groups.map((group) => [group.id, group.name]));
   const { statusOn, move, refused } = useMove(new Map(all.map((ticket) => [ticket.id, ticket.statusId])));
   const drags = useCanDrag() && canEdit;
@@ -156,6 +160,11 @@ export function Kanban({ table: latest, path, canEdit, me }: Props) {
                     </Link>
                     <span className="flex flex-wrap items-center gap-2">
                       <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>
+                      {ticket.sla && (
+                        <span>
+                          {t("sla")}: <SlaStateText state={slaMark(ticket.sla, now)} />
+                        </span>
+                      )}
                     </span>
                     <span className="break-words">
                       <Assignee

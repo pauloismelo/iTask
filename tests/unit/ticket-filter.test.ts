@@ -56,7 +56,7 @@ describe("the address", () => {
   const statuses = [{ id: "new" }, { id: "done" }];
 
   it("keeps the whole choice", () => {
-    const chosen: Filters = { q: "a & b", status: ["new", "done"], priority: ["HIGH"], assignee: ["me", "none"] };
+    const chosen: Filters = { q: "a & b", status: ["new", "done"], priority: ["HIGH"], assignee: ["me", "none"], sla: ["BREACHED"] };
     expect(readFilters(new URLSearchParams(writeFilters(chosen)), statuses)).toEqual(chosen);
     expect(writeFilters(NO_FILTERS)).toBe("");
   });

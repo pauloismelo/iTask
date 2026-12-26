@@ -396,6 +396,7 @@
     "bar": "{status}: {start} to {end}"
   },
   "Tickets": {
+    "sla": "SLA",
     "subitemCount": "{count, plural, one {# subitem} other {# subitems}}",
     "columnsOfStatus": "Tickets by status, scroll sideways",
     "theirValue": "Someone else changed this to:",

@@ -138,6 +138,7 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
       assignees,
       columns,
       people,
+      hasSla: sla !== undefined,
       board: {
         id: board.id,
         name: board.name,
@@ -152,7 +153,7 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
           .map((t) => ({
             ...t,
             values: values.get(t.id) ?? {},
-            sla: sla.get(t.id),
+            sla: sla?.get(t.id),
             subitems: subitems.filter((s) => s.parentId === t.id),
           })),
       })),
@@ -172,6 +173,6 @@ export async function getTicket(actor: Actor, id: string) {
     const subitems = await readSubitems(tx, { parentId: id });
     const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
     const sla = await readSla(tx, ticket.workspaceId, role, { id });
-    return { ...ticket, values: values.get(id) ?? {}, sla: sla.get(id), subitems };
+    return { ...ticket, values: values.get(id) ?? {}, sla: sla?.get(id), subitems };
   }, SNAPSHOT);
 }

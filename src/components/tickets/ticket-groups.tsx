@@ -1,15 +1,17 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { type CSSProperties, type FocusEvent, Fragment, type ReactNode, useState } from "react";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { Button } from "@/components/ui/button";
 import type { BoardColor } from "@/lib/board-colors";
+import { slaMark } from "@/lib/sla";
 import { isFiltering, matches, readFilters, writeFilters } from "@/lib/ticket-filter";
 import type { listTickets } from "@/server/tickets/service";
 import { Assignee, PriorityChoice, StatusChoice, TitleCell, ValueEditor } from "./controls";
 import { FilterBar } from "./filter-bar";
+import { SlaStateText } from "./sla-mark";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { ValueText } from "./value-text";
 
@@ -37,7 +39,9 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
   const t = useTranslations("Tickets");
   const priorities = useTranslations("Priorities");
   const format = useFormatter();
-  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses);
+  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses, table.hasSla);
+  // SLA states move with time.
+  const now = useNow({ updateInterval: 30_000 }).getTime();
   const query = writeFilters(filters);
   // A refused take, kept here in case the filters no longer show its row.
   const [refused, setRefused] = useState<{ id: string; number: number; message: string }>();
@@ -73,7 +77,7 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
     ...group,
     tickets: all
       .filter((ticket) => (ticket.id === kept?.id ? kept.groupId : ticket.groupId) === group.id)
-      .filter((ticket) => ticket.id === kept?.id || matches(ticket, filters, me))
+      .filter((ticket) => ticket.id === kept?.id || matches(ticket, filters, me, now))
       .sort((a, b) => a.number - b.number),
   }));
   const shown = filtering ? found.filter((group) => group.tickets.length > 0) : found;
@@ -88,16 +92,21 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
     ["title", ""],
     ["status", "lg:w-44"],
     ["priority", "lg:w-32"],
+    ...(table.hasSla ? ([["sla", "lg:w-24"]] as const) : []),
     ["assignee", "lg:w-40"],
     ["requester", "lg:w-28"],
     ["created", "lg:w-28"],
   ] as const;
+  type Column = (typeof columns)[number][0] | "sla";
   // The custom columns follow. Each widens the table, which then scrolls sideways.
   const custom = table.columns.map((column) => ({
     ...column,
     width: column.type === "TIMELINE" || column.type === "FILE" ? "lg:w-72" : "lg:w-40",
   }));
-  const minimum = custom.reduce((rem, column) => rem + (["TIMELINE", "FILE"].includes(column.type) ? 18 : 10), 62);
+  const minimum = custom.reduce(
+    (rem, column) => rem + (["TIMELINE", "FILE"].includes(column.type) ? 18 : 10),
+    table.hasSla ? 68 : 62,
+  );
 
   // On a card the column's name sits beside the value; in the table the heading says it.
   const labelled = (key: string, label: string, value: ReactNode) => (
@@ -106,11 +115,13 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
       <span className="min-w-0 flex-1">{value}</span>
     </td>
   );
-  const cell = (column: (typeof columns)[number][0], value: ReactNode) => labelled(column, t(column), value);
+  const cell = (column: Column, value: ReactNode) => labelled(column, t(column), value);
 
   return (
     <div className="flex flex-col gap-4">
-      {(all.length > 0 || filtering) && <FilterBar filters={filters} statuses={table.statuses} people={people} />}
+      {(all.length > 0 || filtering) && (
+        <FilterBar filters={filters} statuses={table.statuses} people={people} hasSla={table.hasSla} />
+      )}
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {filtering && (total > 0 ? t("count", { count: total }) : t("noMatch"))}
       </p>
@@ -222,6 +233,8 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                               <Tag color={PRIORITY_COLOR[ticket.priority]}>{priorities(ticket.priority)}</Tag>
                             ),
                           )}
+                          {table.hasSla &&
+                            cell("sla", ticket.sla ? <SlaStateText state={slaMark(ticket.sla, now)} /> : "—")}
                           {cell(
                             "assignee",
                             <Assignee
@@ -310,6 +323,8 @@ export function TicketGroups({ table, path, canEdit, me }: Props) {
                                     <Tag color={PRIORITY_COLOR[item.priority]}>{priorities(item.priority)}</Tag>
                                   ),
                                 )}
+                                {/* Subitems have no SLA. */}
+                                {table.hasSla && <td role="cell" className="hidden lg:table-cell" />}
                                 {cell(
                                   "assignee",
                                   <Assignee

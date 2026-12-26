@@ -68,7 +68,7 @@ Each clock is in one state:
 
 - The **ticket panel** shows both clocks, each with its state and when it is due, in the company's time zone. A stopped clock says when it stopped.
 - The **table** has an **SLA** column and each **Kanban card** a mark, with the worst state of the two clocks still running; a finished ticket shows whether both were met.
-- The search and filters gain an **SLA** filter: At risk and Breached.
+- The search and filters gain an **SLA** filter: At risk and Breached. It goes by the mark a ticket shows, so Breached also finds finished tickets that missed a target.
 - A state is always written, never told by color alone.
 - States change on screen as time passes, without a reload.
 

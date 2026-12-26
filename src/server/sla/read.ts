@@ -4,14 +4,14 @@ import { PRIORITY_NAMES, type Rule, type TicketSla } from "@/lib/sla";
 import type { Tx } from "../db";
 
 /**
- * The clocks of these tickets, by ticket. None for a User, or while the company has SLA off.
- * Row-level security refuses a User too.
+ * The clocks of these tickets, by ticket. Nothing at all for a User, or while the company has SLA
+ * off: there is then no SLA to show. Row-level security refuses a User too.
  */
 export async function readSla(tx: Tx, workspaceId: string, role: Role, ticket: { id?: string; boardId?: string }) {
-  const found = new Map<string, TicketSla>();
-  if (role === "USER") return found;
+  if (role === "USER") return undefined;
   const settings = await tx.slaSettings.findUnique({ where: { workspaceId } });
-  if (!settings?.enabled) return found;
+  if (!settings?.enabled) return undefined;
+  const found = new Map<string, TicketSla>();
 
   const rows = await tx.ticketSla.findMany({
     where: { ticket: { id: ticket.id, boardId: ticket.boardId, deletedAt: null } },

@@ -69,15 +69,21 @@ function instantOf(shown: number, timeZone: string) {
   return shown - (wall(first, timeZone) - first);
 }
 
+// Finding an instant from a wall clock is slow, and a board asks for the same days for every ticket.
+const windows = new Map<string, readonly [number, number]>();
+
 /** The working window of the day that starts at this wall-clock midnight, if it has one. */
 function windowOf(midnight: number, { hours, timeZone }: Rule) {
   const date = new Date(midnight);
   const day = date.getUTCDay() || 7;
   if (!hours.days.includes(day) || hours.holidays.includes(date.toISOString().slice(0, 10))) return undefined;
-  return [
-    instantOf(midnight + hours.start * MINUTE, timeZone),
-    instantOf(midnight + hours.end * MINUTE, timeZone),
-  ] as const;
+  const key = `${timeZone} ${midnight + hours.start * MINUTE} ${midnight + hours.end * MINUTE}`;
+  let window = windows.get(key);
+  if (!window) {
+    window = [instantOf(midnight + hours.start * MINUTE, timeZone), instantOf(midnight + hours.end * MINUTE, timeZone)];
+    windows.set(key, window);
+  }
+  return window;
 }
 
 const midnightOf = (instant: number, timeZone: string) => Math.floor(wall(instant, timeZone) / DAY) * DAY;
@@ -161,4 +167,17 @@ export function clocksOf({ createdAt, pauses, response, resolution }: TicketSla,
     stoppedAt,
   });
   return { response: clock(response), resolution: clock(resolution) };
+}
+
+const WORST: ClockState[] = ["BREACHED", "AT_RISK", "PAUSED", "ON_TRACK", "MET"];
+
+/**
+ * The one state a board shows for a ticket: the worst of the clocks still running or, once both
+ * stopped, whether both were met.
+ */
+export function slaMark(sla: TicketSla, now: number) {
+  const { response, resolution } = clocksOf(sla, now);
+  const running = [response, resolution].filter((clock) => clock.stoppedAt === undefined);
+  const states = (running.length > 0 ? running : [response, resolution]).map((clock) => clock.state);
+  return WORST.find((state) => states.includes(state))!;
 }

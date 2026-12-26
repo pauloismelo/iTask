@@ -1808,6 +1808,49 @@ test("a Technical sees a new ticket's clocks, answers and resolves it, and the U
   await theirs.getByRole("button", { name: "Close" }).click();
 });
 
+test("the board marks each ticket's SLA, filters by it and follows the time", async ({ browser }) => {
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await technical.getByRole("button", { name: "New ticket" }).click();
+  await technical.getByLabel("Title", { exact: true }).fill("SLA watch");
+  await technical.getByRole("button", { name: "Create ticket" }).click();
+  const link = technical.getByRole("link", { name: "SLA watch" });
+  await expect(link).toBeVisible();
+  const board = new URL(technical.url()).pathname;
+  const row = technical.getByRole("row").filter({ has: link });
+  // Critical is counted around the clock here, so that the journey does not depend on the hour.
+  await row.getByRole("combobox", { name: /^Priority/ }).selectOption({ label: "Critical" });
+  await expect(row).toContainText("On track");
+
+  // A browser of its own, whose clock can be moved forward.
+  const later = await browser.newContext({ storageState: await technical.context().storageState() });
+  const page = await later.newPage();
+  await page.clock.install();
+  await open(page, board);
+  const watched = page.getByRole("row").filter({ has: page.getByRole("link", { name: "SLA watch" }) });
+  await expect(watched).toContainText("On track");
+  await page.clock.fastForward("07:00:00");
+  // The first response is an hour late by now, and the worst state is the one shown.
+  await expect(watched).toContainText("Breached");
+
+  await page.getByRole("button", { name: "Kanban" }).click();
+  const card = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "SLA watch" }) });
+  await expect(card).toContainText("SLA: Breached");
+
+  await page.getByRole("button", { name: "SLA", exact: true }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Breached" }).click();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeVisible();
+  // Resolved in time, and no longer breached.
+  await expect(page.getByRole("link", { name: "SLA news" })).toBeHidden();
+  await later.close();
+
+  await open(user, board);
+  await expect(user.getByRole("link", { name: "SLA news" })).toBeVisible();
+  await expect(user.getByRole("columnheader", { name: "SLA" })).toHaveCount(0);
+  await expect(user.getByRole("button", { name: "SLA", exact: true })).toHaveCount(0);
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

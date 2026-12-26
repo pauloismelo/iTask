@@ -3,6 +3,7 @@
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { clocksOf, type TicketSla } from "@/lib/sla";
 import { Row } from "./panel-row";
+import { SlaStateText } from "./sla-mark";
 
 /** A ticket's two clocks in its panel. Their state moves with time, without a reload. */
 export function SlaRows({ sla, timeZone }: { sla: TicketSla; timeZone: string }) {
@@ -16,7 +17,7 @@ export function SlaRows({ sla, timeZone }: { sla: TicketSla; timeZone: string })
     const { state, dueAt, stoppedAt } = clocks[kind];
     return (
       <Row key={kind} label={t(kind)}>
-        <span className={state === "BREACHED" ? "font-medium text-destructive" : ""}>{t(state)}</span>
+        <SlaStateText state={state} />
         {stoppedAt !== undefined ? (
           <> · {t("stopped", { when: when(stoppedAt) })}</>
         ) : (

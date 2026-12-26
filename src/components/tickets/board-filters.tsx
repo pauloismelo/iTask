@@ -25,7 +25,7 @@ export function BoardFilters({ table, filters, me, found }: Props) {
   return (
     <>
       {(all.length > 0 || isFiltering(filters)) && (
-        <FilterBar filters={filters} statuses={table.statuses} people={people} />
+        <FilterBar filters={filters} statuses={table.statuses} people={people} hasSla={table.hasSla} />
       )}
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {isFiltering(filters) && (found > 0 ? t("count", { count: found }) : t("noMatch"))}

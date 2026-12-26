@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type DateTimeFormatOptions, useFormatter, useTranslations } from "next-intl";
+import { type DateTimeFormatOptions, useFormatter, useNow, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { FRESH, useFresh } from "@/components/boards/fresh";
 import { LinkPending } from "@/components/shell/link-pending";
@@ -40,7 +40,9 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   const t = useTranslations("Calendar");
   const format = useFormatter();
   const columnId = useId();
-  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses);
+  // SLA states move with time, and the filter goes by them.
+  const now = useNow({ updateInterval: 30_000 }).getTime();
+  const filters = readFilters(new URLSearchParams(useSearchParams()), table.statuses, table.hasSla);
   const query = writeFilters(filters);
   // The days unfolded to show all their tickets.
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -70,7 +72,7 @@ export function Calendar({ table: latest, path, canEdit, admin, me }: Props) {
   const today = todayIn(table.board.timeZone);
   const month = filters.month ?? today.slice(0, 7);
   const all = table.groups.flatMap((group) => group.tickets);
-  const found = inKanbanOrder(all.filter((ticket) => matches(ticket, filters, me)));
+  const found = inKanbanOrder(all.filter((ticket) => matches(ticket, filters, me, now)));
   const undated = found.filter((ticket) => valueOf(ticket) === undefined);
   const edited = canEdit ? all.find((ticket) => ticket.id === editing) : undefined;
   const statuses = new Map(table.statuses.map((status) => [status.id, status]));

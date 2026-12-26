@@ -117,6 +117,8 @@ describe("a ticket's clocks", () => {
       true,
     ]);
     expect(sub).toBeTruthy();
+    expect((await listTickets(tina, off.ws, off.boardId)).hasSla).toBe(true);
+    expect((await listTickets(ana, off.ws, off.boardId)).hasSla).toBe(false);
     // Turned off, they are hidden.
     await ok(saveSlaSettings(admin, off.ws, settings(false)));
     expect(await off.sla(later)).toBeUndefined();

@@ -12,6 +12,7 @@ import {
   NO_FILTERS,
   VIEW_KEYS,
   readFilters,
+  SLA_FILTERS,
   UNASSIGNED,
   writeFilters,
 } from "@/lib/ticket-filter";
@@ -64,14 +65,17 @@ export function FilterBar({
   filters,
   statuses,
   people,
+  hasSla,
 }: {
   filters: Filters;
   statuses: Option[];
   /** Whoever else holds a ticket this person can see. */
   people: Option[];
+  hasSla: boolean;
 }) {
   const t = useTranslations("Tickets");
   const priorities = useTranslations("Priorities");
+  const states = useTranslations("SlaState");
   const search = useRef<HTMLInputElement>(null);
 
   // The browser's Back button changes the address under the field.
@@ -87,7 +91,7 @@ export function FilterBar({
     window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
   }
 
-  const pick = (name: "status" | "priority" | "assignee", label: string, options: Option[]) => (
+  const pick = (name: "status" | "priority" | "assignee" | "sla", label: string, options: Option[]) => (
     <Pick
       label={label}
       options={options}
@@ -124,6 +128,12 @@ export function FilterBar({
         { id: UNASSIGNED, name: t("unassigned") },
         ...people,
       ])}
+      {hasSla &&
+        pick(
+          "sla",
+          t("sla"),
+          SLA_FILTERS.map((id) => ({ id, name: states(id) })),
+        )}
       {isFiltering(filters) && (
         <Button
           variant="ghost"
