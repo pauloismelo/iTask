@@ -173,6 +173,17 @@
     "remove": "Remove",
     "removeHoliday": "Remove {name}"
   },
+  "SlaState": {
+    "response": "First response",
+    "resolution": "Resolution",
+    "ON_TRACK": "On track",
+    "AT_RISK": "At risk",
+    "BREACHED": "Breached",
+    "PAUSED": "Paused",
+    "MET": "Met",
+    "due": "due {when}",
+    "stopped": "stopped {when}"
+  },
   "SlaErrors": {
     "INVALID_INPUT": "Check the days, hours and targets. It must open before it closes.",
     "ARCHIVED": "This company is archived.",

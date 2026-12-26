@@ -1775,6 +1775,39 @@ test("an Administrator turns a company's SLA on and sets it", async () => {
   expect(refused!.status()).toBe(403);
 });
 
+test("a Technical sees a new ticket's clocks, answers and resolves it, and the User sees none", async () => {
+  await open(user, `/w/${acmeId}`);
+  await user.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await user.getByRole("button", { name: "New ticket" }).click();
+  await user.getByLabel("Title", { exact: true }).fill("SLA news");
+  await user.getByRole("button", { name: "Create ticket" }).click();
+  await expect(user.getByRole("link", { name: "SLA news" })).toBeVisible();
+
+  await open(technical, `/w/${acmeId}`);
+  await technical.getByRole("main").getByRole("link", { name: "Support", exact: true }).click();
+  await technical.getByRole("link", { name: "SLA news" }).click();
+  const panel = technical.getByRole("dialog");
+  const clock = (name: string) => panel.locator("dl > div").filter({ hasText: name }).locator("dd");
+  await expect(clock("First response")).toContainText(/^On track · due /);
+  await expect(clock("Resolution")).toContainText(/^On track · due /);
+
+  await panel.getByLabel("New comment").fill("Looking at it.");
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(clock("First response")).toContainText(/^Met · stopped /);
+  const status = panel.getByRole("combobox", { name: "Status" });
+  await status.selectOption({ label: "Waiting on User" });
+  await expect(clock("Resolution")).toHaveText("Paused");
+  await status.selectOption({ label: "Resolved" });
+  await expect(clock("Resolution")).toContainText(/^Met · stopped /);
+
+  await user.getByRole("link", { name: "SLA news" }).click();
+  const theirs = user.getByRole("dialog");
+  await expect(theirs).toContainText("Looking at it.");
+  await expect(theirs).not.toContainText("First response");
+  await expect(theirs).not.toContainText("Resolution");
+  await theirs.getByRole("button", { name: "Close" }).click();
+});
+
 test("the User signs out, recovers the password by email and signs in again", async () => {
   await open(user, "/");
   await (await navigation(user)).getByRole("button", { name: "Sign out" }).click();

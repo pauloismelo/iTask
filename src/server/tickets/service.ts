@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { FILES_MAX } from "@/lib/file";
 import { DESCRIPTION_MAX, PRIORITIES, TITLE_MAX } from "@/lib/ticket";
+import { readSla } from "../sla/read";
 import { liveColumns } from "../boards/columns";
 import { archived, inOrder, missing } from "../boards/shared";
 import { type Actor, recordAudit, type Tx, withActor, SNAPSHOT } from "../db";
@@ -129,6 +130,7 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
     const subitems = await readSubitems(tx, { boardId });
     const columns = await liveColumns(tx, boardId);
     const values = await readValues(tx, { boardId });
+    const sla = await readSla(tx, board.workspaceId, role, { boardId });
     // The choices of a Person column. A User changes nothing, so gets none.
     const picks = role !== "USER" && columns.some((column) => column.type === "PERSON");
     const people = picks ? await peopleOf(tx, board.workspaceId) : [];
@@ -150,6 +152,7 @@ export async function listTickets(actor: Actor, workspaceId: string, boardId: st
           .map((t) => ({
             ...t,
             values: values.get(t.id) ?? {},
+            sla: sla.get(t.id),
             subitems: subitems.filter((s) => s.parentId === t.id),
           })),
       })),
@@ -167,6 +170,8 @@ export async function getTicket(actor: Actor, id: string) {
     if (!ticket) throw missing("ticket", id);
     const values = await readValues(tx, { id });
     const subitems = await readSubitems(tx, { parentId: id });
-    return { ...ticket, values: values.get(id) ?? {}, subitems };
+    const { role } = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: { role: true } });
+    const sla = await readSla(tx, ticket.workspaceId, role, { id });
+    return { ...ticket, values: values.get(id) ?? {}, sla: sla.get(id), subitems };
   }, SNAPSHOT);
 }

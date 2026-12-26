@@ -146,3 +146,19 @@ export function clockOf(
   else state = used >= target * RISK ? "AT_RISK" : "ON_TRACK";
   return dueAt === undefined ? { state } : { state, dueAt };
 }
+
+/** What the staff's screen is given about a ticket, to tell where its clocks stand at any time. */
+export type TicketSla = {
+  createdAt: number;
+  pauses: Pause[];
+  response: { stoppedAt?: number; rule: Rule };
+  resolution: { stoppedAt?: number; rule: Rule };
+};
+
+export function clocksOf({ createdAt, pauses, response, resolution }: TicketSla, now: number) {
+  const clock = ({ stoppedAt, rule }: TicketSla["response"]) => ({
+    ...clockOf({ createdAt, stoppedAt, pauses, now }, rule),
+    stoppedAt,
+  });
+  return { response: clock(response), resolution: clock(resolution) };
+}

@@ -17,6 +17,7 @@ import {
 } from "./controls";
 import { DeleteButton } from "./delete-button";
 import { PanelFrame } from "./panel-frame";
+import { SlaRows } from "./sla-rows";
 import { Row } from "./panel-row";
 import { PRIORITY_COLOR, Tag } from "./tag";
 import { ValueText } from "./value-text";
@@ -102,6 +103,8 @@ export async function TicketPanel(props: Props) {
         <Row label={t("requester")}>{ticket.requester.name}</Row>
         <Row label={t("created")}>{when(ticket.createdAt)}</Row>
         <Row label={t("updated")}>{when(ticket.updatedAt)}</Row>
+        {/* Given to the staff alone. */}
+        {ticket.sla && <SlaRows sla={ticket.sla} timeZone={table.board.timeZone} />}
       </dl>
       {canEdit ? (
         <TextEditor

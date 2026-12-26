@@ -51,6 +51,10 @@ The database also enforces that:
 | `sla_settings` | Whether a company has SLA, its working days and hours |
 | `sla_target` | First response and resolution of each priority, and whether it runs 24/7 |
 | `sla_holiday` | The company's holidays |
+| `ticket_sla` | When a ticket's first response and resolution happened, and the rules that counted then |
+| `sla_pause` | The stretches in which its clocks did not count |
+
+Triggers keep the last two: a new ticket, a change of status or of what a status means, and a public comment by the staff. The app only reads them.
 
 The staff of a company reads them; only Administrators write, and not in an archived company. Users read nothing of SLA.
 

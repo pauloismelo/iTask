@@ -321,6 +321,7 @@ model Ticket {
   values    TicketValue[]
   comments  Comment[]
   files     File[]
+  sla       TicketSla?
 
   @@unique([id, workspaceId])
   @@unique([workspaceId, number])
@@ -474,6 +475,37 @@ model SlaHoliday {
 
   @@id([workspaceId, day])
   @@map("sla_holiday")
+}
+
+/// The clocks of a ticket created while its company had SLA. Only the database writes them.
+model TicketSla {
+  ticketId       String    @id @map("ticket_id")
+  workspaceId    String    @map("workspace_id")
+  respondedAt    DateTime? @map("responded_at") @db.Timestamptz(3)
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  // What counted when each clock stopped, so a later change of settings leaves its result alone.
+  responseRule   Json?     @map("response_rule")
+  resolutionRule Json?     @map("resolution_rule")
+
+  ticket Ticket     @relation(fields: [ticketId, workspaceId], references: [id, workspaceId], onDelete: Restrict)
+  pauses SlaPause[]
+
+  @@unique([ticketId, workspaceId])
+  @@map("ticket_sla")
+}
+
+/// A stretch in which a ticket's clocks did not count.
+model SlaPause {
+  id          BigInt    @id @default(autoincrement())
+  ticketId    String    @map("ticket_id")
+  workspaceId String    @map("workspace_id")
+  reason      String // WAITING or RESOLVED
+  fromAt      DateTime  @map("from_at") @db.Timestamptz(3)
+  toAt        DateTime? @map("to_at") @db.Timestamptz(3)
+  sla         TicketSla @relation(fields: [ticketId], references: [ticketId], onDelete: Restrict)
+
+  @@index([ticketId])
+  @@map("sla_pause")
 }
 
 // ---------- Audit ----------
