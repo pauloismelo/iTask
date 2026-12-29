@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { HeroCanvas } from "./hero-canvas";
 
 const FEATURES = [
   { key: "views", icon: SquareKanban, color: "text-sky-400", span: "lg:col-span-2" },
@@ -82,23 +83,36 @@ export function LandingPage({ contact }: { contact?: string }) {
       </header>
 
       <main>
-        <section className="relative isolate flex min-h-[min(46rem,calc(100svh-4rem))] items-center overflow-hidden px-5 py-20">
+        {/* The scene stays in view while the page scrolls, and the headline leaves it to form the board. */}
+        <section className="relative isolate">
           <div
             aria-hidden
-            className="absolute inset-0 -z-20 bg-[radial-gradient(60%_55%_at_50%_40%,rgb(0_115_234/0.28),transparent),radial-gradient(35%_40%_at_80%_75%,rgb(139_92_246/0.2),transparent)]"
+            className="absolute inset-0 -z-20 bg-[radial-gradient(60%_40%_at_50%_30%,rgb(0_115_234/0.28),transparent),radial-gradient(35%_35%_at_80%_65%,rgb(139_92_246/0.2),transparent)]"
           />
-          <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-t from-[#0b0d1f]" />
-          <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
-            <p className="rounded-full border border-white/15 bg-white/5 px-4 py-1 text-xs font-semibold tracking-widest text-primary uppercase">
-              {t("hero.eyebrow")}
-            </p>
-            <h1 className="text-5xl font-extrabold tracking-tight text-balance sm:text-7xl">{t("hero.title")}</h1>
-            <p className="max-w-2xl text-lg text-pretty text-muted-foreground">{t("hero.lead")}</p>
-            {actions}
-            <a href="#features" className="link text-sm">
-              {t("hero.more")}
-            </a>
+          <div aria-hidden className="sticky top-16 -z-10 h-[calc(100svh-4rem)]">
+            <HeroCanvas />
           </div>
+          <div className="relative -mt-[calc(100svh-4rem)] flex min-h-[calc(100svh-4rem)] items-center px-5 py-16">
+            {/* Keeps the headline readable over the cards. */}
+            <div
+              aria-hidden
+              className="absolute inset-0 -z-10 bg-[radial-gradient(95%_42%_at_50%_50%,rgb(11_13_31/0.88)_30%,transparent)] sm:bg-[radial-gradient(38%_48%_at_50%_45%,rgb(11_13_31/0.8),transparent)]"
+            />
+            <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
+              <p className="rounded-full border border-white/15 bg-white/5 px-4 py-1 text-xs font-semibold tracking-widest text-primary uppercase">
+                {t("hero.eyebrow")}
+              </p>
+              <h1 className="text-5xl font-extrabold tracking-tight text-balance sm:text-7xl">{t("hero.title")}</h1>
+              <p className="max-w-2xl text-lg text-pretty text-muted-foreground">{t("hero.lead")}</p>
+              {actions}
+              <a href="#features" className="link text-sm">
+                {t("hero.more")}
+              </a>
+            </div>
+          </div>
+          {/* Room to see the board once it is formed. */}
+          <div aria-hidden className="h-[70svh] motion-reduce:hidden" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-[#0b0d1f]" />
         </section>
 
         <section id="features" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-24">
@@ -120,7 +134,9 @@ export function LandingPage({ contact }: { contact?: string }) {
 
         <section id="companies" className="scroll-mt-20 border-y border-white/10 bg-white/[0.02]">
           <div className="mx-auto w-full max-w-6xl px-5 py-24">
-            <h2 className="max-w-xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">{t("companies.title")}</h2>
+            <h2 className="max-w-xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+              {t("companies.title")}
+            </h2>
             <p className="mt-3 max-w-2xl text-muted-foreground">{t("companies.lead")}</p>
             <ul className="mt-12 grid gap-10 md:grid-cols-3">
               {TRUST.map(({ key, icon: Icon }) => (
