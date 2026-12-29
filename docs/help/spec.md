@@ -1,6 +1,6 @@
 # Help center
 
-Asked for by the product owner on 2026-12-29. A user guide inside ITask, in English, to search for how things work. Later it is to be the knowledge base of a chatbot that answers in natural language; the chatbot is not part of this work.
+Asked for by the product owner on 2026-12-29. A user guide inside ITask, in English, to search for how things work. It is also the knowledge base of the help assistant ([docs/chatbot/spec.md](../chatbot/spec.md)).
 
 ## Screens
 
@@ -24,9 +24,9 @@ Each article names the roles it is for. A person is listed, finds and opens only
 - The text describes only what ITask does. **Bold** is kept for the names of buttons, fields and screens, written exactly as on screen.
 - A change to the product updates the articles it affects, in the same commit.
 
-## For the chatbot, later
+## For the assistant
 
-`helpSections()` returns every article cut at its `##` headings, each with a stable id (`slug#heading`), its roles and its plain text. A chatbot indexes that, answers only from the sections of the person's role, and links to the id.
+`helpSections()` returns every article cut at its `##` headings, each with a stable id (`slug#heading`), its roles, its plain text and its Markdown. The assistant is given the sections of the person's role and links to their articles. A change to an article changes what it answers.
 
 ## Tests
 
@@ -36,4 +36,4 @@ Each article names the roles it is for. A person is listed, finds and opens only
 
 ## Not included
 
-The chatbot, editing articles inside ITask, other languages, screenshots, feedback on articles.
+Editing articles inside ITask, other languages, screenshots, feedback on articles.

@@ -17,7 +17,7 @@ On the left of every screen:
 - **Help** opens this guide.
 - **Sign out** ends your session.
 
-Administrators also see an **Administration** section, with **Companies**, **People** and **Invitations**.
+Administrators also see an **Administration** section, with **Companies**, **People** and **Invitations**, and **Assistant questions** when the [help assistant](/help/help-assistant) is on.
 
 ## The top bar
 

@@ -43,6 +43,7 @@ Each company is a workspace with its own people, boards and service targets. The
 - Deleted content is hidden, and an Administrator can restore it.
 - Light and dark themes, on desktop and phone.
 - A searchable user guide inside the app, showing each role what applies to it.
+- An optional help assistant that answers questions from that guide, in the language asked.
 
 ## A closer look
 
@@ -146,7 +147,7 @@ docs/               specs, decisions and verification records
 
 ## Help assistant (optional)
 
-A chat that answers questions about how to use ITask, from the user guide only, with models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
+A chat, behind a button on every screen, that answers questions about how to use ITask, from the user guide only, with models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
 
 It appears and works only when both variables below are set. Without them ITask runs as usual, with no chat button.
 

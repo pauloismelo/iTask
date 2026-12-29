@@ -52,6 +52,15 @@ Choose any provider that offers SMTP. Verify your sending domain, then set `SMTP
 
 Stage 1 needs one daily scheduled job. Stage 4 checks SLA deadlines every few minutes, which requires a paid Vercel plan.
 
+## Help assistant (optional)
+
+Without this, ITask runs with no chat button (docs/chatbot/spec.md).
+
+1. Create an account at https://openrouter.ai, add a little credit and, in the privacy settings, turn off providers that train on your data.
+2. Create an API key for production, and give it a spending limit.
+3. In the Vercel project, under Settings, Environment Variables, add for Production: `OPENROUTER_API_KEY` (mark it Sensitive) and `OPENROUTER_MODELS` = `google/gemma-4-31b-it,recursive/flint-v1.1:free`.
+4. Deploy again: rerun the `deploy-production` job of the last CI run of `main`, or push.
+
 ## 5. First Administrator
 
 Run once, from your computer, with the production owner URL set only for this command:

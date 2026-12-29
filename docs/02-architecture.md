@@ -58,6 +58,8 @@ tests/unit  tests/integration  tests/e2e
 4. The service opens `withActor()`, checks permission, makes the change and calls `recordAudit()`.
 5. The transaction commits. Emails go out afterwards.
 
+The help assistant adds one outside call: the server sends the question, and the guide's sections for the person's role, to OpenRouter (docs/chatbot/spec.md).
+
 ## Two layers of protection
 
 The service checks permission and gives clear errors. Row-level security in Postgres then applies company isolation again, so a forgotten filter returns nothing instead of another company's data.
