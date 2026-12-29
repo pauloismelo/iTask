@@ -1995,6 +1995,26 @@ test("the User opening the people page directly gets a 403", async () => {
   await expect(user.getByRole("heading", { name: "You do not have access to this page" })).toBeVisible();
 });
 
+test("a User finds how to open a ticket in Help, and gets no article for Administrators", async () => {
+  await open(user, "/");
+  await (await navigation(user)).getByRole("link", { name: "Help" }).click();
+  await expect(user.getByRole("heading", { name: "Help", level: 1 })).toBeVisible();
+  await expect(user.getByRole("heading", { name: "Administration", level: 2 })).toHaveCount(0);
+
+  await user.getByRole("searchbox", { name: "Search the help" }).fill("new ticket priority");
+  await user.getByRole("main").getByRole("link", { name: /^Opening a ticket/ }).click();
+  await expect(user.getByRole("heading", { name: "Opening a ticket", level: 1 })).toBeVisible();
+  await expect(user.getByRole("heading", { name: "How to open one", level: 2 })).toBeVisible();
+  expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  // Back returns to what was searched.
+  await user.goBack();
+  await expect(user.getByRole("searchbox")).toHaveValue("new ticket priority");
+
+  expect((await open(user, "/help/companies"))?.status()).toBe(404);
+  expect((await open(admin, "/help/companies"))?.status()).toBe(200);
+});
+
 test("a deactivated User's open page stops working on the next action", async () => {
   await open(user, "/");
 

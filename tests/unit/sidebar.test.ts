@@ -27,6 +27,12 @@ describe("sidebar", () => {
     }
   });
 
+  it("has Help just below Account", () => {
+    for (const isAdmin of [true, false]) {
+      expect(render(isAdmin)).toMatch(/href="\/account".*?<\/a><a[^>]*href="\/help"/);
+    }
+  });
+
   it("says when there are no companies", () => {
     expect(render(false, [])).toContain(messages.Shell.noCompanies);
   });

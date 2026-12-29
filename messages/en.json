@@ -28,6 +28,7 @@
   "App": {
     "name": "ITask",
     "account": "Account",
+    "help": "Help",
     "signOut": "Sign out",
     "signOutFailed": "Could not sign you out. Try again.",
     "loading": "Loading…",
@@ -36,6 +37,22 @@
     "retry": "Try again",
     "companies": "Companies",
     "people": "People"
+  },
+  "Help": {
+    "title": "Help",
+    "description": "How ITask works. Search, or choose a topic.",
+    "search": "Search the help",
+    "results": "{count, plural, =0 {No articles match your search.} one {# article found} other {# articles found}}",
+    "back": "All help",
+    "categories": {
+      "start": "Getting started",
+      "tickets": "Tickets",
+      "views": "Views",
+      "notifications": "Notifications",
+      "sla": "Service levels (SLA)",
+      "admin": "Administration",
+      "troubleshooting": "Troubleshooting"
+    }
   },
   "SignIn": {
     "title": "Sign in to ITask",

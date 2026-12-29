@@ -42,6 +42,7 @@ Each company is a workspace with its own people, boards and service targets. The
 - Every data change is written to an audit log in the same transaction.
 - Deleted content is hidden, and an Administrator can restore it.
 - Light and dark themes, on desktop and phone.
+- A searchable user guide inside the app, showing each role what applies to it.
 
 ## A closer look
 

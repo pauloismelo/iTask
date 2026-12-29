@@ -18,8 +18,8 @@ export function NavLink({
 }) {
   const path = usePathname();
   const current = path === href;
-  // A company stays lit while one of its boards is open.
-  const within = !current && href.startsWith("/w/") && path.startsWith(`${href}/`);
+  // A company stays lit while one of its boards is open, and Help while one of its articles is.
+  const within = !current && (href.startsWith("/w/") || href === "/help") && path.startsWith(`${href}/`);
 
   return (
     <Link

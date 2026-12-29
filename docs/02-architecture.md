@@ -28,6 +28,7 @@ Next.js server on Vercel
 
 ```
 messages/en.json
+content/help/             user guide, one Markdown file per article
 video/                   the landing page's video (Remotion), a package of its own
 prisma/                  schema, migrations, seed
 src/app/(auth)/          sign-in, forgot-password, reset-password, invite/[token]

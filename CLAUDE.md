@@ -10,6 +10,8 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 **Now also: the landing page**, asked for by the product owner on 2026-12-29. It is described in `docs/landing/spec.md` and its tasks are in `docs/landing/tasks.md`, which come first; I04 and I05 of stage 4C stay pending.
 
+**And the help center**, asked for by the product owner on 2026-12-29: `docs/help/spec.md`, with its tasks in `docs/help/tasks.md`. A change to what a person sees or can do also updates the articles in `content/help/`.
+
 ## Read before working
 
 | When | Read |
@@ -68,7 +70,7 @@ These scripts are created in tasks T01 to T04.
 7. **Stay portable.** No `@supabase/*` packages, `auth.uid()`, Supabase roles or Supabase-only extensions.
 8. **Never log or return** passwords, password hashes, session tokens, invitation tokens or reset links.
 9. **Never edit a migration that has been merged.** Add a new one.
-10. **All interface text lives in `messages/en.json`.**
+10. **All interface text lives in `messages/en.json`.** Help articles are documents, in `content/help/`.
 
 ## Code conventions
 

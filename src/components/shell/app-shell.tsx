@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, CircleUser, House, MailPlus, Menu, SquareKanban, Users, X } from "lucide-react";
+import { Building2, CircleHelp, CircleUser, House, MailPlus, Menu, SquareKanban, Users, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -114,6 +114,9 @@ export function AppShell({ companies, isAdmin, unread: drawn, children }: Props)
           <div className="flex flex-col gap-1 border-t pt-3 md:mt-auto">
             <NavLink href="/account" onClick={close} icon={<CircleUser aria-hidden className={icon} />}>
               {app("account")}
+            </NavLink>
+            <NavLink href="/help" onClick={close} icon={<CircleHelp aria-hidden className={icon} />}>
+              {app("help")}
             </NavLink>
             <SignOutButton />
           </div>

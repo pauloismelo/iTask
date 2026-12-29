@@ -72,6 +72,9 @@
 | Light and dark | Follows the system until the person chooses; the choice is kept in the browser | No database change; each device is set as it is used |
 
 | Public landing page | At `/` for visitors without a session, in English, asked for on 2026-12-29 | To present ITask commercially; accounts stay invite-only |
+| Help center | Markdown files in `content/help/`, listed and searched by role | Versioned with the code they describe; a chatbot can index the same files later |
+| Help text | In the article files, not in `messages/en.json` | They are documents, not interface strings |
+| Markdown | `react-markdown` with `remark-gfm`, raw HTML off | Renders on the server, with tables |
 
 ## Open: not needed for stage 1
 
