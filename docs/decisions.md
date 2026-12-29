@@ -73,7 +73,8 @@
 
 | Public landing page | At `/` for visitors without a session, in English, asked for on 2026-12-29 | To present ITask commercially; accounts stay invite-only |
 | Help center | Markdown files in `content/help/`, listed and searched by role | Versioned with the code they describe; a chatbot can index the same files later |
-| Help assistant | Chat over the user guide, with free OpenRouter models that do not train on the data; before I04 and I05 | Product decision, at no cost |
+| Help assistant | Chat over the user guide, through OpenRouter, only with providers that do not train on the data; before I04 and I05 | Product decision |
+| Assistant models | Paid Gemma 4 31B, with the free Recursive Flint as backup; 200 questions a day | Free models were refused by the privacy filter, congested or slow; Gemma answers in seconds for about US$ 0.60 per 1,000 questions |
 | Assistant retrieval | The whole guide for the person's role goes in each request; no vector database | The guide is about 5,800 words |
 | Assistant configuration | Off unless `OPENROUTER_API_KEY` and `OPENROUTER_MODELS` are set | ITask must run without it |
 | Help text | In the article files, not in `messages/en.json` | They are documents, not interface strings |

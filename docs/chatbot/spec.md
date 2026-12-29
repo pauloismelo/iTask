@@ -1,6 +1,6 @@
 # Help assistant
 
-Asked for by the product owner on 2026-12-29. A chat inside ITask that answers, in natural language, questions about how to use it, from the user guide only ([docs/help/spec.md](../help/spec.md)). It uses free models through OpenRouter.
+Asked for by the product owner on 2026-12-29. A chat inside ITask that answers, in natural language, questions about how to use it, from the user guide only ([docs/help/spec.md](../help/spec.md)). It uses models through OpenRouter: a cheap paid one, with a free one as backup.
 
 ## On only when configured
 
@@ -9,9 +9,11 @@ The assistant is optional. Without its variables ITask works as before: no butto
 | Variable | Holds | Without it |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | The OpenRouter key, on the server only | Off |
-| `OPENROUTER_MODELS` | `:free` model ids, best first, separated by commas | Off |
+| `OPENROUTER_MODELS` | Model ids, best first, separated by commas | Off |
 
-One server function decides: a key and at least one id ending in `:free`. Other ids are ignored, so a mistake cannot cost money. The button, the route and the log screen all ask it.
+One server function decides: a key and at least one model id. The button, the route and the log screen all ask it.
+
+The models chosen on 2026-12-29 ([model-test.md](model-test.md)) are `google/gemma-4-31b-it,recursive/flint-v1.1:free`. The paid one costs about US$ 0.60 for 1,000 questions.
 
 ## What it answers
 
@@ -27,7 +29,8 @@ One server function decides: a key and at least one id ending in `:free`. Other 
 - The server takes the role from the session, never from the request.
 - The question and the earlier exchanges are limited in size, and the history sent by the browser is treated as untrusted.
 - A cited section counts only if it is one of the person's role.
-- The call is a plain `fetch` to OpenRouter, with a time limit and the `models` list as fallback. No SDK. The shape of the model's reply is settled after the model test (C01).
+- The call is a plain `fetch` to OpenRouter, with a time limit for each model. No SDK. When one fails, or the credit runs out, the server tries the next. The backup is slow (up to 90 seconds), so C02 checks Vercel's time limit for a function.
+- The reply is text, ending in a `Sources:` line with section ids. The interface shows links, never the ids.
 - A failure or a spent quota shows a clear message and a link to Help.
 
 ## Screens
@@ -42,11 +45,13 @@ One server function decides: a key and at least one id ending in `:free`. Other 
 ## Limits
 
 - 10 questions per person per day (UTC), counted apart from the log.
-- OpenRouter allows an account without credits 20 requests a minute and 50 a day, for everyone together, and failed requests count. Development and production share it if they use the same account.
+- 200 questions a day (UTC) for everyone together, so a fault or misuse cannot spend without end.
+- The product owner also sets a spending limit on the OpenRouter key.
+- The free backup is limited by OpenRouter to 20 requests a minute, and 50 or 1,000 a day according to the account's credits.
 
 ## Privacy
 
-Only providers that do not train on the data: every request sends `provider.data_collection: "deny"`, and the account's privacy settings say the same. If no free model that passes is good enough, work stops and the product owner decides.
+Only providers that do not train on the data: every request sends `provider.data_collection: "deny"`, and the account's privacy settings say the same. A model with no provider that passes is refused, and the next one is tried.
 
 ## The log
 
@@ -71,4 +76,4 @@ With a fake provider, so no quota is spent: off without either variable, role fi
 
 ## Not included
 
-Answers from tickets or other data, saved conversations per person, streaming, a chat for visitors, paid models.
+Answers from tickets or other data, saved conversations per person, streaming, a chat for visitors.

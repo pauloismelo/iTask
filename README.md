@@ -146,20 +146,21 @@ docs/               specs, decisions and verification records
 
 ## Help assistant (optional)
 
-**Planned, not built yet.** A chat that answers questions about how to use ITask, from the user guide only, with free models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
+**Planned, not built yet.** A chat that answers questions about how to use ITask, from the user guide only, with models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
 
 It appears and works only when both variables below are set. Without them ITask runs as usual, with no chat button.
 
 1. Create an OpenRouter account and an API key.
-2. In the account's privacy settings, turn off providers that may train on your data, for free models.
-3. Set the variables in `.env` for local development, and in the Vercel project for production (then deploy again).
+2. In the account's privacy settings, turn off providers that may train on your data, for paid and free models.
+3. Add a little credit, and set a spending limit on the key.
+4. Set the variables in `.env` for local development, and in the Vercel project for production (then deploy again).
 
 | Variable | Value |
 | --- | --- |
 | `OPENROUTER_API_KEY` | Your key. A secret: never commit it |
-| `OPENROUTER_MODELS` | Model ids ending in `:free`, best first, separated by commas |
+| `OPENROUTER_MODELS` | Model ids, best first, separated by commas. Recommended: `google/gemma-4-31b-it,recursive/flint-v1.1:free` |
 
-Free models have no cost and tight limits: without credits, 50 requests a day for the whole account. The list of free models changes often, so check your ids if the assistant stops answering.
+The first model is paid, about US$ 0.60 for 1,000 questions. The second is free and slow, and answers only if the first fails. Models change often, so check the ids if the assistant stops answering.
 
 ## Deployment
 
