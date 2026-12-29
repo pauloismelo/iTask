@@ -28,6 +28,18 @@ export function contactEmail(source: Record<string, string | undefined> = proces
   return z.email().safeParse(source.CONTACT_EMAIL).data;
 }
 
+/**
+ * The help assistant is optional. This alone says whether it is on: a key and at least one model.
+ */
+export function assistantEnv(source: Record<string, string | undefined> = process.env) {
+  const key = source.OPENROUTER_API_KEY?.trim();
+  const models = (source.OPENROUTER_MODELS ?? "")
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+  return key && models.length > 0 ? { key, models } : undefined;
+}
+
 const storageSchema = z.object({
   S3_ENDPOINT: z.url({ protocol: /^https?$/, error: "must be an http or https URL" }),
   S3_REGION: z.string().min(1).default("auto"),

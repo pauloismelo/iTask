@@ -53,6 +53,7 @@ model User {
   files       File[]
   notified    Notification[]
   notificationSettings NotificationSettings?
+  assistantUsage       AssistantUsage[]
 
   @@map("user")
 }
@@ -611,4 +612,16 @@ model ActivityEvent {
   @@index([workspaceId, occurredAt])
   @@index([actorId, occurredAt])
   @@map("activity_event")
+}
+
+model AssistantUsage {
+  userId    String   @map("user_id")
+  day       DateTime @db.Date
+  questions Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, day])
+  @@index([day])
+  @@map("assistant_usage")
 }

@@ -24,6 +24,8 @@ async function main() {
     FIRST_ADMIN_EMAIL: ADMIN_EMAIL,
     S3_BUCKET: BUCKET,
     CONTACT_EMAIL: "demo@e2e.example.com",
+    // A developer's own key must not be used by a journey.
+    OPENROUTER_API_KEY: "",
   };
   await createLocalBucket(BUCKET);
 

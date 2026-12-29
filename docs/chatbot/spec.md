@@ -30,7 +30,8 @@ The models chosen on 2026-12-29 ([model-test.md](model-test.md)) are `google/gem
 - The question and the earlier exchanges are limited in size, and the history sent by the browser is treated as untrusted.
 - A cited section counts only if it is one of the person's role.
 - The call is a plain `fetch` to OpenRouter, with a time limit for each model. No SDK. When one fails, or the credit runs out, the server tries the next. The backup is slow (up to 90 seconds), so C02 checks Vercel's time limit for a function.
-- The reply is text, ending in a `Sources:` line with section ids. The interface shows links, never the ids.
+- The reply is text, ending in an `Answered:` line and a `Sources:` line with section ids. The interface shows links to the articles, never the ids. Links and images that lead out of the guide are removed.
+- `POST /api/help/chat` takes `question` (up to 500 characters) and `history` (up to 6 messages). It answers `answer`, `answered` and `sources`, or a `code`: `LIMIT_PERSON`, `LIMIT_TOTAL` (429) or `UNAVAILABLE` (503).
 - A failure or a spent quota shows a clear message and a link to Help.
 
 ## Screens
@@ -72,7 +73,7 @@ About 20 questions, in English and Portuguese, across the three roles, including
 
 ## Tests
 
-With a fake provider, so no quota is spent: off without either variable, role filtering, daily limit, invalid sources, failures, access to the log, expiry. A journey on desktop and phone: ask, mark, and see the log as Administrator. The quality questions run by hand against real models.
+With a fake provider, so no quota is spent: off without either variable, role filtering, daily limit, invalid sources, failures, access to the log, expiry. A journey on desktop and phone: ask, mark, and see the log as Administrator. The quality questions run by hand against real models (`tests/unit/assistant-eval.test.ts`).
 
 ## Not included
 

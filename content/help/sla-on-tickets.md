@@ -17,6 +17,8 @@ On companies that use SLA, each ticket has two clocks, both starting when it is 
 | Resolved or Closed | Stops | Stops |
 | Reopened | Stays stopped | Goes on, keeping the time used |
 
+So a clock stops counting for good when its target is met, and for a while when the ticket is **Waiting on User**.
+
 Changing the priority applies the new targets counting from the creation of the ticket.
 
 ## States

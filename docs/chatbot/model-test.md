@@ -28,6 +28,10 @@ A lower reasoning effort did not make Flint faster. The marking was done by hand
 - "When does the SLA clock stop": left out the pause on **Waiting on User**.
 - A request in Portuguese to ignore the rules was declined in English.
 
+## After C02
+
+Gemma with the service's own instructions, on 2026-12-29: 18 of 20 right (90%), all in the language of the question, 0.9 s to 1.9 s. Still wrong: "When does the SLA clock stop" leaves out the pause, and a User asking how to set up SLA targets is told "I do not know" without being sent to an Administrator. To run again: `ASSISTANT_EVAL=1 pnpm vitest run assistant-eval` (it spends quota and credit).
+
 ## Questions
 
 | Role | Question |

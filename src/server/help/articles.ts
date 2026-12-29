@@ -59,7 +59,8 @@ export function helpSections(role?: Role) {
       const text = plainText(heading ? part.slice(part.indexOf("\n") + 1) : part);
       if (!text) return [];
       const id = heading ? `${slug}#${headingId(heading)}` : slug;
-      return [{ id, slug, title, heading, roles, text }];
+      const markdown = (heading ? part.slice(part.indexOf("\n") + 1) : part).trim();
+      return [{ id, slug, title, heading, roles, text, markdown }];
     }),
   );
 }
