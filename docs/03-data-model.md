@@ -128,3 +128,4 @@ For SLA alerts, `ticket_sla` keeps when the staff was warned of each clock, and 
 | Table | Holds |
 | --- | --- |
 | `assistant_usage` | How many questions each person asked the help assistant on each day (UTC). The app has no access to it: `app.take_assistant_question` counts, and refuses past the limits |
+| `assistant_question` | The questions asked: day, role, question, answer, articles, model, whether answered and the mark. Nothing about who asked. Only Administrators read it; `app.record_assistant_question` adds, and drops what is older than 90 days; `app.mark_assistant_question` marks |

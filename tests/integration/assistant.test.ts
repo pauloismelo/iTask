@@ -3,7 +3,9 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as mark } from "@/app/api/help/chat/mark/route";
 import { POST } from "@/app/api/help/chat/route";
+import { listQuestions, markQuestion, recordQuestion, type Shown } from "@/server/assistant/log";
 import { takeQuestion } from "@/server/assistant/service";
 import { type Actor, withActor } from "@/server/db";
 
@@ -22,7 +24,7 @@ vi.mock("@/server/actor", () => {
 const owner = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
 const run = randomUUID().slice(0, 8);
 const person = (name: string): Actor => ({ id: `ast-${name}-${run}`, meta: {} });
-const [ana, bia, caio, dani] = ["ana", "bia", "caio", "dani"].map(person);
+const [ana, bia, caio, dani, admin] = ["ana", "bia", "caio", "dani", "admin"].map(person);
 const usedToday = async () =>
   Number(
     (
@@ -44,6 +46,9 @@ const ask = (body: unknown, type = "application/json") =>
 
 beforeAll(async () => {
   await owner.connect();
+  await owner.query(`INSERT INTO "user" (id, name, email, role) VALUES ($1, $1, $1 || '@example.com', 'ADMIN')`, [
+    admin.id,
+  ]);
   for (const { id } of [ana, bia, caio, dani]) {
     await owner.query(`INSERT INTO "user" (id, name, email, role) VALUES ($1, $1, $1 || '@example.com', 'USER')`, [id]);
   }
@@ -124,6 +129,7 @@ describe("POST /api/help/chat", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
+      id: expect.any(String),
       answer: "Comment on it.",
       answered: true,
       sources: [{ slug: "following-your-request", title: "Following your request" }],
@@ -156,5 +162,90 @@ describe("POST /api/help/chat", () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ code: "UNAVAILABLE" });
+  });
+});
+
+describe("the log of questions", () => {
+  const reply = { answer: "Comment on it.", answered: true, sources: [{ slug: "following-your-request", title: "F" }] };
+  const rows = async (where: string, values: unknown[] = []) =>
+    (await owner.query(`SELECT * FROM assistant_question WHERE ${where}`, values)).rows;
+
+  it("keeps the role and the question, and nothing about who asked or when in the day", async () => {
+    const id = await recordQuestion(ana, `q-${run}`, reply, "test/model");
+
+    const [entry] = await rows("id = $1", [id]);
+    expect(Object.keys(entry).sort()).toEqual([
+      "answer",
+      "answered",
+      "day",
+      "id",
+      "model",
+      "question",
+      "role",
+      "sources",
+      "useful",
+    ]);
+    expect(entry).toMatchObject({
+      role: "USER",
+      question: `q-${run}`,
+      sources: ["following-your-request"],
+      useful: null,
+    });
+  });
+
+  it("is marked by who has its id, who still cannot read it", async () => {
+    const id = await recordQuestion(ana, "mark me", reply, "test/model");
+
+    await markQuestion(ana, id, false);
+
+    expect((await rows("id = $1", [id]))[0].useful).toBe(false);
+    await expect(withActor(ana, (tx) => tx.assistantQuestion.findMany())).resolves.toEqual([]);
+    await expect(listQuestions(ana, "all")).rejects.toThrow("Access denied");
+    await expect(withActor(ana, (tx) => tx.assistantQuestion.deleteMany())).rejects.toThrow();
+  });
+
+  it("is read by an Administrator, all or only what failed", async () => {
+    await recordQuestion(ana, `lost-${run}`, { ...reply, answered: false }, "test/model");
+    const asked = async (shown: Shown) => (await listQuestions(admin, shown)).map((entry) => entry.question);
+
+    expect(await asked("all")).toEqual(expect.arrayContaining([`q-${run}`, `lost-${run}`]));
+    expect(await asked("unanswered")).toContain(`lost-${run}`);
+    expect(await asked("unanswered")).not.toContain(`q-${run}`);
+    expect(await asked("not-useful")).toContain("mark me");
+    expect(await asked("not-useful")).not.toContain(`q-${run}`);
+  });
+
+  it("forgets after 90 days, when something new is written", async () => {
+    for (const [id, age] of [
+      [`old-${run}`, 91],
+      [`kept-${run}`, 90],
+    ]) {
+      await owner.query(
+        `INSERT INTO assistant_question (id, day, role, question, answer, model, answered)
+         VALUES ($1, (now() AT TIME ZONE 'UTC')::date - $2::int, 'USER', 'q', 'a', 'm', true)`,
+        [id, age],
+      );
+    }
+
+    await recordQuestion(ana, "today", reply, "test/model");
+
+    expect(await rows("id = $1", [`old-${run}`])).toEqual([]);
+    expect(await rows("id = $1", [`kept-${run}`])).toHaveLength(1);
+  });
+
+  it("is written by the chat, and marked through its route", async () => {
+    signedIn.actor = { ...bia, role: "USER" };
+    const { id } = await (await ask({ question: `route-${run}` })).json();
+
+    const response = await mark(
+      new Request("http://itask.test/api/help/chat/mark", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, useful: true }),
+      }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(await rows("question = $1", [`route-${run}`])).toMatchObject([{ id, useful: true }]);
   });
 });

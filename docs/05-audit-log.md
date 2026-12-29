@@ -21,7 +21,7 @@ Who, when, company, action, affected record, values before and after, IP, device
 - The delivery status of an invitation email (pending, sent, failed) is bookkeeping and is not audited.
 - An upload that is not attached yet, and the check of its content, are bookkeeping too: nothing anyone else can see has changed. Attaching it is audited.
 - Creating a notification and marking it read are bookkeeping: the action that caused it is already audited.
-- Counting the questions a person asks the help assistant is bookkeeping: it changes nothing anyone works with.
+- Counting the questions a person asks the help assistant, keeping them without their name and marking an answer are bookkeeping: they change nothing anyone works with.
 - A download writes `file.downloaded` to `activity_event`, when the link is handed out. Signed links are never stored or logged.
 
 ## Actions

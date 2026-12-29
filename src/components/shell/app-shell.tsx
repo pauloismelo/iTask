@@ -1,6 +1,17 @@
 "use client";
 
-import { Building2, CircleHelp, CircleUser, House, MailPlus, Menu, SquareKanban, Users, X } from "lucide-react";
+import {
+  Building2,
+  CircleHelp,
+  CircleUser,
+  House,
+  MailPlus,
+  Menu,
+  MessagesSquare,
+  SquareKanban,
+  Users,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -112,6 +123,11 @@ export function AppShell({ companies, isAdmin, unread: drawn, assistant, childre
               <NavLink href="/admin/invitations" onClick={close} icon={<MailPlus aria-hidden className={icon} />}>
                 {app("invitations")}
               </NavLink>
+              {assistant && (
+                <NavLink href="/admin/assistant" onClick={close} icon={<MessagesSquare aria-hidden className={icon} />}>
+                  {app("assistantQuestions")}
+                </NavLink>
+              )}
             </div>
           )}
           <div className="flex flex-col gap-1 border-t pt-3 md:mt-auto">

@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@base-ui/react/dialog";
-import { MessageCircleQuestion, X } from "lucide-react";
+import { MessageCircleQuestion, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -10,7 +10,15 @@ import { Input } from "@/components/ui/input";
 import { Markdown } from "./markdown";
 
 type Source = { slug: string; title: string };
-type Exchange = { question: string; answer: string; answered: boolean; sources: Source[] };
+type Exchange = {
+  /** The log's entry, when there is one to mark. */
+  id?: string;
+  useful?: boolean;
+  question: string;
+  answer: string;
+  answered: boolean;
+  sources: Source[];
+};
 type Failure = "LIMIT_PERSON" | "LIMIT_TOTAL" | "UNAVAILABLE";
 
 /** The route's limits for what came before. */
@@ -46,6 +54,16 @@ export function Assistant() {
   // On a phone the chat hides the page, so following a link puts it away, without ending it.
   function followed() {
     if (window.matchMedia("(max-width: 767px)").matches) setOpen(false);
+  }
+
+  async function mark(id: string, useful: boolean) {
+    const response = await fetch("/api/help/chat/mark", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id, useful }),
+    }).catch(() => undefined);
+    // Shown as marked only once it is.
+    if (response?.ok) setExchanges((all) => all.map((one) => (one.id === id ? { ...one, useful } : one)));
   }
 
   async function ask(event: FormEvent) {
@@ -122,6 +140,24 @@ export function Assistant() {
                           </li>
                         ))}
                       </ul>
+                    </div>
+                  )}
+                  {exchange.id && (
+                    <div className="flex justify-end gap-1">
+                      {[true, false].map((useful) => (
+                        <Button
+                          key={String(useful)}
+                          variant="ghost"
+                          size="icon"
+                          className="aria-pressed:bg-muted aria-pressed:text-primary"
+                          aria-pressed={exchange.useful === useful}
+                          aria-label={t(useful ? "useful" : "notUseful")}
+                          title={t(useful ? "useful" : "notUseful")}
+                          onClick={() => mark(exchange.id!, useful)}
+                        >
+                          {useful ? <ThumbsUp aria-hidden /> : <ThumbsDown aria-hidden />}
+                        </Button>
+                      ))}
                     </div>
                   )}
                 </div>

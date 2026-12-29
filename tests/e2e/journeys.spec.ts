@@ -1,7 +1,7 @@
 // The journeys in docs/stage-1/test-plan.md. They build on each other, so they run in order.
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { emailedLink, missTargets, navigation, open, opened, sendDue } from "./helpers";
+import { emailedLink, keptQuestion, missTargets, navigation, open, opened, sendDue } from "./helpers";
 import { SEED_LINK_FILE } from "./settings";
 
 test.describe.configure({ mode: "serial" });
@@ -2024,11 +2024,17 @@ test("a User asks the help assistant, and follows a source to the guide", async 
     asked.push(route.request().postDataJSON());
     await route.fulfill({
       json: {
+        id: "0b9f6a52-3c1e-4a8e-9d57-7f2f3c9a1e10",
         answer: "Comment on the **Resolved** ticket.",
         answered: true,
         sources: [{ slug: "following-your-request", title: "Following your request" }],
       },
     });
+  });
+  const marks: unknown[] = [];
+  await user.route("**/api/help/chat/mark", async (route) => {
+    marks.push(route.request().postDataJSON());
+    await route.fulfill({ status: 204 });
   });
   await open(user, "/");
 
@@ -2039,6 +2045,10 @@ test("a User asks the help assistant, and follows a source to the guide", async 
   await field.fill("My problem continues");
   await field.press("Enter");
   await expect(chat.getByRole("log")).toContainText("Comment on the Resolved ticket.");
+  const useful = chat.getByRole("button", { name: "Useful", exact: true });
+  await useful.click();
+  await expect(useful).toHaveAttribute("aria-pressed", "true");
+  expect(marks).toEqual([{ id: "0b9f6a52-3c1e-4a8e-9d57-7f2f3c9a1e10", useful: true }]);
   await field.fill("And if it is closed?");
   await field.press("Enter");
   await expect.poll(() => asked.length).toBe(2);
@@ -2059,6 +2069,16 @@ test("a User asks the help assistant, and follows a source to the guide", async 
   await expect(chat.getByRole("log")).not.toContainText("My problem continues");
   await field.press("Escape");
   await user.unroute("**/api/help/chat");
+  await user.unroute("**/api/help/chat/mark");
+
+  // What was asked reaches the Administrators, and nobody else.
+  await keptQuestion("Where is the export button?");
+  await open(admin, "/");
+  await (await navigation(admin)).getByRole("link", { name: "Assistant questions" }).click();
+  await expect(admin.getByRole("heading", { name: "Assistant questions", level: 1 })).toBeVisible();
+  await admin.getByRole("link", { name: "Not useful" }).click();
+  await expect(admin.getByRole("main")).toContainText("Where is the export button?");
+  expect((await open(user, "/admin/assistant"))?.status()).toBe(403);
 });
 
 test("a deactivated User's open page stops working on the next action", async () => {

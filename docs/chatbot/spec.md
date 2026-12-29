@@ -39,7 +39,7 @@ The models chosen on 2026-12-29 ([model-test.md](model-test.md)) are `google/gem
 - A floating button on every screen, for a signed-in person. It opens the chat, on desktop and phone, and works by keyboard.
 - The chat keeps the conversation until it is closed, and sends the last three exchanges, so follow-up questions work. On a phone, following one of its links puts the chat away without ending it.
 - An open ticket covers the button.
-- A short notice: do not write personal or company data; questions are kept without your name (the second half arrives with the log, C04).
+- A short notice: do not write personal or company data; questions are kept without your name.
 - Each answer can be marked useful or not useful.
 - No streaming at first: a "thinking" indicator.
 - Text is in `messages/en.json`.

@@ -1,6 +1,7 @@
 // No "server-only" here: tests import this module.
 import { type Actor, withActor } from "../db";
 import { helpSections, type Role } from "../help/articles";
+import { recordQuestion } from "./log";
 import { askModels, type Message } from "./openrouter";
 import { messagesFor, parseReply } from "./prompt";
 
@@ -30,6 +31,11 @@ export async function answerQuestion(
   // Outside any transaction: a model can take a long time.
   const said = await askModels(env, messagesFor(actor.role, question, history));
   const reply = said && parseReply(said.text, helpSections(actor.role));
-  if (!reply?.answer) return { ok: false as const, code: "UNAVAILABLE" as const };
-  return { ok: true as const, data: reply };
+  if (!said || !reply?.answer) return { ok: false as const, code: "UNAVAILABLE" as const };
+  // Without its entry the answer still counts; it only cannot be marked.
+  const id = await recordQuestion(actor, question, reply, said.model).catch((error: unknown) => {
+    console.error("Could not record an assistant question", error instanceof Error ? error.name : "unknown");
+    return undefined;
+  });
+  return { ok: true as const, data: { ...reply, id } };
 }

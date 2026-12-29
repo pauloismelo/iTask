@@ -36,7 +36,8 @@
     "errorTitle": "Something went wrong",
     "retry": "Try again",
     "companies": "Companies",
-    "people": "People"
+    "people": "People",
+    "assistantQuestions": "Assistant questions"
   },
   "Help": {
     "title": "Help",
@@ -707,7 +708,7 @@
     "question": "Your question",
     "send": "Send",
     "thinking": "Thinking…",
-    "notice": "Do not write personal or company data.",
+    "notice": "Do not write personal or company data. Questions are kept without your name.",
     "sources": "Articles used",
     "closest": "Closest articles",
     "toHelp": "Search the help",
@@ -715,6 +716,26 @@
       "LIMIT_PERSON": "You reached today's limit of questions.",
       "LIMIT_TOTAL": "The assistant reached today's limit of questions.",
       "UNAVAILABLE": "The assistant could not answer now. Try again."
-    }
+    },
+    "useful": "Useful",
+    "notUseful": "Not useful"
+  },
+  "AssistantLog": {
+    "title": "Assistant questions",
+    "description": "What people asked the help assistant in the last 90 days, without their names. Up to 200, newest first.",
+    "filter": "Which questions",
+    "shown": {
+      "all": "All",
+      "not-useful": "Not useful",
+      "unanswered": "Not answered"
+    },
+    "empty": "No questions.",
+    "answered": "Answered",
+    "unanswered": "Not answered",
+    "useful": "Useful",
+    "notUseful": "Not useful",
+    "unmarked": "Not marked",
+    "answer": "Answer",
+    "details": "Articles: {sources}. Model: {model}."
   }
 }

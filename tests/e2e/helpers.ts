@@ -20,6 +20,20 @@ export async function opened(email: string, ticketId?: string) {
   return rows[0];
 }
 
+/** Stands in for a question the assistant answered: a journey has no model to ask. */
+export async function keptQuestion(question: string) {
+  const url = new URL(process.env.MIGRATION_DATABASE_URL!);
+  url.pathname = `/${DATABASE}`;
+  const client = new Client({ connectionString: url.toString() });
+  await client.connect();
+  await client.query(
+    `INSERT INTO assistant_question (id, day, role, question, answer, model, answered, useful)
+     VALUES (gen_random_uuid()::text, (now() AT TIME ZONE 'UTC')::date, 'USER', $1, 'No.', 'e2e/none', false, false)`,
+    [question],
+  );
+  await client.end();
+}
+
 /** Waits for the scripts too: a form sent before them does nothing. */
 export async function open(page: Page, address: string) {
   const response = await page.goto(address);

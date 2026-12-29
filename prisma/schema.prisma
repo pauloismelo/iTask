@@ -625,3 +625,18 @@ model AssistantUsage {
   @@index([day])
   @@map("assistant_usage")
 }
+
+model AssistantQuestion {
+  id       String   @id
+  day      DateTime @db.Date
+  role     Role
+  question String
+  answer   String
+  sources  String[]
+  model    String
+  answered Boolean
+  useful   Boolean?
+
+  @@index([day])
+  @@map("assistant_question")
+}

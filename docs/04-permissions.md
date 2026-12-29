@@ -52,3 +52,5 @@ The last two are recorded as `access.denied`. See `05-audit-log.md`.
 | See SLA | No | Yes | Yes |
 | Read and mark notifications | Own | Own | Own |
 | Turn notification emails on or off | Own | Own | Own |
+| Ask the help assistant, and mark its answers | Yes | Yes | Yes |
+| Read the assistant's log of questions | No | No | Yes |
