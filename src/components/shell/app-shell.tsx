@@ -4,6 +4,7 @@ import { Building2, CircleHelp, CircleUser, House, MailPlus, Menu, SquareKanban,
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { Assistant } from "@/components/help/assistant";
 import { Bell } from "@/components/notifications/bell";
 import { Button } from "@/components/ui/button";
 import { watchUnread } from "@/lib/unread-watch";
@@ -14,11 +15,13 @@ type Props = {
   companies: { id: string; name: string; archived: boolean }[];
   isAdmin: boolean;
   unread: number;
+  /** Whether the help assistant is configured. */
+  assistant: boolean;
   children: ReactNode;
 };
 
 /** Sidebar on wide screens; on a phone, a menu that opens above the page. */
-export function AppShell({ companies, isAdmin, unread: drawn, children }: Props) {
+export function AppShell({ companies, isAdmin, unread: drawn, assistant, children }: Props) {
   // The number drawn with the page, until it is asked again or the page is drawn with another.
   const [count, setCount] = useState({ drawn, now: drawn });
   if (count.drawn !== drawn) setCount({ drawn, now: drawn });
@@ -121,10 +124,16 @@ export function AppShell({ companies, isAdmin, unread: drawn, children }: Props)
             <SignOutButton />
           </div>
         </nav>
-        <main id="content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6">
+        <main
+          id="content"
+          tabIndex={-1}
+          // Room to scroll the page's last line from under the assistant's button.
+          className={`flex min-w-0 flex-1 flex-col gap-4 p-4 md:p-6 ${assistant ? "pb-20 md:pb-20" : ""}`}
+        >
           {children}
         </main>
       </div>
+      {assistant && <Assistant />}
     </div>
   );
 }

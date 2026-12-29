@@ -1329,6 +1329,8 @@ test("a Technical changes dates on the Calendar, and the User sees the new day",
 
   // A timeline moves whole, by the day it was carried from.
   await technical.getByLabel("Dates from").selectOption({ label: "Visit" });
+  // In view first: a page that has to scroll in the middle of a drag loses the drop.
+  await day(20).scrollIntoViewIfNeeded();
   await ticket(technical, 13).dragTo(day(20));
   for (const date of [19, 20, 21]) await expect(ticket(technical, date)).toBeVisible();
   await expect(ticket(technical, 12)).toHaveCount(0);
@@ -2013,6 +2015,50 @@ test("a User finds how to open a ticket in Help, and gets no article for Adminis
 
   expect((await open(user, "/help/companies"))?.status()).toBe(404);
   expect((await open(admin, "/help/companies"))?.status()).toBe(200);
+});
+
+test("a User asks the help assistant, and follows a source to the guide", async () => {
+  // Stands in for the model. The route itself is covered by the integration tests.
+  const asked: { question: string; history: unknown[] }[] = [];
+  await user.route("**/api/help/chat", async (route) => {
+    asked.push(route.request().postDataJSON());
+    await route.fulfill({
+      json: {
+        answer: "Comment on the **Resolved** ticket.",
+        answered: true,
+        sources: [{ slug: "following-your-request", title: "Following your request" }],
+      },
+    });
+  });
+  await open(user, "/");
+
+  const button = user.getByRole("button", { name: "Ask the help assistant" });
+  await button.click();
+  const chat = user.getByRole("dialog", { name: "Help assistant" });
+  const field = chat.getByRole("textbox", { name: "Your question" });
+  await field.fill("My problem continues");
+  await field.press("Enter");
+  await expect(chat.getByRole("log")).toContainText("Comment on the Resolved ticket.");
+  await field.fill("And if it is closed?");
+  await field.press("Enter");
+  await expect.poll(() => asked.length).toBe(2);
+  expect(asked[1].history).toHaveLength(2);
+  expect(await user.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+  await chat.getByRole("link", { name: "Following your request" }).first().click();
+  await expect(user.getByRole("heading", { name: "Following your request", level: 1 })).toBeVisible();
+
+  // On a phone the chat was put away by the link; the conversation is still there.
+  if (!(await chat.isVisible())) await button.click();
+  await expect(chat.getByRole("log")).toContainText("My problem continues");
+
+  // Closing ends it.
+  await field.press("Escape");
+  await expect(chat).toBeHidden();
+  await button.click();
+  await expect(chat.getByRole("log")).not.toContainText("My problem continues");
+  await field.press("Escape");
+  await user.unroute("**/api/help/chat");
 });
 
 test("a deactivated User's open page stops working on the next action", async () => {

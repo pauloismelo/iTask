@@ -146,7 +146,7 @@ docs/               specs, decisions and verification records
 
 ## Help assistant (optional)
 
-**Being built: the server part is in place, the chat button is not yet.** A chat that answers questions about how to use ITask, from the user guide only, with models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
+**Being built: the chat works; the log of questions is not there yet.** A chat that answers questions about how to use ITask, from the user guide only, with models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
 
 It appears and works only when both variables below are set. Without them ITask runs as usual, with no chat button.
 

@@ -697,5 +697,24 @@
       "lead": "Recorded from ITask itself, with made-up companies and people.",
       "video": "A tour of ITask: a ticket is opened, worked, discussed and seen in different views"
     }
+  },
+  "Assistant": {
+    "open": "Ask the help assistant",
+    "title": "Help assistant",
+    "close": "Close",
+    "conversation": "Conversation",
+    "intro": "Ask how to do something in ITask, in your own words and language. Answers come from the help articles and can be wrong.",
+    "question": "Your question",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "notice": "Do not write personal or company data.",
+    "sources": "Articles used",
+    "closest": "Closest articles",
+    "toHelp": "Search the help",
+    "failures": {
+      "LIMIT_PERSON": "You reached today's limit of questions.",
+      "LIMIT_TOTAL": "The assistant reached today's limit of questions.",
+      "UNAVAILABLE": "The assistant could not answer now. Try again."
+    }
   }
 }

@@ -24,8 +24,10 @@ async function main() {
     FIRST_ADMIN_EMAIL: ADMIN_EMAIL,
     S3_BUCKET: BUCKET,
     CONTACT_EMAIL: "demo@e2e.example.com",
-    // A developer's own key must not be used by a journey.
-    OPENROUTER_API_KEY: "",
+    // The chat button shows, and a journey answers in the browser's place. The key is not a real one:
+    // a developer's own must not be used here.
+    OPENROUTER_API_KEY: "e2e",
+    OPENROUTER_MODELS: "e2e/none",
   };
   await createLocalBucket(BUCKET);
 
