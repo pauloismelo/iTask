@@ -144,6 +144,23 @@ video/              the landing page's video, made with Remotion
 docs/               specs, decisions and verification records
 ```
 
+## Help assistant (optional)
+
+**Planned, not built yet.** A chat that answers questions about how to use ITask, from the user guide only, with free models through [OpenRouter](https://openrouter.ai). The plan is in [docs/chatbot/spec.md](docs/chatbot/spec.md).
+
+It appears and works only when both variables below are set. Without them ITask runs as usual, with no chat button.
+
+1. Create an OpenRouter account and an API key.
+2. In the account's privacy settings, turn off providers that may train on your data, for free models.
+3. Set the variables in `.env` for local development, and in the Vercel project for production (then deploy again).
+
+| Variable | Value |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Your key. A secret: never commit it |
+| `OPENROUTER_MODELS` | Model ids ending in `:free`, best first, separated by commas |
+
+Free models have no cost and tight limits: without credits, 50 requests a day for the whole account. The list of free models changes often, so check your ids if the assistant stops answering.
+
 ## Deployment
 
 A push to `main` runs the tests, applies migrations to the production database and deploys to Vercel. Setting up Postgres, email, storage and the scheduled check is covered step by step in [docs/06-setup.md](docs/06-setup.md).
