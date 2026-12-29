@@ -150,6 +150,7 @@ export async function runningClocks() {
       pauses: unknown;
       risk_warned: boolean;
       breach_warned: boolean;
+      alerts_since: Date | null;
     }[]
   >`SELECT * FROM app.running_clocks()`;
   return rows.map((row) => ({
@@ -160,7 +161,13 @@ export async function runningClocks() {
     pauses: row.pauses,
     riskWarned: row.risk_warned,
     breachWarned: row.breach_warned,
+    alertsSince: row.alerts_since?.getTime(),
   }));
+}
+
+/** Marks a clock as warned without warning anyone. */
+export async function silenceSlaAlert(ticketId: string, clock: string, breach: boolean) {
+  await appDb.$executeRaw`SELECT app.sla_silence(${ticketId}, ${clock}, ${breach})`;
 }
 
 /** Warns the staff about one clock, unless that was already done. */

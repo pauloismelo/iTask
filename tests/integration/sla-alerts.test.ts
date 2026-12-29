@@ -166,6 +166,49 @@ describe("SLA alerts", () => {
     await ok(saveSlaSettings(admin, ws, settings()));
   });
 
+  /** As the migration that turns the schedule on leaves a ticket that existed then. */
+  const scheduleStarted = (target: string, hoursAgo: number) =>
+    rows(
+      "UPDATE ticket_sla SET alerts_since = now() - make_interval(hours => $2) WHERE ticket_id = $1",
+      target,
+      hoursAgo,
+    );
+
+  it("say nothing of what was already missed or at risk when the schedule started", async () => {
+    const missed = await ticket(200);
+    await scheduleStarted(missed, 0);
+    expect(await warned(missed)).toEqual([]);
+    expect(await warned(missed)).toEqual([]);
+
+    const atRisk = await ticket(9);
+    await scheduleStarted(atRisk, 0);
+    expect(await warned(atRisk)).toEqual([]);
+    // Missed afterwards: that is news.
+    await opened(atRisk, 11);
+    await scheduleStarted(atRisk, 2);
+    expect(await warned(atRisk)).toEqual([
+      "admin SLA_BREACH response",
+      "theo SLA_BREACH response",
+      "tina SLA_BREACH response",
+    ]);
+  });
+
+  it("warn of what became due after the schedule started", async () => {
+    const t = await ticket(9);
+    await scheduleStarted(t, 5);
+    expect(await warned(t)).toEqual(["admin SLA_RISK response", "theo SLA_RISK response", "tina SLA_RISK response"]);
+  });
+
+  it("stay silent about a ticket that was paused when the schedule started, once it is resumed", async () => {
+    const t = await ticket(200);
+    await ok(updateTicket(tina, t, { statusId: status("WAITING") }));
+    await scheduleStarted(t, 0);
+    expect(await warned(t)).toEqual([]);
+
+    await ok(updateTicket(tina, t, { statusId: status("IN_PROGRESS") }));
+    expect(await warned(t)).toEqual([]);
+  });
+
   it("raise one alert from two checks at once", async () => {
     const t = await ticket(9);
 

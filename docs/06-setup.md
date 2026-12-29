@@ -50,7 +50,17 @@ Choose any provider that offers SMTP. Verify your sending domain, then set `SMTP
 2. Add the variables from `.env.example` for Production. **Do not add `MIGRATION_DATABASE_URL`**: the running app must not hold the owner credentials.
 3. Vercel's own Git deploys are off in `vercel.json`. GitHub Actions deploys each push to `main`, after tests and migrations pass.
 
-Stage 1 needs one daily scheduled job. Stage 4 checks SLA deadlines every few minutes, which requires a paid Vercel plan.
+Vercel runs one daily maintenance job. The check of SLA targets and notification emails runs from GitHub Actions: see below.
+
+## Scheduled check of SLA alerts and emails
+
+`.github/workflows/notify.yml` asks the live app every 5 minutes. It needs one value in two places:
+
+1. In your own terminal, generate a secret: `openssl rand -hex 32`.
+2. In Vercel, set `CRON_SECRET` to it for Production. It takes effect on the next deploy.
+3. In GitHub, set a secret named `CRON_SECRET` to the same value in the `production` environment: **Settings → Environments → production**, or `gh secret set CRON_SECRET --env production`, which asks for it without showing it.
+
+Until the GitHub secret exists, the job does nothing. A failed run means the two values differ or the app did not answer. GitHub turns schedules off after 60 days without activity in a public repository: turn it on again in the **Actions** tab.
 
 ## Help assistant (optional)
 

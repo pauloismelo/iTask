@@ -7,9 +7,9 @@ roles: USER, TECHNICAL, ADMIN
 keywords: email, mail, not receiving, spam, turn off, unsubscribe
 ---
 
-Email delivery of notifications is not turned on for this site yet. For now, follow the bell. This is how it works once it is on.
-
 ## When an email is sent
+
+ITask checks what is due every few minutes, so an email is not exact to the minute.
 
 - A notification is emailed only if it is still unread 10 minutes later.
 - What is waiting for you about one ticket comes in one email.

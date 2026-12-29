@@ -35,6 +35,6 @@ The panel shows both clocks and when each is due, in the company's time zone. Th
 
 ## Alerts
 
-The assignee is alerted when a target is at risk. When it is breached, the Administrators are alerted too. Without an assignee, Technicals and Administrators are alerted. Alerts are not turned on for this site yet, so watch the states on screen.
+The assignee is alerted when a target is at risk. When it is breached, the Administrators are alerted too. Without an assignee, Technicals and Administrators are alerted. They appear in the bell and arrive by email, within a few minutes.
 
 Users see nothing about SLA. Subitems have none, and neither do tickets created while SLA was off.

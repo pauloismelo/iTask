@@ -62,6 +62,7 @@
 | Notifications (4B) | Created by database triggers, one per person for each action | No path of change can skip them |
 | Notifications and the audit log | Creating and reading them are not audited | Bookkeeping; the action is already audited |
 | Notification emails (4C) | Only if unread after 10 minutes, one per person and ticket; a switch per person that does not stop SLA alerts | Fewer emails; the staff still hears of targets |
+| Turning the schedule on | 2026-12-29: silent start. Waiting notifications are not emailed, and what was already at risk or breached is not warned of | A backlog sent at once would be noise, and an email cannot be taken back |
 | Holidays | A list for each company | Product decision |
 | First response | The first public comment by the staff, or resolving the ticket | Product decision |
 | Who sees SLA | Technicals and Administrators | Targets are internal |
@@ -92,6 +93,5 @@ These use the default until the product owner decides.
 
 - Privacy notice text
 - Address that receives demo requests (`CONTACT_EMAIL`)
-- Schedule of the email and SLA alert check (task I04): the GitHub Actions job and its secret. Nothing is emailed or alerted on the live site without it
 - Production domain and sending email address
 - Visual identity: logo and final colors (today: a blue after monday, and a plain icon as the mark)

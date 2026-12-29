@@ -174,7 +174,7 @@ A push to `main` runs the tests, applies migrations to the production database a
 | 1 | Sign-in, invitations, companies, roles, audit log | Done |
 | 2 | Boards, tickets, subitems, comments, files, live updates | Done |
 | 3 | Kanban, Calendar and Timeline | Done |
-| 4 | SLA, in-app and email notifications | Built; the 5-minute schedule that sends alerts and emails is not yet live |
+| 4 | SLA, in-app and email notifications | Built |
 | 5 | Dashboard and audit panel | Planned |
 
 Out of scope for now: automations, WhatsApp, Slack, social sign-in and languages other than English.

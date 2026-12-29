@@ -21,6 +21,7 @@ Each clock, first response and resolution, warns at most twice: once when it is 
 - A clock already breached when first seen sends the breach alert only.
 - A clock that goes back to On track, for example after a change of priority or reopening, does not warn again for the same state.
 - No alerts while the company's SLA is off. Users never receive one.
+- When the schedule is turned on, what is already at risk or breached is not warned of, on a paused ticket either. What becomes due afterwards is.
 
 An alert appears in the bell like any notification and is emailed by the same check, without waiting.
 
@@ -33,7 +34,7 @@ Every notification of 4B can be emailed: a new ticket, an assignment, a mention,
 - A notification is emailed at most once. Reading it later, or not, sends nothing more.
 - The email says who did what, the ticket's number, title and company, and links to it. It never carries the text of a comment.
 - It is sent only to someone who is active and can still see the ticket.
-- Notifications that already exist when 4C is deployed are not emailed.
+- Notifications that already exist when the schedule is turned on are not emailed.
 
 ## Turning emails off
 

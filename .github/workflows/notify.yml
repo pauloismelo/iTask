@@ -1,0 +1,35 @@
+# Every 5 minutes, asks the live app to raise SLA alerts and send the emails that are due.
+# GitHub may run it late, and turns schedules off after 60 days without activity in a public repository.
+name: Notify
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: notify
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # For its secret only: without "deployment: false", every run would be listed as a deploy.
+    environment:
+      name: production
+      deployment: false
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Ask for what is due
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::The CRON_SECRET secret of the production environment is not set: nothing was checked."
+            exit 0
+          fi
+          # The answer is not printed: this log is public.
+          curl --fail --silent --show-error --max-time 90 --output /dev/null \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            https://itask-omega.vercel.app/api/cron/notify
