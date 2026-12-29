@@ -28,6 +28,7 @@ Next.js server on Vercel
 
 ```
 messages/en.json
+video/                   the landing page's video (Remotion), a package of its own
 prisma/                  schema, migrations, seed
 src/app/(auth)/          sign-in, forgot-password, reset-password, invite/[token]
 src/app/welcome/         public landing page, served at / to visitors

@@ -15,6 +15,8 @@
   <img alt="An ITask board in the table view, with tickets grouped and marked by status, priority, SLA and assignee" src="docs/images/board-light.png">
 </picture>
 
+Visitors see a landing page at `/`, described in [docs/landing/spec.md](docs/landing/spec.md).
+
 Each company is a workspace with its own people, boards and service targets. The same Administrators run all of them, and no company can see another's data.
 
 ## Features
@@ -137,6 +139,7 @@ src/components/     interface
 src/server/         services: business rules, permissions, audit
 src/lib/            code shared by browser and server
 tests/              unit, integration and end-to-end
+video/              the landing page's video, made with Remotion
 docs/               specs, decisions and verification records
 ```
 

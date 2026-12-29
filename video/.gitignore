@@ -1,0 +1,5 @@
+node_modules/
+# Made by pnpm capture, and only needed to render.
+public/
+src/shots.json
+.demo/

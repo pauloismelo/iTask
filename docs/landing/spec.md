@@ -39,6 +39,7 @@ A `mailto:` link to `CONTACT_EMAIL`. The address is visible to anyone. Without t
 
 - Source in `video/`, a package of its own: the app does not depend on Remotion.
 - The rendered file and its poster are committed to `public/landing/`, at most 8 MB, without sound.
+- To make it again: `docker compose up -d`, `pnpm build`, then in `video/`: `pnpm install`, `pnpm capture`, `pnpm render`. Capturing uses a local database of its own.
 - Remotion is free for individuals and companies of up to 3 people; larger ones need a paid license.
 
 ## Tests

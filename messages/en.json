@@ -614,7 +614,8 @@
       "companies": "Companies",
       "login": "Log in",
       "demo": "Request a demo",
-      "demoSubject": "ITask demo"
+      "demoSubject": "ITask demo",
+      "tour": "Tour"
     },
     "hero": {
       "eyebrow": "Service desk and task boards",
@@ -673,6 +674,11 @@
     "footer": {
       "privacy": "Privacy",
       "rights": "All rights reserved."
+    },
+    "tour": {
+      "title": "See it working",
+      "lead": "Recorded from ITask itself, with made-up companies and people.",
+      "video": "A tour of ITask: a ticket is opened, worked, discussed and seen in different views"
     }
   }
 }

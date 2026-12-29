@@ -1,0 +1,23 @@
+{
+  "name": "itask-tour",
+  "private": true,
+  "scripts": {
+    "capture": "bash capture.sh",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Tour ../public/landing/tour.mp4 --crf=28 --muted && remotion still src/index.ts Tour ../public/landing/tour-poster.jpg --frame=150 --image-format=jpeg --jpeg-quality=85",
+    "typecheck": "tsc --noEmit"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "dependencies": {
+    "@remotion/cli": "4.0.552",
+    "@remotion/google-fonts": "4.0.552",
+    "@remotion/transitions": "4.0.552",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "typescript": "^5.9.3"
+  }
+}

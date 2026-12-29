@@ -12,6 +12,7 @@ import {
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { HeroCanvas } from "./hero-canvas";
+import { TourVideo } from "./tour-video";
 
 const FEATURES = [
   { key: "views", icon: SquareKanban, color: "text-sky-400", span: "lg:col-span-2" },
@@ -64,6 +65,9 @@ export function LandingPage({ contact }: { contact?: string }) {
           <nav aria-label={t("nav.label")} className="hidden gap-6 text-sm text-muted-foreground md:flex">
             <a href="#features" className="hover:text-foreground">
               {t("nav.features")}
+            </a>
+            <a href="#tour" className="hover:text-foreground">
+              {t("nav.tour")}
             </a>
             <a href="#companies" className="hover:text-foreground">
               {t("nav.companies")}
@@ -130,6 +134,12 @@ export function LandingPage({ contact }: { contact?: string }) {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section id="tour" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 pb-24">
+          <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">{t("tour.title")}</h2>
+          <p className="mt-3 mb-10 text-center text-muted-foreground">{t("tour.lead")}</p>
+          <TourVideo label={t("tour.video")} />
         </section>
 
         <section id="companies" className="scroll-mt-20 border-y border-white/10 bg-white/[0.02]">
