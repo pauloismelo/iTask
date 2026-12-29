@@ -6,4 +6,4 @@
 - [x] **C03. The chat** Floating button and window.
 - [x] **C04. The log** Table with row-level security, marks, expiry, the Administrator screen, and the chat's notice that questions are kept. Update `docs/03-data-model.md`, `docs/04-permissions.md` and `docs/05-audit-log.md`.
 - [x] **C05. Closing** Guide articles about the assistant and its log, `docs/help/spec.md`, the README and the setup steps.
-- [ ] **C06. On in production** Needs from the product owner: the two variables and the spending limit (docs/06-setup.md). Then a check on the live site.
+- [x] **C06. On in production** Needs from the product owner: the two variables and the spending limit (docs/06-setup.md). Then a check on the live site.

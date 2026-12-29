@@ -12,7 +12,7 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 **And the help center**, asked for by the product owner on 2026-12-29: `docs/help/spec.md`, with its tasks in `docs/help/tasks.md`. A change to what a person sees or can do also updates the articles in `content/help/`.
 
-**Next: the help assistant**, asked for by the product owner on 2026-12-29: `docs/chatbot/spec.md`, with its tasks in `docs/chatbot/tasks.md`, which come before I04 and I05. It is on only when its OpenRouter variables are set.
+**And the help assistant**, asked for by the product owner on 2026-12-29: `docs/chatbot/spec.md`, with its tasks in `docs/chatbot/tasks.md`, all done and on in production. It is on only when its OpenRouter variables are set.
 
 ## Read before working
 
