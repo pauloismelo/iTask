@@ -604,5 +604,75 @@
     "delete": "Delete",
     "deleteNamed": "Delete {name}",
     "confirmDelete": "Delete {name}? You can restore it from the trash."
+  },
+  "Landing": {
+    "title": "ITask: tickets and tasks for your group of companies",
+    "description": "Boards, service levels and a full audit log, with each company kept apart.",
+    "nav": {
+      "label": "Page sections",
+      "features": "Features",
+      "companies": "Companies",
+      "login": "Log in",
+      "demo": "Request a demo",
+      "demoSubject": "ITask demo"
+    },
+    "hero": {
+      "eyebrow": "Service desk and task boards",
+      "title": "Every ticket in its place",
+      "lead": "One place for the requests of all your companies: boards your team already understands, service targets that watch the clock, and a record of every change.",
+      "more": "See what it does"
+    },
+    "features": {
+      "title": "Built for the daily work",
+      "lead": "From the first request to the resolved ticket.",
+      "views": {
+        "title": "Four views, one board",
+        "body": "Table, Kanban, Calendar and Timeline show the same tickets, with search and filters."
+      },
+      "sla": {
+        "title": "Service levels",
+        "body": "First response and resolution targets, business hours and holidays, with alerts before and after a target is missed."
+      },
+      "talk": {
+        "title": "Conversation in context",
+        "body": "Comments, internal notes, mentions and files stay with the ticket."
+      },
+      "live": {
+        "title": "Always up to date",
+        "body": "Open boards update by themselves and warn you before you save over someone else's change."
+      },
+      "columns": {
+        "title": "Your own columns",
+        "body": "Add status, person, date, priority, text, number, file and timeline columns to any board."
+      },
+      "notify": {
+        "title": "Told what matters",
+        "body": "Notifications in the app, and email for what stays unread."
+      }
+    },
+    "companies": {
+      "title": "Many companies. No crossed wires.",
+      "lead": "Each company is a workspace with its own people and boards, run by the same administrators.",
+      "isolation": {
+        "title": "Kept apart",
+        "body": "Checked by the application and again by the database, so one company never sees another's tickets."
+      },
+      "roles": {
+        "title": "Clear roles",
+        "body": "Users follow their own requests, technicians work the queue, administrators set the rules."
+      },
+      "audit": {
+        "title": "Every change recorded",
+        "body": "Each change is written to the audit log together with the change itself."
+      }
+    },
+    "cta": {
+      "title": "See it with your own boards",
+      "lead": "Access is by invitation. Ask for a demo, or log in if you already have an account."
+    },
+    "footer": {
+      "privacy": "Privacy",
+      "rights": "All rights reserved."
+    }
   }
 }

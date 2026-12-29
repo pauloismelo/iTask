@@ -33,6 +33,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "docs/**/reference/**",
     "src/generated/**",
+    // Skills installed for coding agents, and the video package, which has its own tools.
+    ".agents/**",
+    ".claude/**",
+    "video/**",
   ]),
 ]);
 

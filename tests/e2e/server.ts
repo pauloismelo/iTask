@@ -23,6 +23,7 @@ async function main() {
     BETTER_AUTH_URL: BASE_URL,
     FIRST_ADMIN_EMAIL: ADMIN_EMAIL,
     S3_BUCKET: BUCKET,
+    CONTACT_EMAIL: "demo@e2e.example.com",
   };
   await createLocalBucket(BUCKET);
 

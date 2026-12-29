@@ -71,6 +71,8 @@
 | Look of the interface | After monday: blue, Figtree, filled status and priority cells, lucide icons | Familiar to people who work in monday; easier to scan |
 | Light and dark | Follows the system until the person chooses; the choice is kept in the browser | No database change; each device is set as it is used |
 
+| Public landing page | At `/` for visitors without a session, in English, asked for on 2026-12-29 | To present ITask commercially; accounts stay invite-only |
+
 ## Open: not needed for stage 1
 
 These use the default until the product owner decides.
@@ -82,6 +84,7 @@ These use the default until the product owner decides.
 ## Open: needed before launch
 
 - Privacy notice text
+- Address that receives demo requests (`CONTACT_EMAIL`)
 - Schedule of the email and SLA alert check (task I04): the GitHub Actions job and its secret. Nothing is emailed or alerted on the live site without it
 - Production domain and sending email address
 - Visual identity: logo and final colors (today: a blue after monday, and a plain icon as the mark)

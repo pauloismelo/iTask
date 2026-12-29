@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { proxy } from "@/proxy";
+import { config, proxy } from "@/proxy";
 
 const visit = (path: string, cookie?: string) =>
   proxy(new NextRequest(`http://localhost:3000${path}`, { headers: cookie ? { cookie } : {} }));
@@ -13,11 +13,28 @@ describe("proxy", () => {
     expect(location.searchParams.get("next")).toBe("/account?x=1");
   });
 
-  it("does not remember the home page", () => {
-    expect(visit("/").headers.get("location")).toBe("http://localhost:3000/sign-in");
+  it("shows a visitor the landing page at the home address", () => {
+    const response = visit("/");
+
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-middleware-rewrite")).toBe("http://localhost:3000/welcome");
   });
 
-  it.each(["/sign-in", "/forgot-password", "/reset-password?token=abc", "/privacy", "/invite/abc"])(
+  it("keeps the home of a person with a session", () => {
+    const response = visit("/", "better-auth.session_token=a.b");
+
+    expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("leaves the landing page's files open", () => {
+    const matches = (path: string) => new RegExp(`^${config.matcher}$`).test(path);
+
+    expect(matches("/landing/tour.mp4")).toBe(false);
+    expect(matches("/account")).toBe(true);
+  });
+
+  it.each(["/sign-in", "/forgot-password", "/reset-password?token=abc", "/privacy", "/invite/abc", "/welcome"])(
     "leaves %s open",
     (path) => {
       expect(visit(path).headers.get("location")).toBeNull();

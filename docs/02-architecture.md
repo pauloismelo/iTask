@@ -30,6 +30,7 @@ Next.js server on Vercel
 messages/en.json
 prisma/                  schema, migrations, seed
 src/app/(auth)/          sign-in, forgot-password, reset-password, invite/[token]
+src/app/welcome/         public landing page, served at / to visitors
 src/app/(app)/           signed-in area
 src/app/(app)/admin/     companies, people, invitations
 src/app/api/             auth, activity, cron

@@ -1,3 +1,4 @@
+import { contactEmail } from "@/server/env";
 import { describe, expect, it, vi } from "vitest";
 import { serverEnv } from "@/server/env";
 
@@ -36,5 +37,15 @@ describe("serverEnv", () => {
     await expect(import("@/server/env")).resolves.toHaveProperty("serverEnv");
 
     vi.unstubAllEnvs();
+  });
+});
+
+describe("contactEmail", () => {
+  it("gives the address that receives demo requests", () => {
+    expect(contactEmail({ CONTACT_EMAIL: "demo@example.com" })).toBe("demo@example.com");
+  });
+
+  it.each([undefined, "", "not an address"])("gives none for %j", (value) => {
+    expect(contactEmail({ CONTACT_EMAIL: value })).toBeUndefined();
   });
 });

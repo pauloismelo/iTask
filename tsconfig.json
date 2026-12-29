@@ -23,5 +23,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "**/*.mts"],
-  "exclude": ["node_modules", "docs/**/reference"]
+  "exclude": ["node_modules", "docs/**/reference", ".agents", ".claude", "video"]
 }

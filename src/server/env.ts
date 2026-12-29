@@ -23,6 +23,11 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
   throw new Error(`Invalid environment variables (see .env.example):\n${problems.join("\n")}`);
 }
 
+/** Shown to anyone on the landing page. None, or not an address, and the page offers no demo. */
+export function contactEmail(source: Record<string, string | undefined> = process.env) {
+  return z.email().safeParse(source.CONTACT_EMAIL).data;
+}
+
 const storageSchema = z.object({
   S3_ENDPOINT: z.url({ protocol: /^https?$/, error: "must be an http or https URL" }),
   S3_REGION: z.string().min(1).default("auto"),

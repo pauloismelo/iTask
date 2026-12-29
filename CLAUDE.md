@@ -8,6 +8,8 @@ Ticket and task management for a group of companies, modeled on how monday board
 
 **Stage 4C: emails and SLA alerts.** Build only what `docs/stage-4/spec-4c.md` describes. Reports belong to stage 5: do not add tables, screens or placeholder code for them. Stages 1, 2, 3, 4A and 4B are complete and must keep working.
 
+**Now also: the landing page**, asked for by the product owner on 2026-12-29. It is described in `docs/landing/spec.md` and its tasks are in `docs/landing/tasks.md`, which come first; I04 and I05 of stage 4C stay pending.
+
 ## Read before working
 
 | When | Read |
